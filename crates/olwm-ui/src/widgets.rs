@@ -272,6 +272,45 @@ impl Ui<'_> {
         placeholder: &str,
         width: f32,
     ) -> Response {
+        self.edit_field(id_name, value, placeholder, width, false)
+    }
+
+    /// Campo de senha: mostra `•` no lugar das letras e não deixa copiar.
+    pub fn password_input(&mut self, id_name: &str, value: &mut String, placeholder: &str) -> Response {
+        let width = self.available_width().min(360.0);
+        self.edit_field(id_name, value, placeholder, width, true)
+    }
+
+    /// Campo de senha com a largura escolhida (pontos).
+    pub fn password_input_width(
+        &mut self,
+        id_name: &str,
+        value: &mut String,
+        placeholder: &str,
+        width: f32,
+    ) -> Response {
+        self.edit_field(id_name, value, placeholder, width, true)
+    }
+
+    /// Ctrl+`letter` foi apertado neste quadro (com ou sem Shift).
+    fn ctrl_pressed(&self, letter: char) -> bool {
+        let lower = letter as u32;
+        let upper = letter.to_ascii_uppercase() as u32;
+        self.input
+            .key_presses
+            .iter()
+            .any(|k| k.ctrl && !k.alt && (k.keysym == lower || k.keysym == upper))
+    }
+
+    /// O campo de uma linha (texto comum ou senha, `secret`).
+    fn edit_field(
+        &mut self,
+        id_name: &str,
+        value: &mut String,
+        placeholder: &str,
+        width: f32,
+        secret: bool,
+    ) -> Response {
         // Identificador só pelo nome: o app pode dar o foco (`focus_text`).
         let id = self.stable_id(id_name);
         let r = self.allocate(width, ROW);
@@ -289,6 +328,19 @@ impl Ui<'_> {
             if self.input.keys.contains(&Key::Backspace) && value.pop().is_some() {
                 resp.changed = true;
             }
+            // Ctrl+V cola (a primeira linha); Ctrl+C copia o campo todo (não há
+            // seleção dentro do campo). Senha não se copia.
+            if self.ctrl_pressed('v') {
+                self.mem.paste_request = true;
+            }
+            if self.ctrl_pressed('c') && !secret && !value.is_empty() {
+                self.mem.copy_request = Some(value.clone());
+            }
+            if let Some(pasted) = &self.input.pasted {
+                let line = pasted.lines().next().unwrap_or("");
+                value.extend(line.chars().filter(|c| !c.is_control()));
+                resp.changed = true;
+            }
         }
         let c = &self.theme.colors;
         let (bg, accent, border, text_color, dim) =
@@ -298,7 +350,11 @@ impl Ui<'_> {
         if value.is_empty() && !focused {
             self.draw_text_in(placeholder, r, r.x + 10.0, TEXT, dim);
         } else {
-            let shown = value.clone();
+            let shown = if secret {
+                "\u{2022}".repeat(value.chars().count())
+            } else {
+                value.clone()
+            };
             self.draw_text_in(&shown, r, r.x + 10.0, TEXT, text_color);
             if focused {
                 // O cursor de texto: uma barra fina depois do texto.

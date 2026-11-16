@@ -75,6 +75,8 @@ pub struct Input {
     pub focused: bool,
     /// O foco mudou neste quadro.
     pub focus_changed: bool,
+    /// Texto que chegou da área de transferência (depois de `ui.request_paste()`).
+    pub pasted: Option<String>,
 }
 
 impl Input {
@@ -89,5 +91,6 @@ impl Input {
         self.key_presses.clear();
         self.buttons.clear();
         self.focus_changed = false;
+        self.pasted = None;
     }
 }

@@ -77,3 +77,10 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   no próximo ciclo (até 100 ms), e digitar ficaria lento.
 - Nos cenários, checar fundo de célula num pixel fora da letra (o canto de cima da
   célula), senão o antisserrilhado da letra muda a cor.
+- Área de transferência: o Smithay só oferece a seleção a um app quando o foco
+  **muda**. O app tem que criar o `wl_data_device` antes de a janela aparecer (o
+  `olwm-ui` cria logo após ligar ao registro), senão a primeira janela nunca recebe
+  o que foi copiado.
+- O executor dos cenários corta espaços no fim da linha: `send-text echo ` vira
+  `echo`. Para espaço, `send-key space`.
+- Campos de senha usam `password_input` (nunca `text_input`).

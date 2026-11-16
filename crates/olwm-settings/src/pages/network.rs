@@ -62,7 +62,7 @@ impl Settings {
             // A rede escolhida pede a senha logo abaixo dela.
             if self.chosen_network.as_deref() == Some(net.ssid.as_str()) {
                 if net.secured {
-                    ui.text_input("wifi-password", &mut self.password, "Network security key");
+                    ui.password_input("wifi-password", &mut self.password, "Network security key");
                 }
                 if ui.accent_button("Connect now").clicked {
                     let (ssid, password) = (net.ssid.clone(), self.password.clone());

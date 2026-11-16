@@ -14,8 +14,10 @@
 //! - `input.rs`: o que aconteceu no teclado e no mouse;
 //! - `ui.rs`: o núcleo (layout, interação, desenho);
 //! - `widgets.rs`: botões, interruptores, campos, listas...;
-//! - `window.rs`: a janela Wayland (smithay-client-toolkit) que roda o app.
+//! - `window.rs`: a janela Wayland (smithay-client-toolkit) que roda o app;
+//! - `clipboard.rs`: copiar e colar entre apps.
 
+mod clipboard;
 pub mod input;
 pub mod ui;
 pub mod widgets;

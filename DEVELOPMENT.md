@@ -200,6 +200,10 @@ tools/ui-test.py terminal                             # cenário sem tela
 Para entender uma sequência que um programa manda, procure o nome dela (CUP, ED,
 DECSET...) nos comentários de `csi.rs`.
 
+Copiar e colar (todos os apps): `ui.copy(texto)` e `ui.request_paste()`; o texto
+colado chega em `ui.input().pasted` num quadro seguinte (`crates/olwm-ui/src/clipboard.rs`).
+Campo de senha: `ui.password_input(...)`.
+
 ### Fazer um app com o `olwm-ui`
 
 ```rust
@@ -329,6 +333,7 @@ type ble                # digita no menu Iniciar aberto
 hold-mod / release-mod  # finge segurar/soltar o Alt (Alt+Tab com a lista)
 expect-exit             # o olwm tem que terminar (ex.: login aceito na tela de login)
 send-key Return         # aperta uma tecla de verdade no app em foco (nome do xkb)
+send-key ctrl+shift+c   # com modificadores (ctrl, shift, alt)
 send-text .todo         # digita no app em foco
 expect-file settings.lua "nm-applet"   # um arquivo do teste contém o texto
 key Return              # tecla pelo nome do xkb (no menu Iniciar)

@@ -11,6 +11,10 @@ use std::time::Duration;
 use olwm_config::Config;
 use olwm_draw::Pixmap;
 use olwm_draw::text::Text;
+use smithay_client_toolkit::data_device_manager::{
+    WritePipe, data_device::DataDeviceHandler, data_offer::DataOfferHandler, data_offer::DragOffer,
+    data_source::DataSourceHandler,
+};
 use smithay_client_toolkit::{
     compositor::{CompositorHandler, CompositorState},
     delegate_registry,
@@ -35,12 +39,16 @@ use smithay_client_toolkit::{
     },
     shm::{Shm, ShmHandler, slot::SlotPool},
 };
+use wayland_client::protocol::{
+    wl_data_device::WlDataDevice, wl_data_device_manager::DndAction, wl_data_source::WlDataSource,
+};
 use wayland_client::{
     Connection, QueueHandle,
     globals::registry_queue_init,
     protocol::{wl_keyboard, wl_output, wl_pointer, wl_seat, wl_shm, wl_surface},
 };
 
+use crate::clipboard::Clipboard;
 use crate::input::{ButtonEvent, Input, Key, KeyPress, MouseButton};
 use crate::ui::{Memory, Ui};
 
@@ -89,6 +97,15 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
     let xdg_shell = XdgShell::bind(&globals, &qh)?;
     let shm = Shm::bind(&globals, &qh)?;
 
+    // A área de transferência antes da janela: o olwm só oferece o que foi copiado
+    // quando o foco muda, então o "aparelho" de colar tem que existir antes de a
+    // janela aparecer (e ganhar o foco).
+    let seat_state = SeatState::new(&globals, &qh);
+    let mut clipboard = Clipboard::new(&globals, &qh);
+    for seat in seat_state.seats() {
+        clipboard.add_seat(&qh, &seat);
+    }
+
     let surface = compositor.create_surface(&qh);
     let window = xdg_shell.create_window(surface, WindowDecorations::RequestServer, &qh);
     window.set_title(app.title());
@@ -98,10 +115,11 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
 
     let (width, height) = app.size();
     let title = app.title();
+    let (ping, ping_source) = smithay_client_toolkit::reexports::calloop::ping::make_ping()?;
     let pool = SlotPool::new((width * height * 4) as usize, &shm)?;
     let mut runner = Runner {
         registry_state: RegistryState::new(&globals),
-        seat_state: SeatState::new(&globals, &qh),
+        seat_state,
         output_state: OutputState::new(&globals, &qh),
         shm,
         pool,
@@ -117,6 +135,10 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
         exit: false,
         title,
         logo_held: false,
+        clipboard,
+        qh: qh.clone(),
+        ping: ping.clone(),
+        last_serial: 0,
         input: Input::default(),
         memory: Memory::default(),
         text: Text::new(),
@@ -125,7 +147,6 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
     };
     watch_theme(&event_loop);
     // O acordador: o `ping` só faz o `dispatch` voltar; quem trabalha é o `tick`.
-    let (ping, ping_source) = smithay_client_toolkit::reexports::calloop::ping::make_ping()?;
     event_loop
         .handle()
         .insert_source(ping_source, |_, _, _| {})
@@ -134,6 +155,11 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
     while !runner.exit {
         event_loop.dispatch(Duration::from_millis(100), &mut runner)?;
         if runner.app.tick() {
+            runner.needs_redraw = true;
+        }
+        // Texto colado que chegou: vai para o próximo quadro.
+        if let Ok(text) = runner.clipboard.pasted.try_recv() {
+            runner.input.pasted = Some(text);
             runner.needs_redraw = true;
         }
         if runner.needs_redraw && runner.configured {
@@ -175,7 +201,7 @@ fn watch_theme(event_loop: &EventLoop<Runner>) {
 }
 
 /// O estado da janela enquanto o app roda.
-struct Runner {
+pub(crate) struct Runner {
     registry_state: RegistryState,
     seat_state: SeatState,
     output_state: OutputState,
@@ -195,6 +221,12 @@ struct Runner {
     /// O título que a janela tem agora (o app pode mudar, como o terminal).
     title: String,
     logo_held: bool,
+    clipboard: Clipboard,
+    qh: QueueHandle<Runner>,
+    /// Acorda o laço (quando um texto colado termina de chegar).
+    ping: Ping,
+    /// Número do último evento do usuário (o Wayland pede para copiar).
+    last_serial: u32,
     input: Input,
     memory: Memory,
     text: Text,
@@ -226,6 +258,7 @@ impl Runner {
             ui.finish();
         }
         self.input.end_frame();
+        self.clipboard_requests();
         // Um clique mudou algo já desenhado: desenha de novo (sem entrada nova).
         if std::mem::take(&mut self.memory.repaint) {
             self.needs_redraw = true;
@@ -245,6 +278,17 @@ impl Runner {
         surface.damage_buffer(0, 0, w, h);
         if buffer.attach_to(surface).is_ok() {
             self.window.commit();
+        }
+    }
+
+    /// O app pediu para copiar ou colar neste quadro.
+    fn clipboard_requests(&mut self) {
+        if let Some(text) = self.memory.copy_request.take() {
+            self.clipboard.copy(&self.qh, text, self.last_serial);
+        }
+        if std::mem::take(&mut self.memory.paste_request) {
+            let ping = self.ping.clone();
+            self.clipboard.paste(move || ping.ping());
         }
     }
 
@@ -372,6 +416,7 @@ impl SeatHandler for Runner {
         seat: wl_seat::WlSeat,
         capability: Capability,
     ) {
+        self.clipboard.add_seat(qh, &seat);
         if capability == Capability::Keyboard && self.keyboard.is_none() {
             // Tecla segurada repete (o mesmo que apertar de novo).
             let repeat = Box::new(
@@ -443,9 +488,10 @@ impl KeyboardHandler for Runner {
         _: &Connection,
         _: &QueueHandle<Self>,
         _: &wl_keyboard::WlKeyboard,
-        _: u32,
+        serial: u32,
         event: KeyEvent,
     ) {
+        self.last_serial = serial;
         self.key(&event);
     }
 
@@ -526,7 +572,10 @@ impl Runner {
     /// Guarda os botões apertados e soltos (todos: o terminal usa o do meio e o direito).
     fn button_event(&mut self, kind: &PointerEventKind) {
         let (button, pressed) = match kind {
-            PointerEventKind::Press { button, .. } => (*button, true),
+            PointerEventKind::Press { button, serial, .. } => {
+                self.last_serial = *serial;
+                (*button, true)
+            }
             PointerEventKind::Release { button, .. } => (*button, false),
             _ => return,
         };
@@ -545,6 +594,52 @@ impl ShmHandler for Runner {
     fn shm_state(&mut self) -> &mut Shm {
         &mut self.shm
     }
+}
+
+// Área de transferência: só a seleção (copiar/colar) interessa; arrastar e soltar
+// entre apps não é usado, então esses eventos não fazem nada.
+impl DataDeviceHandler for Runner {
+    fn enter(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &WlDataDevice,
+        _: f64,
+        _: f64,
+        _: &wl_surface::WlSurface,
+    ) {
+    }
+    fn leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice) {}
+    fn motion(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice, _: f64, _: f64) {}
+    /// Outro app copiou algo (o texto só é lido quando o app pedir para colar).
+    fn selection(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice) {}
+    fn drop_performed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice) {}
+}
+
+impl DataOfferHandler for Runner {
+    fn source_actions(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &mut DragOffer, _: DndAction) {}
+    fn selected_action(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &mut DragOffer, _: DndAction) {}
+}
+
+impl DataSourceHandler for Runner {
+    fn accept_mime(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource, _: Option<String>) {}
+    /// Outro app quer colar o que copiamos.
+    fn send_request(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &WlDataSource,
+        _: String,
+        pipe: WritePipe,
+    ) {
+        self.clipboard.send(pipe);
+    }
+    fn cancelled(&mut self, _: &Connection, _: &QueueHandle<Self>, source: &WlDataSource) {
+        self.clipboard.cancelled(source);
+    }
+    fn dnd_dropped(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
+    fn dnd_finished(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
+    fn action(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource, _: DndAction) {}
 }
 
 delegate_registry!(Runner);

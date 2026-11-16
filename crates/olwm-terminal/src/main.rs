@@ -22,6 +22,7 @@ use olwm_terminal::Terminal;
 use olwm_terminal::keys::{self, MouseEvent, MouseMods};
 use olwm_terminal::palette::{Colors, DEFAULT_16};
 use olwm_terminal::pty::{Output, Pty, Size};
+use olwm_terminal::selection::{self, Point, Selection};
 use olwm_terminal::terminal::MouseMode;
 use olwm_ui::{App, Input, KeyPress, MouseButton, Ui, Waker};
 
@@ -30,6 +31,9 @@ use view::View;
 
 /// Pontos de rolagem que valem um "clique" da rodinha.
 const WHEEL_STEP: f32 = 15.0;
+
+/// Dois cliques na mesma célula dentro deste tempo = duplo clique (seleciona a palavra).
+const DOUBLE_CLICK: std::time::Duration = std::time::Duration::from_millis(400);
 
 /// O que a linha de comando pediu.
 struct Args {
@@ -56,6 +60,14 @@ struct TerminalApp {
     held_button: Option<u8>,
     /// Última célula do mouse informada ao programa (não repetir a mesma).
     last_mouse_cell: Option<(usize, usize)>,
+    /// Texto selecionado com o mouse e se o botão ainda está arrastando.
+    selection: Option<Selection>,
+    selecting: bool,
+    /// Último clique (onde e quando), para o duplo clique.
+    last_click: Option<(Point, std::time::Instant)>,
+    /// Pedidos à área de transferência (atendidos no fim do quadro, pelo `Ui`).
+    copy_request: Option<String>,
+    paste_request: bool,
 }
 
 impl TerminalApp {
@@ -85,6 +97,11 @@ impl TerminalApp {
             wheel: 0.0,
             held_button: None,
             last_mouse_cell: None,
+            selection: None,
+            selecting: false,
+            last_click: None,
+            copy_request: None,
+            paste_request: false,
         }
     }
 
@@ -167,8 +184,12 @@ impl TerminalApp {
             Command::ScrollUp => self.scroll_view(page as isize),
             Command::ScrollDown => self.scroll_view(-(page as isize)),
             Command::NewWindow => self.new_window(),
-            // Área de transferência: entra na subetapa 14.5.
-            Command::Copy | Command::Paste => {}
+            Command::Copy => {
+                if let Some(selection) = self.selection {
+                    self.copy_request = Some(selection.text(self.terminal.grid()));
+                }
+            }
+            Command::Paste => self.paste_request = true,
         }
     }
 
@@ -212,8 +233,54 @@ impl TerminalApp {
         let program_wants_mouse = self.terminal.modes.mouse != MouseMode::Off && !input.shift;
         if program_wants_mouse {
             self.report_mouse(input, cell, mods);
+        } else {
+            self.select_with_mouse(input, cell);
         }
         self.wheel(input.scroll, cell, mods, program_wants_mouse);
+    }
+
+    /// Seleção de texto: apertar e arrastar seleciona; duplo clique pega a palavra;
+    /// um clique simples desfaz a seleção.
+    fn select_with_mouse(&mut self, input: &Input, (col, row): (usize, usize)) {
+        let line = selection::absolute_row(self.terminal.grid(), row, self.scroll);
+        let point = Point { line, col };
+        for event in &input.buttons {
+            if event.button != MouseButton::Left {
+                continue;
+            }
+            if event.pressed {
+                self.start_selection(point);
+            } else {
+                self.selecting = false;
+                if self.selection.is_some_and(|s| s.is_empty()) {
+                    self.selection = None;
+                }
+            }
+        }
+        if self.selecting
+            && input.button_down
+            && let Some(selection) = &mut self.selection
+        {
+            selection.head = point;
+        }
+    }
+
+    fn start_selection(&mut self, point: Point) {
+        let now = std::time::Instant::now();
+        let double = self
+            .last_click
+            .is_some_and(|(at, when)| at == point && now.duration_since(when) < DOUBLE_CLICK);
+        self.last_click = Some((point, now));
+        if double {
+            self.selection = Some(selection::word_at(self.terminal.grid(), point));
+            self.selecting = false;
+        } else {
+            self.selection = Some(Selection {
+                anchor: point,
+                head: point,
+            });
+            self.selecting = true;
+        }
     }
 
     /// Cliques e movimentos para o programa (nvim com `mouse=a`, htop...).
@@ -300,6 +367,22 @@ impl TerminalApp {
     }
 }
 
+impl TerminalApp {
+    /// Copiar e colar: os pedidos deste quadro e o texto colado que chegou.
+    fn clipboard(&mut self, ui: &mut Ui, input: &Input) {
+        if let Some(text) = self.copy_request.take() {
+            ui.copy(&text);
+        }
+        if std::mem::take(&mut self.paste_request) {
+            ui.request_paste();
+        }
+        if let Some(text) = &input.pasted {
+            self.scroll = 0;
+            self.send(keys::paste_bytes(text, self.terminal.modes.bracketed_paste));
+        }
+    }
+}
+
 /// As cores do `terminal.lua` no formato do núcleo.
 fn colors_from_config(config: &TerminalConfig) -> Colors {
     let rgb = |c: olwm_config::Color| (c.r, c.g, c.b);
@@ -363,6 +446,11 @@ impl App for TerminalApp {
             }
         }
         self.send_replies();
+        // O programa pediu para copiar (OSC 52, o `"+y` do nvim).
+        if let Some(text) = self.terminal.copy_request.take() {
+            self.copy_request = Some(text);
+            changed = true;
+        }
         changed
     }
 
@@ -380,16 +468,17 @@ impl App for TerminalApp {
         if input.focus_changed && self.terminal.modes.focus_events {
             self.send(keys::focus_bytes(input.focused).to_vec());
         }
+        self.clipboard(ui, &input);
+        let grid = self.terminal.grid();
+        let scroll = self.scroll;
+        let current = self.selection.filter(|s| !s.is_empty());
+        let is_selected = |row: usize, col: usize| {
+            let line = selection::absolute_row(grid, row, scroll);
+            current.is_some_and(|s| s.contains(line, col))
+        };
         let (pm, text) = ui.canvas();
-        let no_selection = |_: usize, _: usize| false;
-        self.view.draw(
-            pm,
-            text,
-            &self.terminal,
-            self.scroll,
-            input.focused,
-            &no_selection,
-        );
+        self.view
+            .draw(pm, text, &self.terminal, scroll, input.focused, &is_selected);
     }
 }
 

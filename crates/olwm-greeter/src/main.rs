@@ -142,7 +142,7 @@ impl Greeter {
         );
         ui.space(12.0);
         ui.row(|ui| {
-            ui.text_input_width(
+            ui.password_input_width(
                 "password",
                 &mut self.password,
                 "Password",

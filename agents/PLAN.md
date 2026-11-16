@@ -103,7 +103,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 
 ## Etapa 14 — Terminal próprio (`olwm-terminal`, regra 16)
 - [x] 14.1 Decidir com o usuário: núcleo do terminal (parser VT/xterm) escrito do zero ou com crate pronto (do zero, D19)
-- [~] 14.2 Emulação completa para o nvim: cores 24 bits, tela alternativa, mouse, bracketed paste, cursor em formas, títulos, OSC 52 (área de transferência) — falta levar o OSC 52 à área de transferência (14.5)
+- [x] 14.2 Emulação completa para o nvim: cores 24 bits, tela alternativa, mouse, bracketed paste, cursor em formas, títulos, OSC 52 (área de transferência)
 - [ ] 14.3 Nerd Font (glifos largos e ícones), ligaduras opcionais, fallback de fontes
 - [x] 14.4 Configuração em `~/.config/olwm/terminal.lua` (fonte, cores, atalhos, rolagem, opacidade não: visual flat)
-- [ ] 14.5 Rolagem, seleção, copiar/colar, abas ou janelas, desempenho (leve)
+- [x] 14.5 Rolagem, seleção, copiar/colar, abas ou janelas, desempenho (leve) — janelas (Ctrl+Shift+N, na mesma pasta), sem abas

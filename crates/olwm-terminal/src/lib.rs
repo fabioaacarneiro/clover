@@ -6,6 +6,7 @@
 //! - [`grid`] e [`cell`]: a grade de células e o histórico;
 //! - [`sgr`]: cores e atributos (`ESC[1;31m`);
 //! - [`keys`]: teclas, texto colado e mouse → bytes para o programa;
+//! - [`selection`]: a seleção de texto com o mouse;
 //! - [`pty`]: o pseudoterminal e o processo do shell;
 //! - [`width`] e [`palette`]: largura dos caracteres e as 256 cores.
 //!
@@ -20,6 +21,7 @@ pub mod keys;
 pub mod palette;
 pub mod parser;
 pub mod pty;
+pub mod selection;
 pub mod sgr;
 pub mod terminal;
 pub mod width;

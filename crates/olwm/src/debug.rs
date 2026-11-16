@@ -93,6 +93,12 @@ fn find_key(kb: &olwm_config::Keyboard, sym: Keysym) -> Option<(u32, bool)> {
 impl Olwm {
     /// Aperta e solta uma tecla no app em foco (com Shift, se a tecla pedir).
     fn send_key_to_app(&mut self, sym: Keysym) {
+        self.send_combo_to_app(sym, &[]);
+    }
+
+    /// Aperta e solta `sym` no app em foco segurando os modificadores `mods`
+    /// (ex.: `Control_L`, `Shift_L`), como `send-key ctrl+shift+c` nos cenários.
+    fn send_combo_to_app(&mut self, sym: Keysym, mods: &[Keysym]) {
         let Some((code, shift)) = find_key(&self.config.input.keyboard, sym) else {
             tracing::warn!("debug: key {sym:?} is not in the keyboard layout");
             return;
@@ -108,6 +114,13 @@ impl Olwm {
                 FilterResult::Forward
             });
         };
+        let mod_codes: Vec<u32> = mods
+            .iter()
+            .filter_map(|m| find_key(&self.config.input.keyboard, *m).map(|(c, _)| c))
+            .collect();
+        for &m in &mod_codes {
+            press(self, m, KeyState::Pressed);
+        }
         if let (true, Some(shift)) = (shift, shift_code) {
             press(self, shift, KeyState::Pressed);
         }
@@ -115,6 +128,9 @@ impl Olwm {
         press(self, code, KeyState::Released);
         if let (true, Some(shift)) = (shift, shift_code) {
             press(self, shift, KeyState::Released);
+        }
+        for &m in mod_codes.iter().rev() {
+            press(self, m, KeyState::Released);
         }
     }
 
@@ -141,8 +157,20 @@ impl Olwm {
             },
             "exec" => self.spawn(arg),
             "send-key" => {
-                let sym = xkb::keysym_from_name(arg, xkb::KEYSYM_CASE_INSENSITIVE);
-                self.send_key_to_app(sym);
+                // `ctrl+shift+c`: os modificadores antes, a tecla no fim.
+                let mut parts: Vec<&str> = arg.split('+').collect();
+                let name = parts.pop().unwrap_or("");
+                let mods: Vec<Keysym> = parts
+                    .iter()
+                    .filter_map(|m| match *m {
+                        "ctrl" => Some(Keysym::Control_L),
+                        "shift" => Some(Keysym::Shift_L),
+                        "alt" => Some(Keysym::Alt_L),
+                        _ => None,
+                    })
+                    .collect();
+                let sym = xkb::keysym_from_name(name, xkb::KEYSYM_CASE_INSENSITIVE);
+                self.send_combo_to_app(sym, &mods);
             }
             "send-text" => {
                 for c in arg.chars() {

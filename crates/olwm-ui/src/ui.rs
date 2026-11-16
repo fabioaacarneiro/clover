@@ -57,6 +57,9 @@ pub struct Memory {
     /// Algo mudou no meio do desenho (um clique): desenhar de novo logo em seguida,
     /// para a parte já desenhada mostrar o estado novo.
     pub repaint: bool,
+    /// Pedidos à área de transferência neste quadro (a janela atende no fim).
+    pub copy_request: Option<String>,
+    pub paste_request: bool,
 }
 
 /// Resposta de um widget.
@@ -165,6 +168,17 @@ impl<'a> Ui<'a> {
         if self.input.released {
             self.mem.active = None;
         }
+    }
+
+    /// Copia o texto para a área de transferência (os outros apps podem colar).
+    pub fn copy(&mut self, text: &str) {
+        self.mem.copy_request = Some(text.to_string());
+    }
+
+    /// Pede o texto da área de transferência: ele chega em `input().pasted` num
+    /// quadro seguinte.
+    pub fn request_paste(&mut self) {
+        self.mem.paste_request = true;
     }
 
     /// A entrada deste quadro (teclas, mouse).

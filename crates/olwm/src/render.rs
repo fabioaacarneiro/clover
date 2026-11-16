@@ -207,5 +207,9 @@ fn save_screenshot(
         olwm_draw::IntSize::from_wh(w as u32, h as u32).ok_or("size")?,
     )
     .ok_or("pixmap")?;
-    pm.save_png(path).map_err(|e| e.to_string())
+    // Grava ao lado e renomeia: quem espera o arquivo (os testes) nunca lê uma
+    // captura pela metade.
+    let partial = path.with_extension("png.part");
+    pm.save_png(&partial).map_err(|e| e.to_string())?;
+    std::fs::rename(&partial, path).map_err(|e| e.to_string())
 }

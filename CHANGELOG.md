@@ -2,6 +2,20 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.3.13 — 2026-11-16
+- Terminal (subetapa 14.5): seleção com o mouse (arrastar; duplo clique pega a palavra,
+  caminhos inteiros; Shift seleciona mesmo com o mouse pedido pelo programa), copiar
+  (`ctrl+shift+c`) e colar (`ctrl+shift+v`, entre marcadores quando o programa pede);
+  o OSC 52 (`"+y` do nvim) vai para a área de transferência.
+- `olwm-ui`: área de transferência do Wayland para todos os apps (`ui.copy`,
+  `ui.request_paste`, `Input::pasted`), lida e escrita em threads (sem `unsafe`); os
+  campos de texto ganham Ctrl+V e Ctrl+C.
+- **Segurança**: campo de senha `password_input` (mostra `•`, não copia). A tela de
+  login e a senha do Wi-Fi nas Configurações mostravam a senha digitada em texto puro.
+- Testes: capturas gravadas num arquivo temporário e renomeadas (o executor às vezes
+  lia uma captura pela metade); `send-key ctrl+shift+c` (modificadores nos cenários). Cenário novo
+  `23-terminal-clipboard` (copiar numa janela, colar em outra; OSC 52).
+
 ## v0.3.12 — 2026-11-16
 - Etapa 14 (terminal, regra 16, decisão D19): `olwm-terminal`, com o núcleo escrito do
   zero (inspirado no terminal do mide): parser VT500 (UTF-8, CSI, OSC), telas normal e

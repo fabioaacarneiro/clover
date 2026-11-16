@@ -1,0 +1,43 @@
+# Seleção, copiar e colar no terminal: duplo clique na palavra, Ctrl+Shift+C numa
+# janela e Ctrl+Shift+V em outra (pela área de transferência do Wayland).
+config return { panel = { enabled = false } }
+write terminal.lua return { font_size = 15, colors = { background = "#000000" } }
+write home/first.sh printf 'copy-me-please and more\n'; exec sh
+exec olwm-terminal -e sh first.sh
+sleep 2
+# A palavra está na primeira linha (y 145–162), colunas 0–13 (9 px cada, desde x 190).
+move 210 153
+click
+click
+sleep 0.4
+shot selected.png
+# Fundo da seleção (#264F78) no canto de cima de uma célula da palavra; depois dela, preto.
+expect selected.png 199 145 264F78
+expect selected.png 316 145 000000
+send-key ctrl+shift+c
+sleep 0.3
+
+# Segunda janela: cola o texto num comando.
+exec olwm-terminal -e sh
+sleep 2
+send-text echo
+send-key space
+send-key ctrl+shift+v
+sleep 0.5
+send-text >pasted.txt
+send-key Return
+sleep 0.5
+expect-file home/pasted.txt copy-me-please
+
+# OSC 52 (o nvim copia assim): o programa manda o texto em base64 ("olwm-osc").
+send-text printf '\033]52;c;b2x3bS1vc2M=\007'
+send-key Return
+sleep 0.5
+send-text echo
+send-key space
+send-key ctrl+shift+v
+sleep 0.5
+send-text >osc.txt
+send-key Return
+sleep 0.5
+expect-file home/osc.txt olwm-osc
