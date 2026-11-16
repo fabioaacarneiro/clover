@@ -86,8 +86,11 @@ impl SeatHandler for Olwm {
         &mut self.seat_state
     }
 
-    fn cursor_image(&mut self, _seat: &Seat<Self>, _image: CursorImageStatus) {
-        // Na janela (winit) quem desenha a seta é o desktop por baixo.
+    fn cursor_image(&mut self, _seat: &Seat<Self>, image: CursorImageStatus) {
+        // Na sessão de verdade o olwm desenha a seta (ver `cursor.rs`); na janela
+        // (winit) quem desenha é o desktop por baixo.
+        self.cursor_status = image;
+        self.dirty = true;
     }
 
     fn focus_changed(&mut self, seat: &Seat<Self>, focused: Option<&WlSurface>) {

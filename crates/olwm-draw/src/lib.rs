@@ -3,6 +3,7 @@
 //!
 //! Tudo é desenhado em software num [`Pixmap`] do `tiny-skia` (RGBA pré-multiplicado).
 
+pub mod cursor;
 pub mod deco;
 pub mod icons;
 pub mod text;

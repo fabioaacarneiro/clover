@@ -176,6 +176,7 @@ const DEFAULT_GLOBAL_KEYS: &[(&str, &str)] = &[
     ("Mod4", "start_menu"),
     ("Mod+Shift+t", "layout_mode toggle"),
     ("Mod+Shift+c", "reload"),
+    ("Mod+Shift+e", "exit"),
 ];
 
 /// Modo float: os atalhos do Windows 10.
@@ -224,7 +225,6 @@ const DEFAULT_TILING_KEYS: &[(&str, &str)] = &[
     ("Mod+space", "focus mode_toggle"),
     ("Mod+a", "focus parent"),
     ("Mod+Shift+r", "restart"),
-    ("Mod+Shift+e", "exit"),
     ("Mod+r", "mode resize"),
 ];
 

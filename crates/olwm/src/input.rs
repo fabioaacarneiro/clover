@@ -10,7 +10,7 @@ use olwm_draw::deco::Button;
 use smithay::{
     backend::input::{
         AbsolutePositionEvent, Axis, AxisSource, ButtonState, Event, InputBackend, InputEvent, KeyState,
-        KeyboardKeyEvent, PointerAxisEvent, PointerButtonEvent,
+        KeyboardKeyEvent, PointerAxisEvent, PointerButtonEvent, PointerMotionEvent,
     },
     desktop::{Window, WindowSurfaceType},
     input::{
@@ -23,6 +23,7 @@ use smithay::{
 
 use crate::bindings::{has_mods, mods_of};
 use crate::decorations::{Hit, ResizeEdge};
+use crate::outputs::clamp_to_outputs;
 use crate::state::Olwm;
 use crate::window_data::surface_origin;
 
@@ -39,6 +40,18 @@ enum GrabRequest {
     Resize(Window, ResizeEdge),
 }
 
+/// O xkb transforma `Ctrl+Alt+F1..F12` nas teclas "trocar para o console 1..12".
+fn console_number(sym: Keysym) -> Option<i32> {
+    let first = Keysym::XF86_Switch_VT_1.raw();
+    let last = Keysym::XF86_Switch_VT_12.raw();
+    let raw = sym.raw();
+    if (first..=last).contains(&raw) {
+        Some((raw - first + 1) as i32)
+    } else {
+        None
+    }
+}
+
 fn is_logo_key(syms: &[Keysym]) -> bool {
     syms.contains(&Keysym::Super_L) || syms.contains(&Keysym::Super_R)
 }
@@ -47,6 +60,18 @@ impl Olwm {
     pub fn process_input_event<I: InputBackend>(&mut self, event: InputEvent<I>) {
         match event {
             InputEvent::Keyboard { event } => self.on_key::<I>(event),
+            InputEvent::PointerMotion { event } => {
+                // Mouse e touchpad mandam quanto andaram (não onde estão).
+                let delta: Point<f64, Logical> = (event.delta_x(), event.delta_y()).into();
+                let moved = self.pointer_location + delta;
+                let screens: Vec<_> = self
+                    .space
+                    .outputs()
+                    .filter_map(|o| self.space.output_geometry(o))
+                    .collect();
+                let pos = clamp_to_outputs(moved, &screens);
+                self.pointer_moved(pos, event.time_msec());
+            }
             InputEvent::PointerMotionAbsolute { event } => {
                 let Some(output) = self.space.outputs().next().cloned() else {
                     return;
@@ -102,6 +127,12 @@ impl Olwm {
         let syms = syms.as_slice();
         match state {
             KeyState::Pressed => {
+                // Ctrl+Alt+F1..F12: trocar de console (na sessão de verdade).
+                if let Some(vt) = console_number(handle.modified_sym()) {
+                    self.vt_request = Some(vt);
+                    self.suppressed_keys.insert(code);
+                    return FilterResult::Intercept(Action::Nop);
+                }
                 if is_logo_key(syms) {
                     // Pode ser o começo de um "tocar e soltar" (menu Iniciar).
                     self.logo_tap = true;
@@ -371,5 +402,17 @@ impl Olwm {
         }
         pointer.axis(self, frame);
         pointer.frame(self);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn consoles() {
+        assert_eq!(console_number(Keysym::XF86_Switch_VT_1), Some(1));
+        assert_eq!(console_number(Keysym::XF86_Switch_VT_12), Some(12));
+        assert_eq!(console_number(Keysym::F1), None);
     }
 }

@@ -47,7 +47,6 @@ local keys_tiling = {
   ["Mod+a"] = "focus parent",
 
   ["Mod+Shift+r"] = "restart",
-  ["Mod+Shift+e"] = "exit",
   ["Mod+r"] = "mode resize",
 }
 
@@ -189,6 +188,7 @@ return {
       ["Mod4"] = "start_menu", -- tap the Windows key alone
       ["Mod+Shift+t"] = "layout_mode toggle",
       ["Mod+Shift+c"] = "reload",
+      ["Mod+Shift+e"] = "exit", -- leave the session
     },
 
     -- Float mode: Windows 10 shortcuts.

@@ -2,6 +2,25 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.2.0 — 2026-11-16
+- **Etapa 1 concluída** (MINOR = 2 etapas fechadas): o `config.lua` é aplicado
+  sozinho ao salvar (checagem da data do arquivo a cada 1 s, sem `unsafe`); arquivo
+  com erro mantém os padrões. Também refaz o arranjo e o teclado.
+- Etapa 2.5 (sessão de verdade): backend DRM/KMS + libseat + libinput + udev
+  (`backend/drm.rs`): monitores ligados/desligados no cabo, resolução/escala/posição/
+  ligar-desligar pelo `outputs` do config, vblank, troca de console
+  (`Ctrl+Alt+F1..F12`) e volta, mouse e touchpad configurados pelo `input` do config.
+  Escolha automática: dentro de outro desktop → janela; num console → sessão de
+  verdade (`--drm`/`--winit`/`--headless` forçam). **Ainda não testado num monitor
+  de verdade** (ver `DEVELOPMENT.md`, "Sessão de verdade").
+- Seta do mouse própria (desenhada por código, D8) e a seta pedida pelos apps.
+- Movimento relativo do mouse, limitado às telas.
+- `Mod+Shift+e` (sair) passa a valer nos dois modos (antes só no tiling).
+- Apps abertos pelo olwm recebem `XDG_CURRENT_DESKTOP=olwm` e `XDG_SESSION_TYPE=wayland`.
+- `data/olwm.desktop` (sessão para a tela de login).
+- O headless usa o mesmo caminho de desenho por monitor do DRM.
+- Novos cenários: `06-config-reload`, `07-cursor`.
+
 ## v0.1.5 — 2026-11-16
 - Etapa 4 (modo tiling do i3): árvore de containers (`tiling.rs`, só lógica, 12
   testes) com `splith`, `splitv`, `tabbed` e `stacking`; janela nova entra ao lado da

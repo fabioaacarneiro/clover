@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=olwm
+Comment=Windows 10 style floating windows and i3 style tiling
+Exec=olwm
+Type=Application
+DesktopNames=olwm

@@ -15,17 +15,23 @@
 //! - `workspaces.rs`: workspaces 1 a 10;
 
 //! - `render.rs`: o que desenhar em cada quadro;
+//! - `outputs.rs`: regras dos monitores (resolução, posição), sem hardware;
+//! - `cursor.rs`: a seta do mouse na sessão de verdade;
+//! - `config_watch.rs`: relê o `config.lua` quando o arquivo muda;
 //! - `debug.rs`: comandos para os testes automáticos.
 
 mod actions;
 mod backend;
 mod bindings;
+mod config_watch;
+mod cursor;
 mod debug;
 mod decorations;
 mod float_ops;
 mod grabs;
 mod handlers;
 mod input;
+mod outputs;
 mod render;
 mod state;
 mod tiling;
@@ -39,7 +45,7 @@ use std::process::ExitCode;
 use olwm_config::Config;
 use smithay::reexports::{calloop::EventLoop, wayland_server::Display};
 
-use crate::backend::{Backend, CalloopData, headless, winit};
+use crate::backend::{Backend, CalloopData, drm, headless, winit};
 use crate::state::Olwm;
 
 fn main() -> ExitCode {
@@ -63,18 +69,8 @@ fn main() -> ExitCode {
         .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("olwm=info,smithay=warn"));
     tracing_subscriber::fmt().with_env_filter(filter).init();
 
-    let headless = args.iter().any(|a| a == "--headless");
-    let nested = args.iter().any(|a| a == "--winit")
-        || std::env::var_os("WAYLAND_DISPLAY").is_some()
-        || std::env::var_os("DISPLAY").is_some();
-    if !nested && !headless {
-        eprintln!(
-            "olwm: running directly on the hardware (DRM/KMS) is not ready yet; use --winit inside a desktop"
-        );
-        return ExitCode::FAILURE;
-    }
-
-    match run(headless) {
+    let kind = choose_backend(&args);
+    match run(kind) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("olwm: {e}");
@@ -83,7 +79,36 @@ fn main() -> ExitCode {
     }
 }
 
-fn run(headless: bool) -> Result<(), Box<dyn std::error::Error>> {
+/// Onde rodar.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum BackendKind {
+    Winit,
+    Headless,
+    Drm,
+}
+
+/// `--winit`, `--headless` ou `--drm`; sem nada: dentro de outro desktop vira janela,
+/// num console de texto vira a sessão de verdade.
+fn choose_backend(args: &[String]) -> BackendKind {
+    if args.iter().any(|a| a == "--headless") {
+        return BackendKind::Headless;
+    }
+    if args.iter().any(|a| a == "--winit") {
+        return BackendKind::Winit;
+    }
+    if args.iter().any(|a| a == "--drm") {
+        return BackendKind::Drm;
+    }
+    let inside_desktop =
+        std::env::var_os("WAYLAND_DISPLAY").is_some() || std::env::var_os("DISPLAY").is_some();
+    if inside_desktop {
+        BackendKind::Winit
+    } else {
+        BackendKind::Drm
+    }
+}
+
+fn run(kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::load();
     let mut event_loop: EventLoop<CalloopData> = EventLoop::try_new()?;
     let display: Display<Olwm> = Display::new()?;
@@ -92,10 +117,10 @@ fn run(headless: bool) -> Result<(), Box<dyn std::error::Error>> {
         state,
         backend: Backend::None,
     };
-    if headless {
-        headless::init(&mut event_loop, &mut data)?;
-    } else {
-        winit::init(&mut event_loop, &mut data)?;
+    match kind {
+        BackendKind::Headless => headless::init(&mut event_loop, &mut data)?,
+        BackendKind::Winit => winit::init(&mut event_loop, &mut data)?,
+        BackendKind::Drm => drm::init(&mut event_loop, &mut data)?,
     }
 
     tracing::info!(
@@ -105,6 +130,7 @@ fn run(headless: bool) -> Result<(), Box<dyn std::error::Error>> {
     );
     // Os apps abertos pelo olwm recebem o WAYLAND_DISPLAY dele em `spawn`.
     debug::init(&mut event_loop, &data.state.socket_name);
+    config_watch::init(&mut event_loop, data.state.config.path.clone());
 
     for cmd in data.state.config.autostart.clone() {
         data.state.spawn(&cmd);
@@ -130,6 +156,12 @@ fn run(headless: bool) -> Result<(), Box<dyn std::error::Error>> {
         data.state.space.refresh();
         data.state.popups.cleanup();
         let _ = data.state.display_handle.flush_clients();
+        if let Backend::Drm(_) = &data.backend {
+            if std::mem::take(&mut data.state.config_reloaded) {
+                drm::config_changed(data);
+            }
+            drm::render(data);
+        }
         if let Backend::Winit(w) = &data.backend {
             if data.state.screenshot_request.is_some() {
                 // Captura pedida: desenha já (o desktop por baixo pode não pedir quadros
@@ -150,6 +182,7 @@ fn print_help() {
 Usage: olwm [options]
   --winit                 run inside a window of the current desktop
   --headless              draw off-screen on the GPU (automated tests)
+  --drm                   run as the real session on the monitors (from a text console)
   -c, --command CMD       run CMD after starting (can be repeated)
   --write-default-config  write the commented ~/.config/olwm/config.lua
   --check-config          check the configuration file and key bindings

@@ -102,7 +102,11 @@ impl Olwm {
 
     /// Relê o `config.lua` (atalho `Mod+Shift+c` e, na etapa 1.5, ao salvar o arquivo).
     pub fn reload_config(&mut self) {
-        let cfg = Config::load();
+        // Relê o mesmo arquivo de antes (mesmo que o OLWM_CONFIG tenha mudado depois).
+        let cfg = match &self.config.path {
+            Some(path) => Config::load_file(path),
+            None => Config::load(),
+        };
         let (bindings, errors) = Bindings::from_config(&cfg);
         for e in cfg.errors.iter().chain(errors.iter()) {
             tracing::warn!("config: {e}");
@@ -111,6 +115,9 @@ impl Olwm {
         self.config = cfg;
         self.apply_keyboard_config();
         self.theme_generation += 1;
+        // O backend da sessão de verdade reaplica monitores, mouse e touchpad.
+        self.config_reloaded = true;
+        self.arrange();
         tracing::info!("configuration reloaded");
     }
 }

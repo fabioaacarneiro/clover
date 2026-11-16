@@ -14,7 +14,7 @@ Colunas: subetapa · versão · data · verificação (auditoria).
 | 0.3 Workspace Cargo + `CHANGELOG.md` | v0.0.1 | 2026-11-16 | `cargo build --workspace` sem erros nem avisos. |
 | 0.4 `tools/check.sh` | v0.0.1 | 2026-11-16 | Roda fmt, clippy (`-D warnings`) e testes; saída `==> OK`. |
 
-## Etapa 1 — Configuração em Lua (em andamento: falta 1.5)
+## Etapa 1 — Configuração em Lua ✅ (fechada em v0.2.0)
 
 | Subetapa | Versão | Data | Auditoria |
 |----------|--------|------|-----------|
@@ -22,6 +22,7 @@ Colunas: subetapa · versão · data · verificação (auditoria).
 | 1.2 Carregar `config.lua` | v0.1.1 | 2026-11-16 | Testes `partial_table_keeps_defaults`, `lua_code_works` (laços e variáveis Lua), `errors_fall_back_to_defaults` (sintaxe, tipo errado, enum inválido, cor inválida), `wallpaper_and_outputs`. |
 | 1.3 Arquivo padrão comentado | v0.1.1 | 2026-11-16 | Teste `default_file_matches_defaults`: o `default_config.lua` carregado é igual a `Config::default()`. Manual: `OLWM_CONFIG=/tmp/x olwm --write-default-config` escreve uma vez e não sobrescreve na segunda; `--check-config` → OK. |
 | 1.4 Parser de atalhos e conjuntos | v0.1.1 | 2026-11-16 | Testes `combo_parse`, `combo_display`, `action_parse`, `bad_bindings_reported`; `--check-config` num arquivo com ação inválida sai com código 1 e mostra a mensagem. |
+| 1.5 Recarregar ao salvar | v0.2.0 | 2026-11-16 | Cenário `06-config-reload`: o config reescrito no meio do teste muda a cor da barra em até 2 s; um config quebrado em seguida volta aos padrões sem derrubar o olwm. |
 
 ## Etapa 5 — Toolkit próprio (em andamento)
 
@@ -68,3 +69,9 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 | 4.3 Foco e movimento por direção, foco pai | v0.1.5 | 2026-11-16 | Testes `focus_by_direction`, `move_swaps_and_leaves_container`, `move_at_root_changes_orientation`; cenário: `focus left` dentro das abas troca de aba e depois sai para a coluna vizinha. |
 | 4.4 Workspaces 1–10 | v0.1.5 | 2026-11-16 | Cenário `04-tiling`: workspace 2 vazio mostra o fundo, voltar ao 1 traz as janelas. (Por monitor: quando houver vários monitores, etapa 2.5.) |
 | 4.7 Float ⇄ tiling sem perder janelas | v0.1.5 | 2026-11-16 | Cenário `05-mode-switch` (janela arrastada no float volta ao mesmo lugar e tamanho depois do tiling); `04-tiling` (as abertas no tiling vão para o float em cascata, 60% da tela); teste `cascade`. |
+
+## Etapa 2 — continuação (v0.2.0)
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| 2.5 Backend DRM (parcial) | v0.2.0 | 2026-11-16 | Compila e passa no clippy. Lógica pura testada: `outputs.rs` (`parse`, `choose`, `placement`, `clamp`), `consoles` (Ctrl+Alt+F1..F12). O caminho de desenho por monitor (`elements_for_output`, com reposicionamento e a seta) roda em todos os cenários headless; `07-cursor` confere a seta. **Não testado em hardware** (regra 17: não dá para tomar a tela aqui) — fica `[~]` até o usuário testar numa TTY. |

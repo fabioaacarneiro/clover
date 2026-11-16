@@ -1,0 +1,15 @@
+# A seta do mouse da sessão de verdade (desenhada pelo olwm): branca com contorno
+# preto, ponta no ponto do mouse. Usa o mesmo caminho de desenho do DRM.
+env OLWM_HEADLESS_CURSOR=1
+move 300 300
+sleep 0.3
+shot arrow.png
+# Ponta (300,300) = contorno; miolo branco um pouco abaixo; fora da seta, o fundo.
+expect arrow.png 302 308 FFFFFF
+expect arrow.png 310 302 0063B1
+expect arrow.png 290 300 0063B1
+move 600 400
+sleep 0.3
+shot moved.png
+expect moved.png 602 408 FFFFFF
+expect moved.png 302 308 0063B1

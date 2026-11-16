@@ -4,8 +4,11 @@ use smithay::{
     backend::renderer::{
         damage::OutputDamageTracker,
         element::{
-            AsRenderElements, memory::MemoryRenderBufferRenderElement, solid::SolidColorRenderElement,
+            AsRenderElements,
+            memory::MemoryRenderBufferRenderElement,
+            solid::SolidColorRenderElement,
             surface::WaylandSurfaceRenderElement,
+            utils::{Relocate, RelocateRenderElement},
         },
         gles::{GlesRenderer, GlesTarget},
     },
@@ -60,6 +63,40 @@ pub struct Target<'a, 'b> {
     pub size: Size<i32, Physical>,
     /// O alvo está de cabeça para baixo (janela winit).
     pub flipped: bool,
+    /// Desenhar a seta do mouse.
+    pub with_cursor: bool,
+}
+
+/// Elemento movido para as coordenadas de um monitor (o canto dele vira 0,0).
+pub type OutputElement = RelocateRenderElement<OlwmElement>;
+
+impl Olwm {
+    /// Tudo o que aparece num monitor, já nas coordenadas dele. `with_cursor`: desenhar
+    /// a seta do mouse (na sessão de verdade; na janela, quem desenha é o desktop).
+    pub fn elements_for_output(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        output: &Output,
+        with_cursor: bool,
+    ) -> Vec<OutputElement> {
+        let scale = output.current_scale().fractional_scale();
+        let mut elements = Vec::new();
+        if with_cursor {
+            elements.extend(self.cursor_elements(renderer, scale));
+        }
+        elements.extend(self.build_elements(renderer, scale));
+        // Os elementos foram feitos na posição da área de trabalho inteira; o monitor
+        // começa em `location`.
+        let location = output
+            .current_location()
+            .to_f64()
+            .to_physical(scale)
+            .to_i32_round::<i32>();
+        elements
+            .into_iter()
+            .map(|e| RelocateRenderElement::from_element(e, (-location.x, -location.y), Relocate::Relative))
+            .collect()
+    }
 }
 
 /// Desenha um quadro de um monitor (e a captura pedida, se houver). Devolve o dano.
@@ -75,10 +112,10 @@ pub fn render_output(
         output,
         size,
         flipped,
+        with_cursor,
     } = t;
-    let scale = output.current_scale().fractional_scale();
     let clear = state.config.theme.colors.desktop.to_f32();
-    let elements = state.build_elements(renderer, scale);
+    let elements = state.elements_for_output(renderer, output, with_cursor);
     let shot = state.screenshot_request.take();
     // Captura: desenha o quadro inteiro (sem aproveitar o anterior) para ler tudo.
     let age = if shot.is_some() { 0 } else { age };

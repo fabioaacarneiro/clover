@@ -3,7 +3,8 @@
 //! aparece para quem está usando o computador.
 //!
 //! Variáveis: `OLWM_HEADLESS_SIZE=1280x800`, `OLWM_HEADLESS_SCALE=1.25`,
-//! `OLWM_HEADLESS_DEVICE=/dev/dri/renderD128`.
+//! `OLWM_HEADLESS_DEVICE=/dev/dri/renderD128`, `OLWM_HEADLESS_CURSOR=1` (desenha a
+//! seta do mouse, como na sessão de verdade).
 
 use std::time::Duration;
 
@@ -140,6 +141,8 @@ pub fn render(data: &mut CalloopData) {
                     output,
                     size: *size,
                     flipped: false,
+                    // Teste da seta do mouse da sessão de verdade.
+                    with_cursor: std::env::var_os("OLWM_HEADLESS_CURSOR").is_some(),
                 };
                 crate::render::render_output(state, renderer, target);
                 true

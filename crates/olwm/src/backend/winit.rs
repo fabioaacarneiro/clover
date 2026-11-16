@@ -116,6 +116,8 @@ pub fn render(data: &mut CalloopData) {
             output,
             size,
             flipped: true,
+            // Na janela, a seta é a do desktop por baixo.
+            with_cursor: false,
         };
         crate::render::render_output(state, renderer, target)
     };

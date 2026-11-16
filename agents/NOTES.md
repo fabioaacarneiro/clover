@@ -53,3 +53,12 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
 - O título chega depois do arranjo (o app manda o título após criar a janela): o
   `title_changed` refaz o arranjo para as barras/abas mostrarem o texto.
 - Janelas atrás de outra aba saem do `Space` (não recebem quadros nem cliques).
+
+## Sessão de verdade (DRM)
+- Não rodar `olwm --drm` dentro da sessão gráfica do usuário para testar (regra 17):
+  mesmo falhando, mexe com a sessão/console. O caminho de desenho é o mesmo do
+  headless (`elements_for_output`), que os cenários cobrem.
+- `Ctrl+Alt+F1..F12` chega como keysym `XF86_Switch_VT_n` no `modified_sym()` (não no
+  `raw_syms()`).
+- `DrmDevice::get_driver_capability` vem do trait `drm::Device`: importar
+  `smithay::reexports::drm::Device as _`.

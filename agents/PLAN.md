@@ -18,14 +18,14 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 1.2 Carregar `~/.config/olwm/config.lua` (tabela retornada mesclada sobre os padrões; erros não derrubam o WM)
 - [x] 1.3 Gerar o arquivo padrão comentado quando não existir (`olwm --write-default-config`)
 - [x] 1.4 Atalhos: parser `Mod4+Shift+q` → combinação; conjuntos `global`, `float`, `tiling` (padrões do i3)
-- [ ] 1.5 Recarregar ao salvar (inotify) e pelo atalho `Mod4+Shift+c`
+- [x] 1.5 Recarregar ao salvar (checagem da data do arquivo a cada 1 s) e pelo atalho `Mod4+Shift+c`
 
 ## Etapa 2 — Compositor base (Smithay)
 - [x] 2.1 Laço de eventos, display Wayland, socket, `WAYLAND_DISPLAY`
 - [x] 2.2 Backend winit (olwm numa janela, para desenvolvimento)
 - [x] 2.3 Protocolos: compositor, shm, xdg-shell, xdg-decoration, seat, output, data-device, viewporter
 - [x] 2.4 Teclado e mouse; foco por clique; atalhos globais
-- [ ] 2.5 Backend DRM/KMS + libinput + libseat (sessão de verdade), vários monitores
+- [~] 2.5 Backend DRM/KMS + libinput + libseat (sessão de verdade), vários monitores — implementado e compilando; caminho de desenho testado no headless; **falta o teste do usuário numa TTY** (não dá para testar sem tomar a tela, regra 17)
 - [ ] 2.6 Xwayland
 - [ ] 2.7 layer-shell (para painel, papel de parede e menus do próprio olwm)
 - [x] 2.8 Testes automáticos **sem tela** (regra 17): backend `--headless` (GPU pelo render node), comandos de depuração (`OLWM_DEBUG_CTL`), `tools/ui-test.py` + cenários `tests/ui/*.scn`, app `olwm-testclient`

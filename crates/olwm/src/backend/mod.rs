@@ -3,8 +3,9 @@
 //! - `winit`: numa janela dentro do desktop atual (para ver o olwm durante o
 //!   desenvolvimento);
 //! - `headless`: fora da tela, na GPU (testes automáticos, regra 17);
-//! - (em breve) `drm`: direto no monitor, como sessão de verdade.
+//! - `drm`: direto nos monitores, como sessão de verdade (TTY ou tela de login).
 
+pub mod drm;
 pub mod headless;
 pub mod winit;
 
@@ -24,4 +25,6 @@ pub enum Backend {
     Winit(Box<winit::WinitBackend>),
     /// Fora da tela, na GPU (testes automáticos).
     Headless(Box<headless::HeadlessBackend>),
+    /// Direto nos monitores (sessão de verdade).
+    Drm(Box<drm::DrmBackend>),
 }

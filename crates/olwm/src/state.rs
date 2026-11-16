@@ -103,6 +103,14 @@ pub struct Olwm {
     pub tile_titles: Vec<TileTitle>,
     /// Algo mudou na tela: desenhar de novo.
     pub dirty: bool,
+    /// A seta pedida pelo app sob o mouse (ou a padrão / escondida).
+    pub cursor_status: smithay::input::pointer::CursorImageStatus,
+    /// A seta do olwm já desenhada.
+    pub arrow_cache: Option<crate::cursor::ArrowCache>,
+    /// O `config.lua` foi relido (o backend reaplica o que é dele).
+    pub config_reloaded: bool,
+    /// `Ctrl+Alt+F1..F12` apertado: o backend troca de console.
+    pub vt_request: Option<i32>,
     /// Captura de tela pedida (modo de depuração): salva no próximo quadro.
     pub screenshot_request: Option<std::path::PathBuf>,
 }
@@ -202,6 +210,10 @@ impl Olwm {
             tile_frames: Vec::new(),
             tile_titles: Vec::new(),
             dirty: true,
+            cursor_status: smithay::input::pointer::CursorImageStatus::default_named(),
+            arrow_cache: None,
+            vt_request: None,
+            config_reloaded: false,
             screenshot_request: None,
         }
     }
@@ -342,6 +354,9 @@ impl Olwm {
         tracing::info!("exec: {cmd}");
         let mut c = std::process::Command::new("/bin/sh");
         c.arg("-c").arg(&cmd).env("WAYLAND_DISPLAY", &self.socket_name);
+        // Para os apps saberem em que desktop estão (portais, temas, menus).
+        c.env("XDG_CURRENT_DESKTOP", "olwm")
+            .env("XDG_SESSION_TYPE", "wayland");
         // Os apps não herdam o X do desktop por baixo (sem Xwayland ainda).
         c.env_remove("DISPLAY");
         if let Err(e) = c.spawn() {

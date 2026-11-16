@@ -37,7 +37,7 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 |---------|-----------|
 | `main.rs` | Lê os argumentos, cria o estado, escolhe o backend e roda o laço de eventos. Tem no topo a lista "onde está o quê". |
 | `state.rs` | A struct `Olwm`: todo o estado (janelas, teclado, configuração...) e o foco. |
-| `backend/` | Onde desenhar: `winit.rs` (janela no seu desktop) e `headless.rs` (GPU, sem tela, para testes). |
+| `backend/` | Onde desenhar: `winit.rs` (janela no seu desktop), `headless.rs` (GPU, sem tela, para testes) e `drm.rs` (direto nos monitores, a sessão de verdade). |
 | `handlers/` | Respostas aos protocolos Wayland (o que fazer quando um app pede algo). |
 | `input.rs` | Teclado e mouse: cliques, foco, barra de título, bordas. |
 | `bindings.rs` | Atalhos prontos para comparar com as teclas apertadas. |
@@ -50,6 +50,9 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 | `tiling_ops.rs` | Liga a árvore às janelas: arranjar, trocar float ⇄ tiling, ações do i3, barras do tiling. |
 | `workspaces.rs` | Workspaces 1 a 10 (nos dois modos). |
 | `render.rs` | Monta a lista do que desenhar em cada quadro. |
+| `outputs.rs` | Regras dos monitores sem hardware (resolução, posição, mouse dentro das telas). |
+| `cursor.rs` | A seta do mouse na sessão de verdade. |
+| `config_watch.rs` | Relê o `config.lua` sozinho quando o arquivo muda. |
 | `debug.rs` | Comandos de teste (captura de tela, mover o mouse, clicar). |
 
 ### Conceitos do Smithay que aparecem no código
@@ -106,7 +109,23 @@ tiling ainda está sendo feito), `Mod+Shift+c` relê a configuração.
 > Dica: no modo janela, o seu desktop pode "pegar" a tecla Super antes do olwm. Para
 > testar atalhos, use outra tecla principal no config de teste: `general = { mod = "Mod1" }`.
 
-Rodar direto no hardware (sessão de verdade, numa TTY) ainda não está pronto (etapa 2.5).
+### Sessão de verdade (direto nos monitores)
+
+Ainda em teste: **use primeiro numa TTY livre**, não no lugar da sua sessão de todo dia.
+
+1. Compile em modo rápido: `cargo build --release`.
+2. Troque para um console de texto (`Ctrl+Alt+F3`) e entre com seu usuário.
+3. Rode: `~/Proyectos/Fabio/olwm/target/release/olwm -c konsole 2> /tmp/olwm.log`
+   (sem estar dentro de outro desktop, o olwm escolhe sozinho a sessão de verdade;
+   `--drm` força).
+4. Para sair: `Mod+Shift+e` (Super+Shift+E). Para voltar ao seu desktop sem sair:
+   `Ctrl+Alt+F1`/`F2` (o número do console dele); voltar ao olwm: `Ctrl+Alt+F3`.
+5. Se algo der errado, o log fica em `/tmp/olwm.log` — me mande o final dele.
+
+Precisa do seu usuário nos grupos `video`/`input` ou do `seatd`/`logind` (o normal
+num Debian com desktop). Monitores: `outputs` no `config.lua` (resolução, escala,
+posição, ligar/desligar). Para aparecer na tela de login, copie `data/olwm.desktop`
+para `/usr/share/wayland-sessions/` (a instalação completa vem na etapa 13).
 
 ---
 
@@ -130,7 +149,8 @@ cargo run -p olwm -- --check-config           # confere o arquivo e os atalhos
 
 Para testar outra configuração sem mexer na sua: `OLWM_CONFIG=/tmp/teste.lua`.
 
-O arquivo é Lua e **retorna uma tabela**; o que você não escrever usa o padrão. Exemplo:
+Salvou o arquivo, o olwm aplica sozinho em até 1 segundo (erro no arquivo: ele
+avisa no log e segue com os padrões). O arquivo é Lua e **retorna uma tabela**; o que você não escrever usa o padrão. Exemplo:
 
 ```lua
 return {
@@ -195,6 +215,7 @@ Crie `tests/ui/NN-nome.scn`. Uma linha por comando:
 # comentário
 env OLWM_HEADLESS_SIZE=1280x800     # (opcional, no começo) tamanho da tela
 env OLWM_HEADLESS_SCALE=1.25        # (opcional) escala
+env OLWM_HEADLESS_CURSOR=1          # (opcional) desenha a seta do mouse
 config return { general = { mode = "tiling" } }   # (opcional) config de teste
 
 exec olwm-testclient --title "A" --color 336699 --size 400x300
@@ -204,6 +225,7 @@ down                    # aperta o botão esquerdo
 up                      # solta
 click                   # aperta e solta
 action maximize toggle  # roda uma ação de atalho (mesmo texto do config.lua)
+rewrite-config return { ... }   # troca o config.lua no meio (testa a recarga)
 shot nome.png           # captura a tela
 expect nome.png 836 238 E81123   # pixel (x, y) em pixels físicos tem esta cor
 ```

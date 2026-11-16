@@ -14,6 +14,7 @@ Linhas do cenário:
   expect NOME.png X Y RRGGBB      pixel da captura (em pixels físicos)
   config TEXTO-LUA                (só no começo) conteúdo do config.lua de teste
   env NOME=VALOR                  (só no começo) variável para o olwm (ex.: OLWM_HEADLESS_SCALE)
+  rewrite-config TEXTO-LUA        troca o config.lua no meio do cenário (testa a recarga)
   qualquer outra linha            vai para o olwm (move, down, up, click, action, exec)
 """
 import os, shutil, subprocess, sys, tempfile, time
@@ -87,6 +88,8 @@ def run_scenario(path: Path) -> list[str]:
             word, _, rest = line.partition(" ")
             if word == "sleep":
                 time.sleep(float(rest))
+            elif word == "rewrite-config":
+                (runtime / "config.lua").write_text(rest)
             elif word == "shot":
                 target = out_dir / rest
                 send(f"shot {target}")
