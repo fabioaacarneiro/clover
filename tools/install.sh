@@ -7,6 +7,7 @@
 #   tools/install.sh --greetd        também configura o greetd para usar a tela de login do olwm
 #   tools/install.sh --no-deps       não instala dependências
 #   tools/install.sh --no-x11        não compila o xwayland-satellite
+#   tools/install.sh --no-nerd-font  não instala a JetBrainsMono Nerd Font (ícones no terminal)
 #   tools/install.sh --uninstall     remove o que foi instalado
 #
 # Para empacotar ou testar sem mexer no sistema:
@@ -21,6 +22,7 @@ BUILD=1
 DEPS=1
 GREETD=0
 X11=1
+NERD_FONT=1
 UNINSTALL=0
 
 while [ $# -gt 0 ]; do
@@ -35,7 +37,8 @@ while [ $# -gt 0 ]; do
         --x11) X11=1 ;;
         --no-x11) X11=0 ;;
         --uninstall) UNINSTALL=1 ;;
-        -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+        --no-nerd-font) NERD_FONT=0 ;;
+        -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 1 ;;
     esac
     shift
@@ -54,6 +57,7 @@ if [ "$UNINSTALL" = 1 ]; then
     $SUDO rm -f "$ROOT/share/wayland-sessions/olwm.desktop" "$DESTDIR/usr/share/wayland-sessions/olwm.desktop"
     $SUDO rm -f "$DESTDIR/etc/pam.d/olwm"
     for f in data/applications/*.desktop; do $SUDO rm -f "$ROOT/share/applications/$(basename "$f")"; done
+    $SUDO rm -rf "$ROOT/share/fonts/olwm-nerd-font"
     echo "olwm removed. (Your ~/.config/olwm was kept.)"
     exit 0
 fi
@@ -68,18 +72,19 @@ if [ "$DEPS" = 1 ] && [ -z "$DESTDIR" ]; then
             libgbm-dev libxkbcommon-dev libegl-dev libgles-dev libdrm-dev libwayland-dev \
             libxcb1-dev libxcb-cursor-dev libpam0g seatd greetd dbus-user-session xdg-utils \
             xdg-user-dirs network-manager bluez pipewire wireplumber xwayland \
-            fonts-noto-core fonts-noto-color-emoji
+            fonts-noto-core fonts-noto-color-emoji fontconfig curl xz-utils
     elif command -v dnf >/dev/null; then
         sudo dnf install -y cargo rust pkgconf-pkg-config clang libseat-devel libinput-devel \
             systemd-devel mesa-libgbm-devel libxkbcommon-devel mesa-libEGL-devel libdrm-devel \
             wayland-devel libxcb-devel xcb-util-cursor-devel pam seatd greetd dbus-tools \
             xdg-utils xdg-user-dirs NetworkManager bluez pipewire wireplumber \
-            xorg-x11-server-Xwayland google-noto-sans-fonts google-noto-emoji-color-fonts
+            xorg-x11-server-Xwayland google-noto-sans-fonts google-noto-emoji-color-fonts \
+            fontconfig curl xz
     elif command -v pacman >/dev/null; then
         sudo pacman -S --needed --noconfirm rust pkgconf clang seatd libinput systemd-libs mesa \
             libxkbcommon libdrm wayland libxcb xcb-util-cursor pam greetd dbus xdg-utils \
             xdg-user-dirs networkmanager bluez pipewire wireplumber xorg-xwayland \
-            noto-fonts noto-fonts-emoji
+            noto-fonts noto-fonts-emoji fontconfig curl xz ttf-jetbrains-mono-nerd
     else
         echo "Unknown distribution: install the dependencies listed in DEVELOPMENT.md." >&2
     fi
@@ -122,6 +127,21 @@ if [ "$X11" = 1 ] && [ -z "$DESTDIR" ]; then
     echo "==> xwayland-satellite (X11 apps)"
     cargo install --locked --git https://github.com/Supreeeme/xwayland-satellite --root target/satellite
     $SUDO install -m755 target/satellite/bin/xwayland-satellite "$ROOT/bin/xwayland-satellite"
+fi
+
+# Nerd Font: os ícones do nvim e dos prompts no terminal. O Arch tem pacote (acima);
+# nas outras, baixa a fonte do lançamento oficial do projeto Nerd Fonts.
+if [ "$NERD_FONT" = 1 ] && [ -z "$DESTDIR" ] && ! fc-list 2>/dev/null | grep -qi "Nerd Font"; then
+    echo "==> JetBrainsMono Nerd Font (terminal icons)"
+    FONT_TMP=target/nerd-font
+    mkdir -p "$FONT_TMP"
+    curl -fL -o "$FONT_TMP/JetBrainsMono.tar.xz" \
+        https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz
+    tar -xJf "$FONT_TMP/JetBrainsMono.tar.xz" -C "$FONT_TMP"
+    $SUDO install -d "$ROOT/share/fonts/olwm-nerd-font"
+    $SUDO install -m644 "$FONT_TMP"/*.ttf "$ROOT/share/fonts/olwm-nerd-font/"
+    $SUDO fc-cache -f "$ROOT/share/fonts/olwm-nerd-font" >/dev/null
+    echo "    to use it: return { font = \"JetBrainsMono Nerd Font Mono\" } in ~/.config/olwm/terminal.lua"
 fi
 
 echo "==> Done. Choose \"olwm\" on the login screen, or run olwm-session from a text console."

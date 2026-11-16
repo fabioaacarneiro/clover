@@ -2,6 +2,17 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.3.14 — 2026-11-16
+- Terminal (subetapa 14.3): molduras (finas, grossas, duplas; as arredondadas saem
+  retas), blocos, oitavos, sombreados e as setas do powerline desenhados por código no
+  tamanho exato da célula (`boxdraw.rs`): as linhas do nvim, do `tree` e das barras de
+  status se encostam sem fio entre as células. Ícones da Nerd Font vêm de qualquer fonte
+  instalada que os tenha.
+- `tools/install.sh` instala a JetBrainsMono Nerd Font (pacote no Arch; nas outras,
+  baixada do lançamento oficial do Nerd Fonts) e `fontconfig`, `curl`, `xz`;
+  `--no-nerd-font` pula; `--uninstall` remove.
+- Cenário `22-terminal` confere as molduras emendadas e a seta do powerline.
+
 ## v0.3.13 — 2026-11-16
 - Terminal (subetapa 14.5): seleção com o mouse (arrastar; duplo clique pega a palavra,
   caminhos inteiros; Shift seleciona mesmo com o mouse pedido pelo programa), copiar

@@ -219,8 +219,16 @@ impl View {
             italic: c.style.italic,
         };
         if !self.cache.contains_key(&key) {
-            let font = self.font(c.style.bold, c.style.italic);
-            let mask = text.glyph_mask(c.c, &font);
+            // Molduras, blocos e setas do powerline: desenhados no tamanho exato da
+            // célula; o resto, pela fonte.
+            let (width, height) = (self.cell.width as usize, self.cell.height as usize);
+            let mask = match olwm_terminal::boxdraw::mask(c.c, width, height) {
+                Some(mask) => mask,
+                None => {
+                    let font = self.font(c.style.bold, c.style.italic);
+                    text.glyph_mask(c.c, &font)
+                }
+            };
             self.cache.insert(key, mask);
         }
         let mask = &self.cache[&key];

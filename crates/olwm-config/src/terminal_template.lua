@@ -5,8 +5,9 @@
 -- this file when it starts.
 
 return {
-  -- Font family ("monospace" = the system monospace font). For icons in nvim and
-  -- shell prompts, use a Nerd Font, e.g. "JetBrainsMono Nerd Font".
+  -- Font family ("monospace" = the system monospace font). Icons from an
+  -- installed Nerd Font show up with any font; to use one as the main font:
+  -- font = "JetBrainsMono Nerd Font Mono" (tools/install.sh installs it).
   -- font = "monospace",
   -- font_size = 15,             -- in pixels at scale 1
   -- line_height = 1.2,          -- line height relative to the font size

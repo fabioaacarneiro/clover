@@ -8,12 +8,14 @@
 //! - [`keys`]: teclas, texto colado e mouse → bytes para o programa;
 //! - [`selection`]: a seleção de texto com o mouse;
 //! - [`pty`]: o pseudoterminal e o processo do shell;
-//! - [`width`] e [`palette`]: largura dos caracteres e as 256 cores.
+//! - [`width`] e [`palette`]: largura dos caracteres e as 256 cores;
+//! - [`boxdraw`]: molduras, blocos e setas do powerline desenhados por código.
 //!
 //! A janela (`src/main.rs` e `src/view.rs`) junta as partes e desenha as células
 //! com o toolkit do olwm. A configuração vem do `terminal.lua`
 //! (`olwm_config::terminal`).
 
+pub mod boxdraw;
 pub mod cell;
 mod csi;
 pub mod grid;

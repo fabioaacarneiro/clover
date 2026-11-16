@@ -1,6 +1,7 @@
 # Terminal do olwm: cores (básicas e 24 bits) e o teclado chegando ao shell.
 config return { panel = { enabled = false } }
 write terminal.lua return { font_size = 15, colors = { background = "#000000" } }
+write home/box.sh printf '\033[2J\033[H\342\224\214\342\224\200\342\224\200\342\224\220 \356\202\260\n\342\224\202\n\342\224\202\n'
 write home/colors.sh printf '\033[41m          \033[0m\n\033[48;2;18;52;86m          \033[0m\n'; exec sh
 exec olwm-terminal -e sh colors.sh
 sleep 2
@@ -34,6 +35,23 @@ send-key Return
 sleep 0.5
 shot back.png
 expect back.png 230 153 D73A3A
+
+# Molduras desenhadas por código encostam de célula em célula (células de 9×18 a
+# partir de (190, 145); a linha fina passa no meio, y 154 / x 194).
+send-text sh box.sh
+send-key Return
+sleep 0.5
+shot box.png
+expect box.png 207 154 CCCCCC
+expect box.png 208 154 CCCCCC
+expect box.png 208 150 000000
+expect box.png 194 162 CCCCCC
+expect box.png 194 163 CCCCCC
+expect box.png 194 180 CCCCCC
+expect box.png 194 181 CCCCCC
+# Seta do powerline na coluna 5: cheia na base, vazia na ponta de cima.
+expect box.png 236 154 CCCCCC
+expect box.png 243 146 000000
 
 # exit: o shell termina e a janela fecha.
 send-text exit

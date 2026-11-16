@@ -31,7 +31,7 @@ olwm/
 ├── tests/ui/               cenários dos testes de interface (*.scn)
 ├── tools/
 │   ├── check.sh            verificação completa (rodar antes de cada commit)
-│   ├── install.sh          instalação (todas as dependências; --greetd, --no-deps, --no-x11, --destdir, --uninstall)
+│   ├── install.sh          instalação (todas as dependências; --greetd, --no-deps, --no-x11, --no-nerd-font, --destdir, --uninstall)
 │   ├── test-install.sh     confere a instalação numa pasta temporária
 │   └── ui-test.py          executor dos testes de interface, sem tela
 ├── CHANGELOG.md            o que mudou em cada versão
@@ -187,7 +187,8 @@ Desligar: `general = { xwayland = false }`. O log do olwm mostra
 Terminal próprio (regra 16, decisão D19), com o núcleo escrito do zero em
 `crates/olwm-terminal/src/`: `parser.rs` (bytes → ações), `terminal.rs` e `csi.rs`
 (o que cada sequência faz), `grid.rs` (linhas e histórico), `keys.rs` (teclas e mouse →
-bytes), `pty.rs` (o shell). A janela é `main.rs` + `view.rs` (desenho célula por
+bytes), `pty.rs` (o shell), `selection.rs` (seleção), `boxdraw.rs` (molduras e blocos
+desenhados por código). A janela é `main.rs` + `view.rs` (desenho célula por
 célula, com cache dos caracteres). Configuração em `~/.config/olwm/terminal.lua`
 (`olwm-terminal --write-default-config` cria o arquivo comentado).
 
