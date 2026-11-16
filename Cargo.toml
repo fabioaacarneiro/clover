@@ -1,9 +1,9 @@
 [workspace]
 resolver = "3"
-members = ["crates/olwm", "crates/olwm-apps", "crates/olwm-config", "crates/olwm-draw", "crates/olwm-files", "crates/olwm-settings", "crates/olwm-testclient", "crates/olwm-ui"]
+members = ["crates/olwm", "crates/olwm-appcenter", "crates/olwm-apps", "crates/olwm-config", "crates/olwm-draw", "crates/olwm-files", "crates/olwm-settings", "crates/olwm-testclient", "crates/olwm-ui"]
 
 [workspace.package]
-version = "0.3.5"
+version = "0.3.6"
 edition = "2024"
 license = "GPL-3.0-or-later"
 rust-version = "1.85"

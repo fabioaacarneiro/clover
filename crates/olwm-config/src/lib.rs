@@ -426,6 +426,54 @@ impl Default for Panel {
     }
 }
 
+/// O terminal a usar: o configurado, ou (`auto`) o primeiro instalado de uma lista.
+pub fn resolve_terminal(configured: &str) -> String {
+    if configured != "auto" {
+        return configured.to_string();
+    }
+    const CANDIDATES: &[&str] = &[
+        "foot",
+        "alacritty",
+        "kitty",
+        "wezterm",
+        "ghostty",
+        "gnome-terminal",
+        "konsole",
+        "xfce4-terminal",
+        "xterm",
+    ];
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    for name in CANDIDATES {
+        if std::env::split_paths(&path).any(|dir| dir.join(name).is_file()) {
+            return name.to_string();
+        }
+    }
+    "xterm".into()
+}
+
+/// Programa e argumentos para rodar `command` (pelo `sh`) dentro de `terminal`.
+/// Cada terminal recebe o comando de um jeito (`-e`, `--` ou direto).
+pub fn terminal_command(terminal: &str, command: &str) -> Vec<String> {
+    let program = terminal.split_whitespace().next().unwrap_or("xterm").to_string();
+    let base = std::path::Path::new(&program)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("")
+        .to_string();
+    let mut args = vec![program];
+    match base.as_str() {
+        "foot" | "kitty" => {}
+        "gnome-terminal" | "ghostty" => args.push("--".into()),
+        "wezterm" => {
+            args.push("start".into());
+            args.push("--".into());
+        }
+        _ => args.push("-e".into()),
+    }
+    args.extend(["sh".to_string(), "-c".to_string(), command.to_string()]);
+    args
+}
+
 /// O menu Iniciar.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default)]
@@ -719,6 +767,20 @@ mod tests {
         assert!(c.errors.is_empty(), "{:?}", c.errors);
         assert_eq!(c.tiling.gaps_inner, 8);
         assert_eq!(c.autostart, vec!["app1", "app2", "app3"]);
+    }
+
+    #[test]
+    fn terminals() {
+        assert_eq!(resolve_terminal("konsole"), "konsole");
+        assert_eq!(terminal_command("foot", "ls"), vec!["foot", "sh", "-c", "ls"]);
+        assert_eq!(
+            terminal_command("konsole", "ls"),
+            vec!["konsole", "-e", "sh", "-c", "ls"]
+        );
+        assert_eq!(
+            terminal_command("gnome-terminal", "ls"),
+            vec!["gnome-terminal", "--", "sh", "-c", "ls"]
+        );
     }
 
     #[test]

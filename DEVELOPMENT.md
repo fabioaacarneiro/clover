@@ -17,6 +17,7 @@ olwm/
 ├── agents/                 regras, plano, completude, decisões e anotações (ler sempre)
 ├── crates/
 │   ├── olwm/               o compositor (o "window manager")
+│   ├── olwm-appcenter/     central de apps (gerenciador de pacotes da distro)
 │   ├── olwm-apps/          apps instalados (.desktop) e ícones dos temas
 │   ├── olwm-config/        leitura do ~/.config/olwm/config.lua
 │   ├── olwm-draw/          desenho: retângulos, texto, ícones, barra de título

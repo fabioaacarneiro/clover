@@ -411,7 +411,10 @@ impl Olwm {
     /// Roda um comando pelo `sh` (com `$terminal` e `$file_manager` trocados).
     pub fn spawn(&self, cmd: &str) {
         let cmd = cmd
-            .replace("$terminal", &resolve_terminal(&self.config.general.terminal))
+            .replace(
+                "$terminal",
+                &olwm_config::resolve_terminal(&self.config.general.terminal),
+            )
             .replace("$file_manager", &self.config.general.file_manager);
         tracing::info!("exec: {cmd}");
         let mut c = std::process::Command::new("/bin/sh");
@@ -428,29 +431,4 @@ impl Olwm {
             tracing::warn!("exec '{cmd}' failed: {e}");
         }
     }
-}
-
-/// `auto` = o primeiro terminal instalado de uma lista conhecida.
-pub fn resolve_terminal(configured: &str) -> String {
-    if configured != "auto" {
-        return configured.to_string();
-    }
-    const CANDIDATES: &[&str] = &[
-        "foot",
-        "alacritty",
-        "kitty",
-        "wezterm",
-        "ghostty",
-        "gnome-terminal",
-        "konsole",
-        "xfce4-terminal",
-        "xterm",
-    ];
-    let path = std::env::var_os("PATH").unwrap_or_default();
-    for name in CANDIDATES {
-        if std::env::split_paths(&path).any(|dir| dir.join(name).is_file()) {
-            return name.to_string();
-        }
-    }
-    "xterm".into()
 }

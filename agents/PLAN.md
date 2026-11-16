@@ -85,7 +85,10 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 10.3 Abrir (duplo clique/Enter; arquivos com `xdg-open`), nova pasta, renomear (F2), apagar para a lixeira (Delete)
 - [ ] 10.4 Copiar/recortar/colar, arrastar, ícones grandes, miniaturas de imagens
 - [ ] 10.5 Restaurar e esvaziar a lixeira
-## Etapa 11 — Central de apps (apt / dnf / pacman / ...)
+## Etapa 11 — Central de apps (`olwm-appcenter`; apt / dnf / pacman / zypper)
+- [x] 11.1 Detectar o gerenciador da distro; buscar (sem travar a janela); mostrar o que já está instalado
+- [x] 11.2 Instalar, remover e atualizar tudo pelo terminal com `sudo` à vista
+- [ ] 11.3 Ícones e descrições dos apps (AppStream), categorias, instalar sem terminal (agente do polkit)
 ## Etapa 12 — Tela de login própria + gerenciamento de sessão
 ## Etapa 13 — Instalação e empacotamento
 

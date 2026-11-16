@@ -55,6 +55,11 @@ pub trait App {
     }
     /// Descreve a tela (chamado a cada desenho).
     fn ui(&mut self, ui: &mut Ui);
+    /// Chamado várias vezes por segundo: devolve `true` se algo mudou por fora (ex.: um
+    /// trabalho em segundo plano terminou) e a tela precisa ser desenhada de novo.
+    fn tick(&mut self) -> bool {
+        false
+    }
 }
 
 /// Abre a janela e roda o app até ela ser fechada.
@@ -105,7 +110,10 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
     };
     watch_theme(&event_loop);
     while !runner.exit {
-        event_loop.dispatch(Duration::from_millis(250), &mut runner)?;
+        event_loop.dispatch(Duration::from_millis(100), &mut runner)?;
+        if runner.app.tick() {
+            runner.needs_redraw = true;
+        }
         if runner.needs_redraw && runner.configured {
             runner.draw();
         }

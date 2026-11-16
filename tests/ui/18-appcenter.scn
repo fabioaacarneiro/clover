@@ -1,0 +1,23 @@
+# Central de apps no modo de teste (OLWM_PKG_BACKEND=fake: nada é instalado de
+# verdade; o "instalar" só anota em ~/appcenter.log do HOME de teste).
+env OLWM_PKG_BACKEND=fake
+config return { panel = { enabled = false } }
+exec olwm-appcenter
+sleep 1.5
+shot open.png
+move 614 201
+click
+send-text gimp
+send-key Return
+sleep 0.8
+shot results.png
+expect results.png 440 263 333333
+# Install no gimp e Remove no gimp-data: no modo de teste viram linhas no log.
+move 470 267
+click
+sleep 0.5
+move 476 307
+click
+sleep 0.5
+expect-file home/appcenter.log install gimp
+expect-file home/appcenter.log remove gimp-data

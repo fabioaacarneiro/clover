@@ -39,9 +39,14 @@ impl Ui<'_> {
 
     fn text_line(&mut self, text: &str, size: f32, color: Color) {
         let (w, h) = self.measure(text, size);
-        let width = if self.horizontal { w } else { 0.0 };
-        let r = self.allocate(width, h);
-        self.draw_text(text, r.x, r.y, size, color, Some(r.w));
+        if self.horizontal {
+            // Numa linha (`row`), o texto fica no meio da altura de um botão.
+            let r = self.allocate(w, h.max(ROW));
+            self.draw_text(text, r.x, r.y + (r.h - h) / 2.0, size, color, Some(r.w));
+        } else {
+            let r = self.allocate(0.0, h);
+            self.draw_text(text, r.x, r.y, size, color, Some(r.w));
+        }
     }
 
     /// Uma linha fina de separação.

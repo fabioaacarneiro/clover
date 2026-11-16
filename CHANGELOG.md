@@ -2,6 +2,17 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.3.6 — 2026-11-16
+- Etapa 11 (central de apps `olwm-appcenter`, decisão D16): detecta apt, dnf, pacman
+  ou zypper; busca em segundo plano (Enter ou botão) mostrando o que já está
+  instalado; Install/Remove e "Update everything" abrem o terminal com o comando
+  `sudo` à vista. Modo de teste `OLWM_PKG_BACKEND=fake`.
+- `olwm-config`: `resolve_terminal` (antes só no compositor) e `terminal_command` (o
+  jeito de cada terminal receber um comando).
+- `olwm-ui`: `App::tick` (o app pede redesenho quando um trabalho de fundo termina);
+  textos dentro de `row` ficam centralizados na altura dos botões.
+- Cenário novo `18-appcenter`.
+
 ## v0.3.5 — 2026-11-16
 - Testes: comandos `send-key`/`send-text` apertam teclas de verdade no app em foco
   (pelo teclado do olwm; o código da tecla vem de um keymap próprio, sem `unsafe`) e

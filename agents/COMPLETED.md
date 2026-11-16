@@ -144,3 +144,9 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 | Subetapa | Versão | Data | Auditoria |
 |----------|--------|------|-----------|
 | 10.1–10.3 | v0.3.4 | 2026-11-16 | Testes `sorting_and_hidden`, `sizes_and_kinds`, `names_and_user_dirs`, `trash_twice`, `encoding`, `colors` (ícones). Cenário `17-files` (HOME de teste): seleciona e apaga `notes.txt` (vai para a lixeira de teste), duplo clique entra em Pictures, "New folder" cria e abre o campo de renomear com foco, voltar mostra a pasta pessoal. Teclas cobertas desde v0.3.5 (`send-key`): F2 + digitar + Enter renomeia, Enter abre pasta, Delete apaga, Backspace sobe. |
+
+## Etapa 11 — Central de apps (em andamento)
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| 11.1–11.2 | v0.3.6 | 2026-11-16 | Testes `apt`, `dnf`, `pacman`, `zypper` (leitura das saídas de exemplo), `commands`, `terminals`. Cenário `18-appcenter` (modo fake): digita "gimp", Enter busca, aparecem 2 resultados (um instalado → "Remove"); Install e Remove viram linhas no log (`expect-file`). O caminho real (apt + terminal) não roda nos testes de propósito. |
