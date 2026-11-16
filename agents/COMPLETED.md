@@ -98,3 +98,10 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 |----------|--------|------|-----------|
 | 3.4 Minimizar (volta pelo painel) | v0.2.2 | 2026-11-16 | Cenário `08-panel`: clicar no botão da janela ativa minimiza e de novo restaura. |
 | 3.5 Aero Snap | v0.2.4 | 2026-11-16 | Testes `zones`, `rects` (`snap.rs`). Cenário `10-snap`: contorno de 2 px na metade esquerda durante o arrasto; encaixe em (1,31) 638×768; arrastar volta a 400×300; `Super+→`/`Super+←`; canto de cima à direita = um quarto. |
+
+## Etapa 4 — continuação
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| 4.5 Flutuantes no tiling | v0.2.5 | 2026-11-16 | Cenário `11-tiling-floating-fullscreen`: a B flutua com a barra do Windows no meio (60% da área) e a A ocupa tudo; `focus mode_toggle` dá o foco à A sem cobrir a B (barra da B fica cinza); de volta à árvore, duas colunas. |
+| 4.6 Tela cheia | v0.2.5 | 2026-11-16 | Mesmo cenário: em tela cheia a janela cobre (640,780), onde fica o painel; ao sair, volta à coluna e o painel reaparece. |

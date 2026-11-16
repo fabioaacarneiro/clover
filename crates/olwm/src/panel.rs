@@ -154,13 +154,31 @@ impl Olwm {
             .collect()
     }
 
+    /// O painel some no monitor em que a janela em foco está em tela cheia.
+    fn panel_visible(&self, output_area: Rectangle<i32, Logical>) -> bool {
+        let Some(w) = self.focused_window() else {
+            return true;
+        };
+        if !crate::window_data::is_fullscreen(&w) {
+            return true;
+        }
+        let loc = self.space.element_location(&w);
+        !loc.is_some_and(|l| output_area.contains(l))
+    }
+
+    /// O retângulo do painel neste monitor, se ele estiver aparecendo agora.
+    fn visible_panel_rect(&self, output_area: Rectangle<i32, Logical>) -> Option<Rectangle<i32, Logical>> {
+        self.panel_rect(output_area)
+            .filter(|_| self.panel_visible(output_area))
+    }
+
     /// O item do painel sob o mouse.
     pub fn panel_at(&self, p: Point<f64, Logical>) -> Option<Slot> {
         for output in self.space.outputs() {
             let Some(area) = self.space.output_geometry(output) else {
                 continue;
             };
-            let Some(rect) = self.panel_rect(area) else {
+            let Some(rect) = self.visible_panel_rect(area) else {
                 continue;
             };
             if !rect.to_f64().contains(p) {
@@ -185,7 +203,7 @@ impl Olwm {
     pub fn over_panel(&self, p: Point<f64, Logical>) -> bool {
         self.space.outputs().any(|o| {
             let area = self.space.output_geometry(o);
-            area.and_then(|a| self.panel_rect(a))
+            area.and_then(|a| self.visible_panel_rect(a))
                 .is_some_and(|r| r.to_f64().contains(p))
         })
     }
@@ -266,7 +284,7 @@ impl Olwm {
             let Some(area) = self.space.output_geometry(&output) else {
                 continue;
             };
-            let Some(rect) = self.panel_rect(area) else {
+            let Some(rect) = self.visible_panel_rect(area) else {
                 continue;
             };
             if let Some(element) = self.one_panel(renderer, &output.name(), rect, scale) {

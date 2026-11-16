@@ -44,8 +44,8 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 4.2 Layouts `splith`, `splitv`, `stacking`, `tabbed`
 - [x] 4.3 Foco e movimento por direção; `focus parent`
 - [x] 4.4 Workspaces 1–10 por monitor; mover janela entre workspaces
-- [ ] 4.5 Janelas flutuantes dentro do tiling (`Mod+Shift+space`)
-- [~] 4.6 Modo de redimensionar (`Mod+r`) feito; falta fullscreen (`Mod+f`)
+- [x] 4.5 Janelas flutuantes dentro do tiling (`Mod+Shift+space`, `Mod+space`; diálogos flutuam sozinhos)
+- [x] 4.6 Modo de redimensionar (`Mod+r`), fullscreen (`Mod+f`, também no float e pelos apps)
 - [x] 4.7 Alternar float ⇄ tiling em tempo real sem perder janelas
 - [ ] 4.8 Tela "Keyboard shortcuts" nas Configurações (editar atalhos)
 

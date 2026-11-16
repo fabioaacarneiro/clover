@@ -39,6 +39,10 @@ pub struct WinData {
     pub placed: bool,
     /// Maximizada: posição e tamanho do conteúdo para restaurar.
     pub restore: Option<Rectangle<i32, Logical>>,
+    /// No modo tiling: a janela flutua (fora da árvore), com a moldura do Windows.
+    pub floating: bool,
+    /// Em tela cheia: posição e tamanho para voltar.
+    pub fullscreen_restore: Option<Rectangle<i32, Logical>>,
     /// Encaixada (Aero Snap) nesta zona.
     pub snapped: Option<crate::snap::SnapZone>,
     /// Posição e tamanho antes do encaixe (para voltar).
@@ -91,6 +95,19 @@ pub fn is_maximized(w: &Window) -> bool {
         return false;
     };
     toplevel.with_pending_state(|s| s.states.contains(xdg_toplevel::State::Maximized))
+}
+
+/// Em tela cheia (pelo estado pendente, como em `is_maximized`).
+pub fn is_fullscreen(w: &Window) -> bool {
+    let Some(toplevel) = w.toplevel() else {
+        return false;
+    };
+    toplevel.with_pending_state(|s| s.states.contains(xdg_toplevel::State::Fullscreen))
+}
+
+/// Uma janela de diálogo (tem uma janela "pai" no app): no tiling ela flutua.
+pub fn is_dialog(w: &Window) -> bool {
+    w.toplevel().is_some_and(|t| t.parent().is_some())
 }
 
 pub fn title_of(w: &Window) -> String {

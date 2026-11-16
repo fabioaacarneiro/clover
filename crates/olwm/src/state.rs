@@ -316,6 +316,11 @@ impl Olwm {
         None
     }
 
+    /// A janela usa a moldura do Windows 10 (modo float, ou flutuando no tiling).
+    pub fn uses_float_frame(&self, w: &Window) -> bool {
+        self.mode == WmMode::Float || crate::window_data::with_data(w, |d| d.floating)
+    }
+
     /// Janela em foco no teclado.
     pub fn focused_window(&self) -> Option<Window> {
         let focus = self.seat.get_keyboard()?.current_focus()?;
@@ -359,12 +364,16 @@ impl Olwm {
                 self.arrange();
             }
         }
-        if let Some(w) = window {
+        // Só vai para a frente quem tem a moldura do Windows (no tiling, uma janela lado
+        // a lado na frente cobriria as flutuantes).
+        if let Some(w) = window
+            && self.uses_float_frame(w)
+        {
             self.space.raise_element(w, true);
-        } else {
-            for w in self.space.elements() {
-                w.set_activated(false);
-            }
+        }
+        // Ativa (cores de "em foco") só a janela escolhida.
+        for other in self.space.elements() {
+            other.set_activated(Some(other) == window);
         }
         let surface = window.and_then(|w| w.toplevel()).map(|t| t.wl_surface().clone());
         if let Some(kb) = self.seat.get_keyboard() {

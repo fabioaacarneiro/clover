@@ -143,8 +143,9 @@ Atalhos padrão do i3 (`Mod` = Super): `Mod+Enter` terminal, `Mod+Shift+q` fecha
 `Mod+j/k/l/;` ou setas movem o foco, com `Shift` movem a janela, `Mod+h`/`Mod+v`
 split, `Mod+s`/`Mod+w`/`Mod+e` pilha/abas/alternar split, `Mod+a` foco no container
 pai, `Mod+1..0` workspaces, `Mod+Shift+1..0` manda a janela, `Mod+r` modo de
-redimensionar (setas ou j/k/l/;; `Esc` sai). Ainda não: janelas flutuantes dentro do
-tiling (`Mod+Shift+space`) e tela cheia (`Mod+f`).
+redimensionar (setas ou j/k/l/;; `Esc` sai). `Mod+Shift+space` faz a janela flutuar (com a barra do
+Windows) e `Mod+space` alterna o foco entre flutuantes e lado a lado; diálogos já
+nascem flutuando. `Mod+f` (e o F11 dos apps) põe em tela cheia, nos dois modos.
 
 ### Apps X11
 

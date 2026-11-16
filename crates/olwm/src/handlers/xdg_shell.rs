@@ -46,7 +46,12 @@ impl XdgShellHandler for Olwm {
         let area = self.work_area_at(self.pointer_location);
         self.space.map_element(window.clone(), area.loc, false);
         if self.mode == WmMode::Tiling {
-            self.tile_new_window(&window);
+            // Diálogos flutuam (como no i3); as outras janelas entram na árvore.
+            if crate::window_data::is_dialog(&window) {
+                with_data(&window, |d| d.floating = true);
+            } else {
+                self.tile_new_window(&window);
+            }
         }
         self.focus_window(Some(&window));
     }
@@ -144,9 +149,18 @@ impl XdgShellHandler for Olwm {
     }
 
     fn fullscreen_request(&mut self, surface: ToplevelSurface, _output: Option<WlOutput>) {
-        // Tela cheia vem na etapa 3/4; por enquanto só confirma o pedido.
-        if surface.is_initial_configure_sent() {
-            surface.send_pending_configure();
+        match self.window_for(&surface) {
+            Some(w) => self.set_fullscreen(&w, true),
+            // Antes de aparecer: só marca (o primeiro tamanho já vem com a tela cheia).
+            None => surface.with_pending_state(|s| {
+                s.states.set(xdg_toplevel::State::Fullscreen);
+            }),
+        }
+    }
+
+    fn unfullscreen_request(&mut self, surface: ToplevelSurface) {
+        if let Some(w) = self.window_for(&surface) {
+            self.set_fullscreen(&w, false);
         }
     }
 

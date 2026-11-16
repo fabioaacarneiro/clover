@@ -37,7 +37,9 @@ use smithay::{
 
 use crate::render::OlwmElement;
 use crate::state::Olwm;
-use crate::window_data::{has_server_titlebar, is_maximized, surface_origin, title_of, with_data};
+use crate::window_data::{
+    has_server_titlebar, is_fullscreen, is_maximized, surface_origin, title_of, with_data,
+};
 
 /// Quantos pontos, a partir do topo da moldura, redimensionam em vez de mover.
 const TOP_RESIZE_STRIP: f64 = 4.0;
@@ -78,7 +80,7 @@ pub struct FrameSizes {
 
 /// As medidas da moldura desta janela agora.
 pub fn frame_sizes(w: &Window, theme: &Theme) -> FrameSizes {
-    if !has_server_titlebar(w) {
+    if !has_server_titlebar(w) || is_fullscreen(w) {
         return FrameSizes::default();
     }
     if is_maximized(w) {
@@ -242,27 +244,38 @@ fn draw_title(text: &mut Text, theme: &Theme, key: &DecoKey) -> (MemoryRenderBuf
 impl Olwm {
     /// Janela (de cima para baixo) e o que há nela no ponto `p`.
     pub fn frame_at(&self, p: Point<f64, Logical>) -> Option<(Window, Hit)> {
+        // De cima para baixo: as janelas com a moldura do Windows (todas no float; as
+        // flutuantes no tiling) e, no tiling, depois as lado a lado.
+        for w in self.space.elements().rev() {
+            if !self.uses_float_frame(w) && !is_fullscreen(w) {
+                continue;
+            }
+            if let Some(hit) = self.float_hit(w, p) {
+                return Some((w.clone(), hit));
+            }
+        }
         if self.mode == olwm_config::WmMode::Tiling {
             return self.tiling_frame_at(p);
         }
+        None
+    }
+
+    /// O que há em `p` numa janela com a moldura do Windows (ou `None`).
+    fn float_hit(&self, w: &Window, p: Point<f64, Logical>) -> Option<Hit> {
         let theme = &self.config.theme;
-        for w in self.space.elements().rev() {
-            let Some(loc) = self.space.element_location(w) else {
-                continue;
-            };
-            let origin = surface_origin(w, loc).to_f64();
-            // Menus do app primeiro: podem passar por cima da barra e da borda.
-            if w.surface_under(p - origin, WindowSurfaceType::POPUP).is_some() {
-                return Some((w.clone(), Hit::Content));
-            }
-            let content = Rectangle::new(loc, w.geometry().size);
-            if let Some(hit) = hit_test(p, content, frame_sizes(w, theme), theme) {
-                return Some((w.clone(), hit));
-            }
-            // Fora da geometria, mas dentro do app (sombras e bordas que ele desenha).
-            if w.is_in_input_region(&(p - origin)) {
-                return Some((w.clone(), Hit::Content));
-            }
+        let loc = self.space.element_location(w)?;
+        let origin = surface_origin(w, loc).to_f64();
+        // Menus do app primeiro: podem passar por cima da barra e da borda.
+        if w.surface_under(p - origin, WindowSurfaceType::POPUP).is_some() {
+            return Some(Hit::Content);
+        }
+        let content = Rectangle::new(loc, w.geometry().size);
+        if let Some(hit) = hit_test(p, content, frame_sizes(w, theme), theme) {
+            return Some(hit);
+        }
+        // Fora da geometria, mas dentro do app (sombras e bordas que ele desenha).
+        if w.is_in_input_region(&(p - origin)) {
+            return Some(Hit::Content);
         }
         None
     }

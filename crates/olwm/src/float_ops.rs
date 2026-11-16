@@ -174,7 +174,56 @@ impl Olwm {
         self.dirty = true;
     }
 
-    /// Tira da tela (volta pelo `Alt+Tab`; na etapa 6, pelo painel).
+    /// Tela cheia: a janela cobre o monitor inteiro (também o painel), sem moldura.
+    /// Vale nos dois modos; ao sair, volta para onde estava (ou para o arranjo do tiling).
+    pub fn set_fullscreen(&mut self, w: &Window, on: bool) {
+        let Some(toplevel) = w.toplevel().cloned() else {
+            return;
+        };
+        let Some(loc) = self.space.element_location(w) else {
+            return;
+        };
+        if on {
+            let center = Point::from((loc.x as f64 + 1.0, loc.y as f64 + 1.0));
+            let output = self
+                .space
+                .output_under(center)
+                .next()
+                .or_else(|| self.space.outputs().next())
+                .cloned();
+            let Some(screen) = output.and_then(|o| self.space.output_geometry(&o)) else {
+                return;
+            };
+            let current = Rectangle::new(loc, w.geometry().size);
+            with_data(w, |d| {
+                if d.fullscreen_restore.is_none() {
+                    d.fullscreen_restore = Some(current);
+                }
+            });
+            toplevel.with_pending_state(|s| {
+                s.states.set(xdg_toplevel::State::Fullscreen);
+                s.size = Some(screen.size);
+            });
+            self.space.map_element(w.clone(), screen.loc, true);
+        } else {
+            let restore = with_data(w, |d| d.fullscreen_restore.take());
+            toplevel.with_pending_state(|s| {
+                s.states.unset(xdg_toplevel::State::Fullscreen);
+                s.size = restore.map(|r| r.size);
+            });
+            if let Some(r) = restore {
+                self.space.map_element(w.clone(), r.loc, true);
+            }
+        }
+        if toplevel.is_initial_configure_sent() {
+            toplevel.send_pending_configure();
+        }
+        // No tiling, as outras janelas (e esta, ao sair) voltam ao arranjo.
+        self.arrange();
+        self.dirty = true;
+    }
+
+    /// Tira da tela (volta pelo `Alt+Tab` e pelo painel).
     pub fn minimize(&mut self, w: &Window) {
         let loc = self.space.element_location(w);
         with_data(w, |d| d.minimized_at = loc);

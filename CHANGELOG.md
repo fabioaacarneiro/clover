@@ -2,6 +2,17 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.2.5 — 2026-11-16
+- Etapa 4.5: janelas flutuantes dentro do tiling (`floating toggle`, `Mod+Shift+space`):
+  saem da árvore e ganham a barra/borda/botões do Windows 10 (mover, redimensionar,
+  maximizar...); de novo, voltam para a árvore. `focus mode_toggle` (`Mod+space`)
+  alterna o foco entre flutuantes e lado a lado. Diálogos (janelas com "pai") flutuam
+  sozinhos, como no i3. Dar o foco a uma lado a lado não a põe por cima das flutuantes.
+- Etapa 4.6: tela cheia (`fullscreen toggle`, `Mod+f`, e o pedido dos apps, como o F11
+  do navegador), nos dois modos: cobre o monitor inteiro, sem moldura, e esconde o
+  painel daquele monitor enquanto a janela tem o foco.
+- Cenário novo `11-tiling-floating-fullscreen`.
+
 ## v0.2.4 — 2026-11-16
 - Etapa 3.5 (Aero Snap sem efeitos): arrastar a janela até a borda esquerda/direita
   encaixa na metade, até um canto num quarto, até o topo maximiza; durante o arrasto,

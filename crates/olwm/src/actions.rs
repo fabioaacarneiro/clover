@@ -57,6 +57,12 @@ impl Olwm {
             }
             Action::SwitchWindow { forward } => self.switch_window(forward),
             Action::ShowDesktop => self.toggle_show_desktop(),
+            Action::FullscreenToggle => {
+                if let Some(w) = self.focused_window() {
+                    let on = !crate::window_data::is_fullscreen(&w);
+                    self.set_fullscreen(&w, on);
+                }
+            }
             Action::StartMenu => self.toggle_start_menu(),
             Action::LayoutMode(arg) => {
                 let target = match (arg, self.mode) {

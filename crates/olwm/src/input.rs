@@ -314,8 +314,8 @@ impl Olwm {
         };
         self.focus_window(Some(&window));
 
-        // No tiling, clicar só dá o foco (barras e bordas não arrastam).
-        if self.mode == WmMode::Tiling {
+        // Lado a lado (tiling): clicar só dá o foco (barras e bordas não arrastam).
+        if !self.uses_float_frame(&window) {
             return None;
         }
 

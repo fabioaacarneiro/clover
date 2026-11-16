@@ -27,7 +27,7 @@ use crate::decorations::{Hit, border_rects};
 use crate::render::OlwmElement;
 use crate::state::Olwm;
 use crate::tiling::{self, Dir, Layout, Metrics, Rect};
-use crate::window_data::{is_maximized, surface_origin, title_of, with_data};
+use crate::window_data::{is_fullscreen, is_maximized, surface_origin, title_of, with_data};
 
 /// Uma barra de título (ou aba) do tiling, pronta para desenhar.
 pub struct TileTitle {
@@ -112,6 +112,10 @@ impl Olwm {
         self.tile_frames.clear();
         for (id, rect) in &arrangement.windows {
             let Some(w) = self.window_by_id(*id) else { continue };
+            // Em tela cheia: fica onde está (por cima de tudo), fora do arranjo.
+            if is_fullscreen(&w) {
+                continue;
+            }
             let content = rect.shrink(border);
             if let Some(toplevel) = w.toplevel() {
                 toplevel.with_pending_state(|s| {
@@ -135,6 +139,13 @@ impl Olwm {
         }
         self.update_tile_titles(&arrangement.titles);
         self.arrangement = arrangement;
+        // Flutuantes e em tela cheia ficam por cima das lado a lado.
+        for w in self.windows_on(self.active_workspace) {
+            let on_top = with_data(&w, |d| d.floating) || is_fullscreen(&w);
+            if on_top && self.space.element_location(&w).is_some() {
+                self.space.raise_element(&w, false);
+            }
+        }
         self.dirty = true;
     }
 
@@ -214,6 +225,7 @@ impl Olwm {
             }
         }
         for w in &order {
+            with_data(w, |d| d.floating = false);
             self.save_float_rect(w);
             let id = id_of(w);
             let workspace = with_data(w, |d| d.workspace);
@@ -254,6 +266,13 @@ impl Olwm {
         let area = self.work_area_at(self.pointer_location);
         let mut cascade = 0;
         for w in self.windows.clone() {
+            // Quem já flutuava no tiling fica onde está.
+            let was_floating = with_data(&w, |d| std::mem::take(&mut d.floating));
+            if was_floating && let Some(loc) = self.space.element_location(&w) {
+                with_data(&w, |d| {
+                    d.float_rect = Some(Rectangle::new(loc, w.geometry().size))
+                });
+            }
             let saved = with_data(&w, |d| d.float_rect.take());
             let rect = match saved {
                 Some(r) => r,
@@ -294,6 +313,14 @@ impl Olwm {
                 let arrangement = self.arrangement.clone();
                 self.active_tree().focus_dir(to_tiling_dir(*d), &arrangement);
             }
+            Action::FloatingToggle => {
+                self.toggle_floating();
+                return true;
+            }
+            Action::FocusModeToggle => {
+                self.toggle_focus_layer();
+                return true;
+            }
             Action::FocusParent => self.active_tree().focus_parent(),
             Action::FocusChild => self.active_tree().focus_child(),
             Action::Move(d) => self.active_tree().move_dir(to_tiling_dir(*d)),
@@ -320,6 +347,64 @@ impl Olwm {
         self.arrange();
         self.apply_tree_focus();
         true
+    }
+
+    /// `floating toggle` (`Mod+Shift+space`): a janela sai da árvore e flutua com a
+    /// moldura do Windows (no lugar e tamanho de antes, ou 60% da tela); de novo,
+    /// volta para a árvore ao lado da janela em foco nela.
+    pub fn toggle_floating(&mut self) {
+        let Some(w) = self.focused_window() else { return };
+        let id = id_of(&w);
+        let floating = with_data(&w, |d| d.floating);
+        if floating {
+            with_data(&w, |d| {
+                d.floating = false;
+                d.float_rect = None;
+            });
+            self.active_tree().insert(id);
+            self.arrange();
+            self.focus_window(Some(&w));
+            return;
+        }
+        self.active_tree().remove(id);
+        let area = self.work_area_at(self.pointer_location);
+        let rect = with_data(&w, |d| {
+            d.floating = true;
+            d.float_rect.take()
+        })
+        .unwrap_or_else(|| cascade_rect(area, 0, self.config.theme.title_height));
+        if let Some(toplevel) = w.toplevel() {
+            toplevel.with_pending_state(|s| {
+                for state in TILED_STATES {
+                    s.states.unset(state);
+                }
+                s.size = Some(rect.size);
+            });
+        }
+        send_if_ready(&w);
+        self.space.map_element(w.clone(), rect.loc, true);
+        self.arrange();
+        self.focus_window(Some(&w));
+    }
+
+    /// `focus mode_toggle` (`Mod+space`): pula o foco entre as flutuantes e as lado a lado.
+    pub fn toggle_focus_layer(&mut self) {
+        let focused_floats = self
+            .focused_window()
+            .is_some_and(|w| with_data(&w, |d| d.floating));
+        if focused_floats {
+            self.apply_tree_focus();
+            return;
+        }
+        let top_floating = self
+            .space
+            .elements()
+            .rev()
+            .find(|w| with_data(w, |d| d.floating))
+            .cloned();
+        if let Some(w) = top_floating {
+            self.focus_window(Some(&w));
+        }
     }
 
     // ---------------------------------------------------------------------

@@ -1,0 +1,44 @@
+# Tiling: janela flutuante (Mod+Shift+space), alternar o foco entre as camadas
+# (Mod+space) e tela cheia (Mod+f) cobrindo também o painel. Área útil 1280x760.
+config return { general = { mode = "tiling" } }
+exec olwm-testclient --title "A" --color AA0000
+sleep 0.6
+exec olwm-testclient --title "B" --color 00AA00
+sleep 0.8
+
+# B flutua: 60% da área (768x456) no meio, com a barra do Windows; A ocupa tudo.
+action floating toggle
+sleep 0.6
+shot floating.png
+expect floating.png 640 400 00AA00
+expect floating.png 600 150 000000
+expect floating.png 100 400 AA0000
+expect floating.png 1270 400 AA0000
+
+# O foco vai para a A (lado a lado), mas a B continua por cima (barra cinza agora).
+action focus mode_toggle
+sleep 0.4
+shot layer.png
+expect layer.png 640 400 00AA00
+expect layer.png 600 150 2B2B2B
+
+# Volta o foco para a B e ela volta para a árvore: duas colunas.
+action focus mode_toggle
+action floating toggle
+sleep 0.6
+shot tiled.png
+expect tiled.png 200 400 AA0000
+expect tiled.png 1000 400 00AA00
+
+# Tela cheia: cobre o monitor inteiro, inclusive o painel.
+action fullscreen toggle
+sleep 0.6
+shot full.png
+expect full.png 640 780 00AA00
+expect full.png 100 400 00AA00
+action fullscreen toggle
+sleep 0.6
+shot back.png
+expect back.png 1000 400 00AA00
+expect back.png 200 400 AA0000
+expect back.png 640 780 101010
