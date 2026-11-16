@@ -1,0 +1,25 @@
+# Calendário do relógio: abre acima do relógio, encostado à direita (360x484 em
+# (920, 276)); setas mudam o mês; clicar fora fecha.
+move 1235 780
+click
+sleep 0.3
+shot open.png
+expect open.png 1270 290 1F1F1F
+expect open.png 1000 372 474747
+expect open.png 900 400 0063B1
+
+# Mouse na seta do mês seguinte (1228..1267, 384..423).
+move 1248 404
+sleep 0.2
+shot arrow.png
+expect arrow.png 1230 386 3D3D3D
+click
+sleep 0.2
+
+# Clique fora fecha.
+move 500 300
+click
+sleep 0.2
+shot closed.png
+expect closed.png 1000 400 0063B1
+expect closed.png 1270 290 0063B1

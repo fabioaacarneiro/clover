@@ -105,3 +105,10 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 |----------|--------|------|-----------|
 | 4.5 Flutuantes no tiling | v0.2.5 | 2026-11-16 | Cenário `11-tiling-floating-fullscreen`: a B flutua com a barra do Windows no meio (60% da área) e a A ocupa tudo; `focus mode_toggle` dá o foco à A sem cobrir a B (barra da B fica cinza); de volta à árvore, duas colunas. |
 | 4.6 Tela cheia | v0.2.5 | 2026-11-16 | Mesmo cenário: em tela cheia a janela cobre (640,780), onde fica o painel; ao sair, volta à coluna e o painel reaparece. |
+
+## Etapa 6 / 3 — continuação
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| 6.5 Calendário do relógio | v0.2.6 | 2026-11-16 | Testes `november_2026`, `labels_and_months` (grade com semana começando no domingo ou na segunda), `calendar_pixels`. Cenário `12-calendar`: abre em (920,276), hover na seta, clique fora fecha. Conferência visual da captura. |
+| 3.7 Ativa x inativa, borda 1 px | v0.2.6 | 2026-11-16 | Já coberta: cenário `01-float-window` (borda `#474747` na ativa) e teste `colors` (barra `#2B2B2B` na inativa); `11-…` (barra cinza ao perder o foco). |

@@ -17,6 +17,7 @@
 
 //! - `render.rs`: o que desenhar em cada quadro;
 //! - `panel.rs`: o painel (barra de tarefas do Windows 10);
+//! - `calendar.rs` + `calendar_grid.rs`: o calendário do relógio;
 //! - `start_menu.rs` + `start_menu_layout.rs`: o menu Iniciar;
 //! - `outputs.rs`: regras dos monitores (resolução, posição), sem hardware;
 //! - `cursor.rs`: a seta do mouse na sessão de verdade;
@@ -27,6 +28,8 @@
 mod actions;
 mod backend;
 mod bindings;
+mod calendar;
+mod calendar_grid;
 mod config_watch;
 mod cursor;
 mod debug;
@@ -141,6 +144,7 @@ fn run(kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
     debug::init(&mut event_loop, &data.state.socket_name);
     config_watch::init(&mut event_loop, data.state.config.path.clone());
     panel::start_clock(&mut event_loop);
+    calendar::start_ticker(&mut event_loop);
 
     data.state.start_xwayland();
     for cmd in data.state.config.autostart.clone() {

@@ -178,6 +178,8 @@ return {
     right = { "tray", "network", "bluetooth", "volume", "battery", "clock", "show_desktop" },
     clock_format = "%H:%M",
     date_format = "%d/%m/%Y",
+    -- First day of the week in the clock's calendar: "sunday" or "monday".
+    calendar_week_start = "sunday",
   },
 
   start_menu = {

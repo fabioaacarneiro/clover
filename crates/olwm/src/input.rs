@@ -181,7 +181,7 @@ impl Olwm {
     /// Superfície do app sob o mouse (sem contar as molduras do olwm) e a posição da
     /// superfície na tela.
     pub fn surface_under(&self, p: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)> {
-        if self.over_panel(p) || self.over_start_menu(p) {
+        if self.over_panel(p) || self.over_start_menu(p) || self.over_calendar(p) {
             return None;
         }
         let (window, hit) = self.frame_at(p)?;
@@ -201,6 +201,7 @@ impl Olwm {
         };
         if !pointer.is_grabbed() {
             self.start_menu_motion(pos);
+            self.calendar_motion(pos);
             self.update_hover(pos);
             self.focus_follows_mouse(pos);
             // O painel muda o fundo do item com o mouse em cima.
@@ -245,7 +246,7 @@ impl Olwm {
 
     /// Qual botão da barra de título está com o mouse em cima.
     fn update_hover(&mut self, pos: Point<f64, Logical>) {
-        let covered = self.over_panel(pos) || self.over_start_menu(pos);
+        let covered = self.over_panel(pos) || self.over_start_menu(pos) || self.over_calendar(pos);
         let hover = match self.frame_at(pos).filter(|_| !covered) {
             Some((w, Hit::Button(b))) => Some((w, b)),
             _ => None,
@@ -297,6 +298,12 @@ impl Olwm {
             if button == BTN_LEFT || !self.over_start_menu(pos) {
                 self.start_menu_click(pos);
             }
+            return None;
+        }
+        // Calendário aberto: clique nele (setas) ou fora (fecha). O relógio fecha também.
+        let on_clock = self.over_panel(pos) && self.panel_at(pos) == Some(crate::panel::Slot::Clock);
+        if self.calendar.is_some() && !on_clock {
+            self.calendar_click(pos);
             return None;
         }
         if self.over_panel(pos) {

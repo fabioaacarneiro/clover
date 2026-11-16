@@ -356,6 +356,8 @@ pub struct Panel {
     /// Formato do relógio (strftime).
     pub clock_format: String,
     pub date_format: String,
+    /// Primeiro dia da semana no calendário do relógio: `sunday` ou `monday`.
+    pub calendar_week_start: String,
 }
 
 impl Default for Panel {
@@ -378,6 +380,7 @@ impl Default for Panel {
             ]),
             clock_format: "%H:%M".into(),
             date_format: "%d/%m/%Y".into(),
+            calendar_week_start: "sunday".into(),
         }
     }
 }

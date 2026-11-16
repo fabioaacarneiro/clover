@@ -2,6 +2,14 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.2.6 — 2026-11-16
+- Etapa 6.5: calendário do relógio do Windows 10 — clique no relógio abre acima dele:
+  hora com segundos, data por extenso, mês com setas (anterior/seguinte), grade de 6
+  semanas com o dia de hoje em azul e os dias de outros meses apagados. Clique fora
+  ou no relógio fecha. Opção nova `panel.calendar_week_start` (`sunday`/`monday`).
+- 3.7 conferida e marcada (cores de janela ativa/inativa e borda de 1 px).
+- Cenário novo `12-calendar`.
+
 ## v0.2.5 — 2026-11-16
 - Etapa 4.5: janelas flutuantes dentro do tiling (`floating toggle`, `Mod+Shift+space`):
   saem da árvore e ganham a barra/borda/botões do Windows 10 (mover, redimensionar,

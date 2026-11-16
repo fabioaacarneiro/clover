@@ -213,8 +213,7 @@ impl Olwm {
         match slot {
             Slot::Start => self.toggle_start_menu(),
             Slot::ShowDesktop => self.run(Action::ShowDesktop),
-            // O calendário grande vem na etapa 6.5.
-            Slot::Clock => {}
+            Slot::Clock => self.toggle_calendar(),
             Slot::Task(i) => {
                 if let Some(w) = self.task_windows().get(i).cloned() {
                     self.task_clicked(&w);

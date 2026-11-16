@@ -37,7 +37,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 3.4 Minimizar (botão, `Super+Down`; volta pelo `Alt+Tab` e pelo painel)
 - [x] 3.5 Aero Snap sem efeitos: arrastar para as bordas/cantos, `Super+setas`
 - [~] 3.6 `Alt+Tab` (feito: troca de foco e traz minimizadas, `Alt+F4`, `Super+D`; falta a lista na tela) (lista simples, sem miniaturas animadas), `Alt+F4`, `Super+D`
-- [ ] 3.7 Janela ativa x inativa (cores), borda de 1 px
+- [x] 3.7 Janela ativa x inativa (cores), borda de 1 px
 
 ## Etapa 4 — Modo tiling estilo i3
 - [x] 4.1 Árvore de containers (split horizontal/vertical, aninhado)
@@ -60,7 +60,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 6.2 Áreas configuráveis esquerda/centro/direita
 - [ ] 6.3 Bandeja (StatusNotifierItem)
 - [ ] 6.4 Indicadores: rede, Wi-Fi, Bluetooth, volume, bateria
-- [~] 6.5 Relógio (feito, formato configurável); falta o calendário grande
+- [x] 6.5 Relógio (formato configurável) com calendário grande (setas de mês, hoje destacado)
 
 ## Etapa 7 — Menu Iniciar estilo Windows 10
 - [x] 7.1 Lista de apps (A–Z, arquivos `.desktop`), busca ao digitar
