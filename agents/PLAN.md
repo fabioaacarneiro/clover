@@ -1,0 +1,85 @@
+# Plano do olwm — etapas e subetapas
+
+Ordem de construção. Cada etapa vira a versão `0.ETAPA.x` (decisão D6). Uma subetapa só
+é marcada como feita no `COMPLETED.md` depois de auditada (testes do passo passando +
+verificação descrita lá). Antes de começar qualquer etapa: **reler todos os arquivos de
+`agents/`** (regra 13).
+
+Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COMPLETED.md`).
+
+## Etapa 0 — Fundação
+- [x] 0.1 Repositório git, `.gitignore`, `CLAUDE.md` apontando para `agents/`
+- [x] 0.2 Documentos de controle: `PLAN.md`, `COMPLETED.md`, `DECISIONS.md`, `NOTES.md`
+- [x] 0.3 Workspace Cargo (crates `olwm`, `olwm-config`, `olwm-draw`), `CHANGELOG.md`
+- [x] 0.4 Script de verificação `tools/check.sh` (fmt, clippy, test)
+
+## Etapa 1 — Configuração em Lua (`olwm-config`)
+- [ ] 1.1 Estrutura `Config` com padrões (geral, tema, janelas, tiling, atalhos, painel, papel de parede, autostart)
+- [ ] 1.2 Carregar `~/.config/olwm/config.lua` (tabela retornada mesclada sobre os padrões; erros não derrubam o WM)
+- [ ] 1.3 Gerar o arquivo padrão comentado quando não existir (`olwm --write-default-config`)
+- [ ] 1.4 Atalhos: parser `Mod4+Shift+q` → combinação; conjuntos `global`, `float`, `tiling` (padrões do i3)
+- [ ] 1.5 Recarregar ao salvar (inotify) e pelo atalho `Mod4+Shift+c`
+
+## Etapa 2 — Compositor base (Smithay)
+- [ ] 2.1 Laço de eventos, display Wayland, socket, `WAYLAND_DISPLAY`
+- [ ] 2.2 Backend winit (olwm numa janela, para desenvolvimento)
+- [ ] 2.3 Protocolos: compositor, shm, xdg-shell, xdg-decoration, seat, output, data-device, viewporter
+- [ ] 2.4 Teclado e mouse; foco por clique; atalhos globais
+- [ ] 2.5 Backend DRM/KMS + libinput + libseat (sessão de verdade), vários monitores
+- [ ] 2.6 Xwayland
+- [ ] 2.7 layer-shell (para painel, papel de parede e menus do próprio olwm)
+- [ ] 2.8 Modo de testes automáticos (capturas de tela + roteiro de comandos)
+
+## Etapa 3 — Modo float estilo Windows 10
+- [ ] 3.1 Decorações do servidor: barra de título preta, título, botões minimizar/maximizar/fechar (ícones de traço fino), fechar vermelho no hover
+- [ ] 3.2 Mover pela barra de título; redimensionar pelas bordas
+- [ ] 3.3 Maximizar/restaurar (botão e duplo clique na barra)
+- [ ] 3.4 Minimizar (volta pelo painel)
+- [ ] 3.5 Aero Snap sem efeitos: arrastar para as bordas/cantos, `Super+setas`
+- [ ] 3.6 `Alt+Tab` (lista simples, sem miniaturas animadas), `Alt+F4`, `Super+D`
+- [ ] 3.7 Janela ativa x inativa (cores), borda de 1 px
+
+## Etapa 4 — Modo tiling estilo i3
+- [ ] 4.1 Árvore de containers (split horizontal/vertical, aninhado)
+- [ ] 4.2 Layouts `splith`, `splitv`, `stacking`, `tabbed`
+- [ ] 4.3 Foco e movimento por direção; `focus parent`
+- [ ] 4.4 Workspaces 1–10 por monitor; mover janela entre workspaces
+- [ ] 4.5 Janelas flutuantes dentro do tiling (`Mod+Shift+space`)
+- [ ] 4.6 Modo de redimensionar (`Mod+r`), fullscreen (`Mod+f`)
+- [ ] 4.7 Alternar float ⇄ tiling em tempo real sem perder janelas
+- [ ] 4.8 Tela "Keyboard shortcuts" nas Configurações (editar atalhos)
+
+## Etapa 5 — Toolkit próprio (`olwm-draw` + `olwm-ui`)
+- [ ] 5.1 Desenho: retângulos, traços de 1 px, texto (`cosmic-text`), ícones dos botões
+- [ ] 5.2 Cliente Wayland (smithay-client-toolkit): janelas e layer-shell
+- [ ] 5.3 Widgets flat Win10: botão, campo de texto, lista, árvore, abas, menu, barra de rolagem, caixa de seleção, deslizante
+- [ ] 5.4 Tema (claro/escuro, cor de destaque) lido do `config.lua`
+
+## Etapa 6 — Painel (barra de tarefas)
+- [ ] 6.1 Botão Iniciar, ícones dos programas (só ícone), clique minimiza/restaura
+- [ ] 6.2 Áreas configuráveis esquerda/centro/direita
+- [ ] 6.3 Bandeja (StatusNotifierItem)
+- [ ] 6.4 Indicadores: rede, Wi-Fi, Bluetooth, volume, bateria
+- [ ] 6.5 Relógio com calendário grande e funcional
+
+## Etapa 7 — Menu Iniciar estilo Windows 10
+- [ ] 7.1 Lista de apps (A–Z, arquivos `.desktop`), busca ao digitar
+- [ ] 7.2 Coluna da esquerda (usuário, arquivos, configurações, energia)
+- [ ] 7.3 Blocos fixados (flat, sem live tiles animados)
+
+## Etapa 8 — Papel de parede
+- [ ] 8.1 Modos esticar, ajustar, preencher, centralizar
+- [ ] 8.2 Um por monitor, o mesmo para todos, ou um só panorâmico cobrindo todos
+
+## Etapa 9 — Configurações (app)
+- [ ] 9.1 Wi-Fi, rede, Bluetooth
+- [ ] 9.2 Visual (tema, cores, fontes), papel de parede
+- [ ] 9.3 Teclado (layout, atalhos), mouse, touchpad
+- [ ] 9.4 Monitores e resolução
+- [ ] 9.5 Usuários
+- [ ] 9.6 Apps de sessão e programas que iniciam com o sistema
+
+## Etapa 10 — Gerenciador de arquivos
+## Etapa 11 — Central de apps (apt / dnf / pacman / ...)
+## Etapa 12 — Tela de login própria + gerenciamento de sessão
+## Etapa 13 — Instalação e empacotamento

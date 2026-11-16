@@ -1,0 +1,8 @@
+[package]
+name = "olwm"
+description = "Compositor Wayland do olwm: janelas float estilo Windows 10 e tiling estilo i3"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]

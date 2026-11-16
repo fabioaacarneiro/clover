@@ -1,0 +1,8 @@
+[package]
+name = "olwm-draw"
+description = "Desenho do toolkit próprio do olwm (formas, texto, ícones) no visual Windows 10 flat"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
