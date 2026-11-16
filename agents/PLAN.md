@@ -68,8 +68,8 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 7.3 Blocos fixados (flat, sem live tiles animados) — pelo `start_menu.pinned` do config
 
 ## Etapa 8 — Papel de parede
-- [ ] 8.1 Modos esticar, ajustar, preencher, centralizar
-- [ ] 8.2 Um por monitor, o mesmo para todos, ou um só panorâmico cobrindo todos
+- [x] 8.1 Modos esticar, ajustar, preencher, centralizar (JPEG e PNG)
+- [~] 8.2 Um por monitor, o mesmo para todos, ou um só panorâmico cobrindo todos — implementado; `per_output` e `span` sem teste automático (o headless tem um monitor só)
 
 ## Etapa 9 — Configurações (app)
 - [ ] 9.1 Wi-Fi, rede, Bluetooth

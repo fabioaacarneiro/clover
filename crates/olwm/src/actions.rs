@@ -111,6 +111,7 @@ impl Olwm {
         self.apply_keyboard_config();
         self.desktop_entries = olwm_apps::desktop_entries(&olwm_apps::data_dirs());
         self.icon_cache.clear();
+        self.forget_wallpapers();
         self.theme_generation += 1;
         // O backend da sessão de verdade reaplica monitores, mouse e touchpad.
         self.config_reloaded = true;

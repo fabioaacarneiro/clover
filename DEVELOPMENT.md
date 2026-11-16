@@ -56,6 +56,7 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 | `calendar.rs` + `calendar_grid.rs` | O calendário do relógio (desenho/cliques; a grade do mês é lógica pura). |
 | `start_menu.rs` | O menu Iniciar: abrir/fechar, busca, teclas, cliques, desenho. |
 | `start_menu_layout.rs` | Medidas e regras do menu (linhas A–Z, o que há sob o mouse), sem Smithay. |
+| `wallpaper.rs` | Papel de parede: o mesmo em todos, um por monitor ou panorâmico. |
 | `outputs.rs` | Regras dos monitores sem hardware (resolução, posição, mouse dentro das telas). |
 | `cursor.rs` | A seta do mouse na sessão de verdade. |
 | `xwayland.rs` | Apps X11: inicia o `xwayland-satellite` e passa o `DISPLAY` aos apps. |
@@ -240,6 +241,7 @@ env OLWM_HEADLESS_SCALE=1.25        # (opcional) escala
 env OLWM_HEADLESS_CURSOR=1          # (opcional) desenha a seta do mouse
 config return { general = { mode = "tiling" } }   # (opcional) config de teste
 app atom|Atom|olwm-testclient --title Atom          # (opcional) app de teste no menu
+png wall.png 400 200 AA0000 0000AA                  # (opcional) imagem de teste; no config: "$RUNTIME/wall.png"
 
 exec olwm-testclient --title "A" --color 336699 --size 400x300
 sleep 1.0

@@ -56,6 +56,8 @@ impl Olwm {
         if self.mode == olwm_config::WmMode::Tiling {
             self.tiling_elements(renderer, scale, &mut out);
         }
+        // Por último (atrás de tudo): o papel de parede.
+        self.wallpaper_elements(renderer, scale, &mut out);
         out
     }
 }

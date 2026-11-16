@@ -2,6 +2,16 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.3.1 — 2026-11-16
+- Etapa 8 (papel de parede, desenhado pelo compositor atrás de tudo): JPEG e PNG,
+  modos `fill` (preencher), `fit` (ajustar, com faixas da cor de fundo), `stretch`
+  (esticar) e `center` (centralizar); `wallpaper.mode` = `same` (o mesmo em todos os
+  monitores), `per_output` (um por monitor, `wallpaper.outputs`) ou `span` (uma imagem
+  panorâmica cobrindo todos). `~` no caminho vira a pasta do usuário. Muda ao salvar
+  o config.
+- `olwm-draw`: `load_picture` (crate `image`, só JPEG/PNG) e `place`/`render_wallpaper`.
+- Cenário novo `14-wallpaper` (linha `png` cria imagens de teste).
+
 ## v0.3.0 — 2026-11-16
 - **Etapa 3 concluída** (modo float estilo Windows 10; MINOR = 3 etapas fechadas).
 - 3.6: `Alt+Tab` com a lista na tela (sem miniaturas animadas): ícone e título de

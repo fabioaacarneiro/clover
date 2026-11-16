@@ -115,3 +115,10 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 | 3.6 `Alt+Tab` com lista | v0.3.0 | 2026-11-16 | Testes `sizes_and_selection` (olwm-draw), `stepping`. Cenário `13-alt-tab`: segurando o Alt, o contorno branco anda de B para A; ao soltar, a A vem para a frente e a lista some. O `Esc` (cancelar) não tem teste automático: não há comando de teste para teclas fora do menu Iniciar. |
 
 **Etapa 3 fechada em v0.3.0**: 3.1–3.7 auditadas (tabelas acima).
+
+## Etapa 8 — Papel de parede (em andamento)
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| 8.1 Modos de encaixe | v0.3.1 | 2026-11-16 | Testes `placement` (imagem 400×200 em 1280×800 nos 4 modos), `load_and_draw`, `home`. Cenário `14-wallpaper`: preencher corta as laterais; ajustar deixa faixas em cima/embaixo; centralizar em (440,300); esticar cobre tudo; janela fica na frente. |
+| 8.2 Por monitor / panorâmico (parcial) | v0.3.1 | 2026-11-16 | Código feito (`wallpaper_plan`); sem teste automático: o backend headless tem um monitor só. Fica `[~]`. |

@@ -20,6 +20,7 @@
 //! - `panel.rs`: o painel (barra de tarefas do Windows 10);
 //! - `calendar.rs` + `calendar_grid.rs`: o calendário do relógio;
 //! - `start_menu.rs` + `start_menu_layout.rs`: o menu Iniciar;
+//! - `wallpaper.rs`: o papel de parede (um por monitor ou panorâmico);
 //! - `outputs.rs`: regras dos monitores (resolução, posição), sem hardware;
 //! - `cursor.rs`: a seta do mouse na sessão de verdade;
 //! - `xwayland.rs`: apps X11 pelo xwayland-satellite;
@@ -50,6 +51,7 @@ mod switcher;
 mod tiling;
 mod tiling_ops;
 
+mod wallpaper;
 mod window_data;
 mod workspaces;
 mod xwayland;

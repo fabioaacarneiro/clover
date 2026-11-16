@@ -12,6 +12,7 @@ pub mod panel;
 pub mod start_menu;
 pub mod switcher;
 pub mod text;
+pub mod wallpaper;
 
 pub use olwm_config::Color;
 pub use tiny_skia::{IntSize, Pixmap};

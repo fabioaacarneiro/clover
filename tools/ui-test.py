@@ -15,6 +15,8 @@ Linhas do cenário:
   config TEXTO-LUA                (só no começo) conteúdo do config.lua de teste
   env NOME=VALOR                  (só no começo) variável para o olwm (ex.: OLWM_HEADLESS_SCALE)
   rewrite-config TEXTO-LUA        troca o config.lua no meio do cenário (testa a recarga)
+  png NOME L A RRGGBB RRGGBB      (só no começo) cria NOME.png (metade esquerda de uma
+                                  cor, direita de outra); no config, use $RUNTIME/NOME.png
   app ID|Nome|Comando             (só no começo) um app instalado de teste (.desktop);
                                   o olwm só enxerga os apps de teste, nunca os do sistema
   qualquer outra linha            vai para o olwm (move, down, up, click, action, exec)
@@ -41,6 +43,14 @@ def run_scenario(path: Path) -> list[str]:
     os.chmod(runtime, 0o700)
     lines = [l.rstrip("\n") for l in path.read_text().splitlines()]
     config = "\n".join(l[len("config "):] for l in lines if l.startswith("config "))
+    config = config.replace("$RUNTIME", str(runtime))
+    for l in lines:
+        if l.startswith("png "):
+            name, w, h, left, right = l[4:].split()
+            if Image is not None:
+                img = Image.new("RGB", (int(w), int(h)), "#" + left)
+                img.paste(Image.new("RGB", (int(w) // 2, int(h)), "#" + right), (int(w) // 2, 0))
+                img.save(runtime / name)
     (runtime / "config.lua").write_text(config or "return {}")
 
     # Apps de teste: o olwm não vê os apps instalados no computador.
@@ -101,13 +111,13 @@ def run_scenario(path: Path) -> list[str]:
 
         for n, line in enumerate(lines, 1):
             line = line.strip()
-            if not line or line.startswith("#") or line.startswith(("config ", "env ", "app ")):
+            if not line or line.startswith("#") or line.startswith(("config ", "env ", "app ", "png ")):
                 continue
             word, _, rest = line.partition(" ")
             if word == "sleep":
                 time.sleep(float(rest))
             elif word == "rewrite-config":
-                (runtime / "config.lua").write_text(rest)
+                (runtime / "config.lua").write_text(rest.replace("$RUNTIME", str(runtime)))
             elif word == "shot":
                 target = out_dir / rest
                 send(f"shot {target}")

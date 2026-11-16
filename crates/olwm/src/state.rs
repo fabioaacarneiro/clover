@@ -124,6 +124,8 @@ pub struct Olwm {
     pub switch_commit_pending: bool,
     /// Testes: finge um modificador apertado (ver `debug.rs`, `hold-mod`).
     pub debug_modifier_held: bool,
+    /// Papel de parede: imagens abertas e telas montadas.
+    pub wallpaper: crate::wallpaper::WallpaperCache,
     /// O calendário do relógio (aberto).
     pub calendar: Option<crate::calendar::Calendar>,
     /// O menu Iniciar.
@@ -247,6 +249,7 @@ impl Olwm {
             desktop_hidden: Vec::new(),
             start_menu: Default::default(),
             calendar: None,
+            wallpaper: Default::default(),
             switcher: None,
             switch_commit_pending: false,
             debug_modifier_held: false,
