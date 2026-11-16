@@ -3,7 +3,8 @@
 //! - `network.rs`: rede e Wi-Fi (`nmcli`, do NetworkManager);
 //! - `bluetooth.rs`: Bluetooth (`bluetoothctl`, do BlueZ);
 //! - `audio.rs`: volume (`wpctl`, do PipeWire);
-//! - `battery.rs`: bateria (`/sys/class/power_supply`).
+//! - `battery.rs`: bateria (`/sys/class/power_supply`);
+//! - `users.rs`: as contas de pessoas (`/etc/passwd`).
 //!
 //! Ler a saída das ferramentas é feito em funções puras (testadas com saídas de
 //! exemplo). Com `OLWM_SYSTEM_BACKEND=fake` (testes), nada do sistema é lido nem
@@ -13,6 +14,7 @@ pub mod audio;
 pub mod battery;
 pub mod bluetooth;
 pub mod network;
+pub mod users;
 
 use std::process::Command;
 

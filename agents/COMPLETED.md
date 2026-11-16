@@ -159,3 +159,9 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 | 9.1 Rede, Wi-Fi, Bluetooth, som | v0.3.8 | 2026-11-16 | Cenário `16-settings` (sistema falso): desconectar fones → `bluetoothctl disconnect ...`; desligar → `bluetoothctl power off`; mudo → `wpctl set-mute ... toggle`; Connect na rede Office + senha + "Connect now" → `nmcli device wifi connect Office password s3cret`. Testes `users_and_names`, `delivers`, `roundtrip` (outputs_info). |
 | 9.4 Monitores | v0.3.8 | 2026-11-16 | Cenário: a página mostra HEADLESS-1 (lido do arquivo que o compositor escreve) e escolher 125% grava `["HEADLESS-1"]` / `scale = 1.25` no settings.lua. Aplicar nos monitores é o backend DRM (sem teste em hardware). |
 | 9.5 Contas | v0.3.8 | 2026-11-16 | Cenário: digitar "maria" e "Add account" → `sudo adduser maria` (no log do sistema falso). |
+
+## Etapa 12 — Tela de login (em andamento: falta bloquear a tela e o teste com o greetd real)
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| 12.1–12.3 | v0.3.9 | 2026-11-16 | Testes `login_flow` e `wrong_password` (protocolo contra um greetd simulado num socket de verdade: senha certa → `start_session`; errada → `cancel_session`, sem iniciar), `session_list`. Cenário `20-greeter` (modo fake): tela sem painel, círculo da conta; senha errada mantém a tela; trocar para "joao" + senha `test` fecha a tela e o olwm termina; log `joao: sh -c olwm-session`. Conferência visual. O greetd real não está instalado aqui. |

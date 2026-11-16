@@ -18,7 +18,7 @@ use olwm_system::network::{Connection, WifiNetwork};
 use olwm_ui::{App, Ui};
 
 use background::Background;
-use pages::users::{User, parse_users};
+use olwm_system::users::User;
 use store::Store;
 
 /// As páginas, na ordem do menu (como no Windows 10: sistema, aparelhos, rede...).
@@ -146,9 +146,7 @@ impl Settings {
             Page::Bluetooth => self.refresh_bluetooth(),
             Page::Sound => self.volume = olwm_system::audio::volume(),
             Page::Display => self.outputs = outputs_info::read_current(),
-            Page::Users => {
-                self.users = parse_users(&std::fs::read_to_string("/etc/passwd").unwrap_or_default())
-            }
+            Page::Users => self.users = olwm_system::users::people(),
             _ => {}
         }
     }

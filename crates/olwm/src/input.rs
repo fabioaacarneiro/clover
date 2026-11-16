@@ -157,6 +157,10 @@ impl Olwm {
                     return FilterResult::Forward;
                 }
                 self.logo_tap = false;
+                // Tela de login: nenhum atalho (as teclas vão para a tela de login).
+                if self.greeter {
+                    return FilterResult::Forward;
+                }
                 // Alt+Tab aberto: Esc cancela.
                 if self.switcher.is_some() && syms.contains(&Keysym::Escape) {
                     self.cancel_switch();
@@ -189,7 +193,7 @@ impl Olwm {
                 if self.switcher.is_some() && is_modifier_key(syms) {
                     self.switch_commit_pending = true;
                 }
-                let tapped = is_logo_key(syms) && std::mem::take(&mut self.logo_tap);
+                let tapped = is_logo_key(syms) && std::mem::take(&mut self.logo_tap) && !self.greeter;
                 if tapped {
                     let only_logo = Mods {
                         logo: true,

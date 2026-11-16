@@ -101,6 +101,36 @@ pub fn desktop_entries(dirs: &[PathBuf]) -> Vec<DesktopEntry> {
     list
 }
 
+/// As sessões gráficas instaladas (`wayland-sessions/*.desktop`), para a tela de
+/// login escolher (olwm, outras).
+pub fn sessions(dirs: &[PathBuf]) -> Vec<DesktopEntry> {
+    let mut out: Vec<DesktopEntry> = Vec::new();
+    for dir in dirs {
+        let Ok(files) = std::fs::read_dir(dir.join("wayland-sessions")) else {
+            continue;
+        };
+        for file in files.flatten() {
+            let path = file.path();
+            let Some(id) = path.file_stem().and_then(|s| s.to_str()).map(str::to_string) else {
+                continue;
+            };
+            if out.iter().any(|e| e.id == id) {
+                continue;
+            }
+            let Ok(text) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            let entry = parse_desktop_entry(&text, &id, &path);
+            if !entry.exec.is_empty() && !entry.hidden {
+                out.push(entry);
+            }
+        }
+    }
+    // O olwm primeiro; o resto em ordem alfabética.
+    out.sort_by_key(|e| (e.id != "olwm", e.name.to_lowercase()));
+    out
+}
+
 /// O app de uma janela, pelo `app_id` dela (o nome do arquivo, o `StartupWMClass` ou o
 /// final do id, sem diferenciar maiúsculas).
 pub fn entry_for_app_id<'a>(entries: &'a [DesktopEntry], app_id: &str) -> Option<&'a DesktopEntry> {
@@ -206,6 +236,22 @@ mod tests {
     fn write(path: &Path, text: &str) {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, text).unwrap();
+    }
+
+    #[test]
+    fn session_list() {
+        let dir = tempfile::tempdir().unwrap();
+        write(
+            &dir.path().join("wayland-sessions/sway.desktop"),
+            "[Desktop Entry]\nName=Sway\nExec=sway\n",
+        );
+        write(
+            &dir.path().join("wayland-sessions/olwm.desktop"),
+            "[Desktop Entry]\nName=olwm\nExec=olwm-session\n",
+        );
+        let list = sessions(&[dir.path().to_path_buf()]);
+        let names: Vec<&str> = list.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, vec!["olwm", "Sway"]);
     }
 
     #[test]

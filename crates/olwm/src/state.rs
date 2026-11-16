@@ -132,6 +132,11 @@ pub struct Olwm {
     pub volume_flyout: Option<crate::volume_flyout::VolumeFlyout>,
     /// O calendário do relógio (aberto).
     pub calendar: Option<crate::calendar::Calendar>,
+    /// Modo tela de login (`--greeter`): sem painel, sem menu, sem atalhos; a janela
+    /// da tela de login ocupa a tela toda.
+    pub greeter: bool,
+    /// O processo da tela de login (o olwm termina junto com ele).
+    pub greeter_pid: Option<u32>,
     /// O menu Iniciar.
     pub start_menu: crate::start_menu::StartMenu,
     /// Janelas minimizadas pelo "mostrar área de trabalho" (voltam no próximo clique).
@@ -252,6 +257,8 @@ impl Olwm {
             panel_cache: Default::default(),
             desktop_hidden: Vec::new(),
             start_menu: Default::default(),
+            greeter: false,
+            greeter_pid: None,
             calendar: None,
             system: Default::default(),
             volume_flyout: None,
@@ -416,6 +423,11 @@ impl Olwm {
 
     /// Roda um comando pelo `sh` (com `$terminal` e `$file_manager` trocados).
     pub fn spawn(&self, cmd: &str) {
+        self.spawn_child(cmd);
+    }
+
+    /// Como `spawn`, devolvendo o número do processo (para saber quando ele termina).
+    pub fn spawn_child(&self, cmd: &str) -> Option<u32> {
         let cmd = cmd
             .replace(
                 "$terminal",
@@ -433,8 +445,12 @@ impl Olwm {
             Some(display) => c.env("DISPLAY", display),
             None => c.env_remove("DISPLAY"),
         };
-        if let Err(e) = c.spawn() {
-            tracing::warn!("exec '{cmd}' failed: {e}");
+        match c.spawn() {
+            Ok(child) => Some(child.id()),
+            Err(e) => {
+                tracing::warn!("exec '{cmd}' failed: {e}");
+                None
+            }
         }
     }
 }

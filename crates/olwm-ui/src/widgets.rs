@@ -358,6 +358,18 @@ impl Ui<'_> {
         self.id_salt = self.id_salt.wrapping_mul(31).wrapping_add(2);
     }
 
+    /// O retângulo inteiro desta área (para centralizar coisas).
+    pub fn area_rect(&self) -> Rect {
+        self.area
+    }
+
+    /// Roda `f` num retângulo escolhido, com layout próprio de cima para baixo
+    /// (ex.: uma coluna no meio da tela). O layout de fora não anda.
+    pub fn region(&mut self, rect: Rect, f: impl FnOnce(&mut Ui)) {
+        let salt = (rect.x as u64).wrapping_mul(7919) ^ (rect.y as u64);
+        self.sub_area(rect, salt, f);
+    }
+
     /// Roda `f` numa parte da área (mesmo desenho, layout próprio).
     fn sub_area(&mut self, rect: Rect, salt: u64, f: impl FnOnce(&mut Ui)) {
         let (saved_area, saved_cursor, saved_h, saved_salt) =

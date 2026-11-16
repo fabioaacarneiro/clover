@@ -45,6 +45,12 @@ impl XdgShellHandler for Olwm {
         // arranjo (tiling).
         let area = self.work_area_at(self.pointer_location);
         self.space.map_element(window.clone(), area.loc, false);
+        if self.greeter {
+            // Tela de login: a janela ocupa a tela toda (sem moldura).
+            self.set_fullscreen(&window, true);
+            self.focus_window(Some(&window));
+            return;
+        }
         if self.mode == WmMode::Tiling {
             // Diálogos flutuam (como no i3); as outras janelas entram na árvore.
             if crate::window_data::is_dialog(&window) {

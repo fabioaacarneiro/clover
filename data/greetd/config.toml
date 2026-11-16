@@ -1,0 +1,10 @@
+# Exemplo de /etc/greetd/config.toml para usar a tela de login do olwm.
+# O greetd (daemon de login) cuida da senha (PAM) e abre a sessão escolhida;
+# o olwm só desenha a tela (modo quiosque).
+
+[terminal]
+vt = 7
+
+[default_session]
+command = "olwm --greeter"
+user = "greeter"

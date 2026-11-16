@@ -17,6 +17,8 @@ Linhas do cenário:
   config TEXTO-LUA                (só no começo) conteúdo do config.lua de teste
   env NOME=VALOR                  (só no começo) variável para o olwm (ex.: OLWM_HEADLESS_SCALE)
   rewrite-config TEXTO-LUA        troca o config.lua no meio do cenário (testa a recarga)
+  args OPÇÕES                     (só no começo) opções a mais para o olwm (ex.: --greeter)
+  expect-exit                     o olwm tem que terminar (até 5 s) — ex.: login aceito
   png NOME L A RRGGBB RRGGBB      (só no começo) cria NOME.png (metade esquerda de uma
                                   cor, direita de outra); no config, use $RUNTIME/NOME.png
   mkdir CAMINHO / touch CAMINHO   (só no começo) cria pasta/arquivo no HOME de teste
@@ -98,7 +100,9 @@ def run_scenario(path: Path) -> list[str]:
             k, _, v = l[4:].partition("=")
             env[k.strip()] = v.strip()
     log = open(out_dir / "olwm.log", "w")
-    proc = subprocess.Popen([str(BIN / "olwm"), "--headless"], env=env, stdout=log, stderr=subprocess.STDOUT)
+    extra = [a for l in lines if l.startswith("args ") for a in l[5:].split()]
+    proc = subprocess.Popen([str(BIN / "olwm"), "--headless", *extra], env=env, stdout=log, stderr=subprocess.STDOUT)
+    expected_exit = False
     try:
         # O socket aparece quando o olwm está pronto.
         sock = None
@@ -129,7 +133,7 @@ def run_scenario(path: Path) -> list[str]:
 
         for n, line in enumerate(lines, 1):
             line = line.strip()
-            if not line or line.startswith("#") or line.startswith(("config ", "env ", "app ", "png ", "mkdir ", "touch ")):
+            if not line or line.startswith("#") or line.startswith(("config ", "env ", "app ", "png ", "mkdir ", "touch ", "args ")):
                 continue
             word, _, rest = line.partition(" ")
             if word == "sleep":
@@ -147,6 +151,12 @@ def run_scenario(path: Path) -> list[str]:
                 else:
                     errors.append(f"{path.name}:{n}: a captura {rest} não saiu")
                 time.sleep(0.05)
+            elif word == "expect-exit":
+                expected_exit = True
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    errors.append(f"{path.name}:{n}: o olwm não terminou")
             elif word == "expect-file":
                 name, _, text = rest.partition(" ")
                 target = runtime / name
@@ -166,7 +176,7 @@ def run_scenario(path: Path) -> list[str]:
                     errors.append(f"{path.name}:{n}: {name} ({x},{y}) = #{got}, esperado #{color.upper()}")
             else:
                 send(line)
-        if proc.poll() is not None:
+        if proc.poll() is not None and not expected_exit:
             errors.append(f"olwm terminou durante o cenário (código {proc.returncode})")
     finally:
         proc.terminate()

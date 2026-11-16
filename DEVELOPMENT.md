@@ -152,6 +152,14 @@ redimensionar (setas ou j/k/l/;; `Esc` sai). `Mod+Shift+space` faz a janela flut
 Windows) e `Mod+space` alterna o foco entre flutuantes e lado a lado; diálogos já
 nascem flutuando. `Mod+f` (e o F11 dos apps) põe em tela cheia, nos dois modos.
 
+### Tela de login (greetd)
+
+A tela de login é do olwm (`olwm --greeter` + `olwm-greeter`), mas quem confere a
+senha e abre a sessão é o **greetd** (decisão D18; `sudo apt install greetd`). Exemplo
+de configuração em `data/greetd/config.toml`; a sessão do olwm é o script
+`data/olwm-session` (instalação completa na etapa 13). Testar a tela sem tela:
+`tools/ui-test.py greeter` (modo `OLWM_GREETER_FAKE=1`: contas inventadas, senha `test`).
+
 ### Apps X11
 
 Programas antigos (só X11) rodam pelo `xwayland-satellite` (decisão D12), um programa
@@ -275,6 +283,7 @@ env OLWM_HEADLESS_SCALE=1.25        # (opcional) escala
 env OLWM_HEADLESS_CURSOR=1          # (opcional) desenha a seta do mouse
 config return { general = { mode = "tiling" } }   # (opcional) config de teste
 app atom|Atom|olwm-testclient --title Atom          # (opcional) app de teste no menu
+args --greeter                                      # (opcional) opções a mais para o olwm
 mkdir Documents                                     # (opcional) pasta no HOME de teste
 touch notes.txt                                     # (opcional) arquivo no HOME de teste
 png wall.png 400 200 AA0000 0000AA                  # (opcional) imagem de teste; no config: "$RUNTIME/wall.png"
@@ -289,6 +298,7 @@ action maximize toggle  # roda uma ação de atalho (mesmo texto do config.lua)
 rewrite-config return { ... }   # troca o config.lua no meio (testa a recarga)
 type ble                # digita no menu Iniciar aberto
 hold-mod / release-mod  # finge segurar/soltar o Alt (Alt+Tab com a lista)
+expect-exit             # o olwm tem que terminar (ex.: login aceito na tela de login)
 send-key Return         # aperta uma tecla de verdade no app em foco (nome do xkb)
 send-text .todo         # digita no app em foco
 expect-file settings.lua "nm-applet"   # um arquivo do teste contém o texto

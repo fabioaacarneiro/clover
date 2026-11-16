@@ -1,0 +1,11 @@
+#!/bin/sh
+# Abre a sessão do olwm (chamado pela tela de login ou por um console de texto).
+# Avisa os programas em que desktop estão e, se não houver, cria o barramento D-Bus
+# da sessão (portais, notificações, apps).
+export XDG_CURRENT_DESKTOP=olwm
+export XDG_SESSION_DESKTOP=olwm
+export XDG_SESSION_TYPE=wayland
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
+    exec dbus-run-session olwm "$@"
+fi
+exec olwm "$@"

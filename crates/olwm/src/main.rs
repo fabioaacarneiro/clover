@@ -128,10 +128,16 @@ fn choose_backend(args: &[String]) -> BackendKind {
 }
 
 fn run(kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
-    let config = Config::load();
+    let greeter = std::env::args().any(|a| a == "--greeter");
+    let mut config = Config::load();
+    if greeter {
+        // Tela de login: nada de painel.
+        config.panel.enabled = false;
+    }
     let mut event_loop: EventLoop<CalloopData> = EventLoop::try_new()?;
     let display: Display<Olwm> = Display::new()?;
-    let state = Olwm::new(&mut event_loop, display, config);
+    let mut state = Olwm::new(&mut event_loop, display, config);
+    state.greeter = greeter;
     let mut data = CalloopData {
         state,
         backend: Backend::None,
@@ -155,16 +161,31 @@ fn run(kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
     system_status::start(&mut event_loop);
 
     data.state.start_xwayland();
-    for cmd in data.state.config.autostart.clone() {
-        data.state.spawn(&cmd);
+    if !data.state.greeter {
+        for cmd in data.state.config.autostart.clone() {
+            data.state.spawn(&cmd);
+        }
     }
     // `olwm --winit -c foot`: abre comandos ao iniciar (testes e desenvolvimento).
+    let mut commands = Vec::new();
     let mut it = std::env::args().skip(1);
     while let Some(a) = it.next() {
         if (a == "-c" || a == "--command")
             && let Some(cmd) = it.next()
         {
-            data.state.spawn(&cmd);
+            commands.push(cmd);
+        }
+    }
+    if data.state.greeter {
+        // Tela de login: só ela (o comando dado ou `olwm-greeter`); o olwm termina junto.
+        let cmd = commands.first().cloned().unwrap_or_else(|| "olwm-greeter".into());
+        data.state.greeter_pid = data.state.spawn_child(&cmd);
+        if data.state.greeter_pid.is_none() {
+            return Err(format!("greeter: cannot start '{cmd}'").into());
+        }
+    } else {
+        for cmd in &commands {
+            data.state.spawn(cmd);
         }
     }
 
@@ -174,6 +195,11 @@ fn run(kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
             let pid = unsafe { libc::waitpid(-1, std::ptr::null_mut(), libc::WNOHANG) };
             if pid <= 0 {
                 break;
+            }
+            // A tela de login terminou (o greetd vai abrir a sessão escolhida).
+            if data.state.greeter_pid == Some(pid as u32) {
+                tracing::info!("greeter finished");
+                data.state.loop_signal.stop();
             }
         }
         data.state.space.refresh();
@@ -206,6 +232,7 @@ Usage: olwm [options]
   --winit                 run inside a window of the current desktop
   --headless              draw off-screen on the GPU (automated tests)
   --drm                   run as the real session on the monitors (from a text console)
+  --greeter               login screen mode (for greetd): runs olwm-greeter full screen
   -c, --command CMD       run CMD after starting (can be repeated)
   --write-default-config  write the commented ~/.config/olwm/config.lua
   --check-config          check the configuration file and key bindings

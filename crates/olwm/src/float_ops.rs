@@ -54,7 +54,7 @@ impl Olwm {
             return;
         }
         with_data(w, |d| d.placed = true);
-        if is_maximized(w) {
+        if is_maximized(w) || crate::window_data::is_fullscreen(w) {
             return;
         }
         let s = frame_sizes(w, &self.config.theme);

@@ -2,6 +2,19 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.3.9 — 2026-11-16
+- Etapa 12 (tela de login, decisão D18): `olwm --greeter` (modo quiosque: sem painel,
+  menu nem atalhos, a tela de login em tela cheia, o olwm termina junto) e o app
+  `olwm-greeter` no estilo do Windows 10: círculo com a inicial, nome, senha (Enter ou
+  seta), outras contas, escolha da sessão instalada, Restart/Shut down; conversa com o
+  greetd pelo protocolo JSON dele (o login roda em segundo plano).
+- Sessão: `data/olwm-session` (ambiente + `dbus-run-session`), `olwm.desktop` usa o
+  script, exemplo `data/greetd/config.toml`.
+- `olwm-system::users` (contas, antes nas Configurações); `olwm-apps::sessions`;
+  `olwm-ui`: `region`/`area_rect`.
+- Testes: `args`/`expect-exit` no executor; cenário `20-greeter` (senha errada, troca
+  de conta, login aceito); protocolo testado contra um greetd simulado.
+
 ## v0.3.8 — 2026-11-16
 - Etapa 9 (Configurações): páginas novas **Display** (resolução, escala e
   ligar/desligar por monitor; o compositor escreve os monitores e modos em

@@ -1,0 +1,31 @@
+# Tela de login (olwm --greeter + olwm-greeter, modo de teste: contas "maria" e
+# "joao", a senha "test" entra; nada do sistema é tocado).
+env OLWM_GREETER_FAKE=1
+args --greeter
+sleep 2.5
+shot login.png
+# Fundo da cor da área de trabalho, sem painel; o círculo da conta no meio.
+expect login.png 20 20 0063B1
+expect login.png 640 790 0063B1
+expect login.png 640 200 5A5A5A
+
+# Senha errada: continua na tela de login (nada no log).
+move 616 462
+click
+send-text wrong
+send-key Return
+sleep 1.0
+shot wrong.png
+expect wrong.png 640 200 5A5A5A
+
+# Troca para a conta "joao" e entra com a senha certa: a tela de login fecha e o
+# olwm termina (o greetd abriria a sessão "olwm-session").
+move 100 648
+click
+sleep 0.3
+move 616 462
+click
+send-text test
+send-key Return
+expect-exit
+expect-file home/greeter.log joao: sh -c olwm-session

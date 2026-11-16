@@ -65,3 +65,5 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
 - Comandos de teste (`olwm-ctl-*`): o executor escreve num arquivo temporário e
   renomeia. Escrever direto fazia o olwm às vezes ler o arquivo vazio, apagá-lo e
   perder o comando (teste intermitente).
+- **Commit só com tudo verde**: `tools/check.sh && git commit ...` (encadeado com
+  `&&`). Em v0.3.8 um teste falhou e o commit entrou porque a linha não parou na falha.
