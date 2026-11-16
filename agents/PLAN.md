@@ -96,6 +96,10 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [ ] 12.4 Bloquear a tela (`Super+L`) — precisa do PAM (o `libpam0g-dev` não está instalado aqui)
 - [ ] 12.5 Testar com o greetd de verdade (depois da instalação, etapa 13)
 ## Etapa 13 — Instalação e empacotamento
+- [x] 13.1 `tools/install.sh`: compila, instala programas, sessão, apps (.desktop), exemplo do greetd; `--uninstall`
+- [x] 13.2 Dependências por distro (`--deps`: apt, dnf, pacman); greetd (`--greetd`, com backup); X11 (`--x11`)
+- [x] 13.3 `--destdir`/`--prefix` para empacotar; teste da instalação no `check.sh`
+- [ ] 13.4 Pacotes .deb/.rpm/PKGBUILD e imagem ISO
 
 ## Etapa 14 — Terminal próprio (`olwm-terminal`, regra 16)
 - [ ] 14.1 Decidir com o usuário: núcleo do terminal (parser VT/xterm) escrito do zero ou com crate pronto

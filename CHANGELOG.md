@@ -2,6 +2,15 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.3.10 — 2026-11-16
+- Etapa 13 (instalação): `tools/install.sh` compila e instala os programas, o
+  `olwm-session`, a sessão (`wayland-sessions/olwm.desktop`), os `.desktop` dos apps
+  (Settings, File Explorer, App Center — aparecem no menu Iniciar) e o exemplo do
+  greetd; `--deps` (apt/dnf/pacman), `--greetd` (com backup do arquivo anterior),
+  `--x11` (xwayland-satellite), `--uninstall`, `--destdir`/`--prefix`.
+- `tools/test-install.sh` instala e desinstala numa pasta temporária; entra no
+  `tools/check.sh`. README com as instruções.
+
 ## v0.3.9 — 2026-11-16
 - Etapa 12 (tela de login, decisão D18): `olwm --greeter` (modo quiosque: sem painel,
   menu nem atalhos, a tela de login em tela cheia, o olwm termina junto) e o app

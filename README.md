@@ -10,14 +10,27 @@ layout modes:
 
 Everything is configurable in Lua: `~/.config/olwm/config.lua`.
 
-**Status: early development.** The float mode works (move, resize, maximize, minimize,
-close); tiling, the panel, the Start menu, the session/login screen and the system apps
-are on the way. See [CHANGELOG.md](CHANGELOG.md).
+**Status: early development, not yet tested as a real session.** Float mode (with
+Aero Snap and Alt+Tab), tiling, the taskbar with indicators and calendar, the Start
+menu, wallpapers, Settings, File Explorer, App Center and the login screen (for greetd)
+are in place. See [CHANGELOG.md](CHANGELOG.md).
+
+## Install
 
 ```sh
-cargo build
-cargo run -p olwm -- --write-default-config    # commented ~/.config/olwm/config.lua
-cargo run -p olwm -- --winit -c olwm-testclient
+tools/install.sh --deps            # dependencies (apt, dnf or pacman), build and install
+tools/install.sh --greetd          # also use the olwm login screen (greetd)
+tools/install.sh --x11             # also build xwayland-satellite (X11 apps)
+tools/install.sh --uninstall
+```
+
+Then pick **olwm** on the login screen, or run `olwm-session` from a text console.
+
+## Try it inside your current desktop
+
+```sh
+cargo run -p olwm -- --write-default-config    # ~/.config/olwm/config.lua
+cargo run -p olwm -- --winit -c olwm-settings
 ```
 
 Development guide (in Portuguese): [DEVELOPMENT.md](DEVELOPMENT.md).

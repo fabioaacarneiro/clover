@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Instala o olwm (etapa 13).
+#
+#   tools/install.sh                 compila (release) e instala em /usr/local (pede sudo)
+#   tools/install.sh --deps          antes, instala as dependências pelo gerenciador da distro
+#   tools/install.sh --greetd        também configura o greetd para usar a tela de login do olwm
+#   tools/install.sh --x11           também compila o xwayland-satellite (apps X11)
+#   tools/install.sh --uninstall     remove o que foi instalado
+#
+# Para empacotar ou testar sem mexer no sistema:
+#   tools/install.sh --destdir /tmp/pacote --profile debug --no-build
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+PREFIX=/usr/local
+DESTDIR=""
+PROFILE=release
+BUILD=1
+DEPS=0
+GREETD=0
+X11=0
+UNINSTALL=0
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --prefix) PREFIX="$2"; shift ;;
+        --destdir) DESTDIR="$2"; shift ;;
+        --profile) PROFILE="$2"; shift ;;
+        --no-build) BUILD=0 ;;
+        --deps) DEPS=1 ;;
+        --greetd) GREETD=1 ;;
+        --x11) X11=1 ;;
+        --uninstall) UNINSTALL=1 ;;
+        -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+        *) echo "unknown option: $1" >&2; exit 1 ;;
+    esac
+    shift
+done
+
+BINARIES=(olwm olwm-settings olwm-files olwm-appcenter olwm-greeter)
+ROOT="$DESTDIR$PREFIX"
+# Instalar fora da pasta do usuário precisa de sudo (no DESTDIR de teste, não).
+SUDO=""
+if [ -z "$DESTDIR" ] && [ "$(id -u)" -ne 0 ]; then
+    SUDO="sudo"
+fi
+
+if [ "$UNINSTALL" = 1 ]; then
+    for b in "${BINARIES[@]}" olwm-session; do $SUDO rm -f "$ROOT/bin/$b"; done
+    $SUDO rm -f "$ROOT/share/wayland-sessions/olwm.desktop" "$DESTDIR/usr/share/wayland-sessions/olwm.desktop"
+    for f in data/applications/*.desktop; do $SUDO rm -f "$ROOT/share/applications/$(basename "$f")"; done
+    echo "olwm removed. (Your ~/.config/olwm was kept.)"
+    exit 0
+fi
+
+if [ "$DEPS" = 1 ]; then
+    echo "==> Dependencies"
+    if command -v apt-get >/dev/null; then
+        sudo apt-get install -y cargo pkg-config libseat-dev libinput-dev libudev-dev libgbm-dev \
+            libxkbcommon-dev libegl-dev libdrm-dev libwayland-dev greetd xdg-utils \
+            network-manager bluez wireplumber xdg-user-dirs
+    elif command -v dnf >/dev/null; then
+        sudo dnf install -y cargo pkgconf-pkg-config libseat-devel libinput-devel systemd-devel \
+            mesa-libgbm-devel libxkbcommon-devel mesa-libEGL-devel libdrm-devel wayland-devel \
+            greetd xdg-utils NetworkManager bluez wireplumber xdg-user-dirs
+    elif command -v pacman >/dev/null; then
+        sudo pacman -S --needed rust pkgconf seatd libinput systemd-libs mesa libxkbcommon \
+            libdrm wayland greetd xdg-utils networkmanager bluez wireplumber xdg-user-dirs
+    else
+        echo "Unknown distribution: install the dependencies listed in DEVELOPMENT.md." >&2
+    fi
+fi
+
+if [ "$BUILD" = 1 ]; then
+    echo "==> Building ($PROFILE)"
+    if [ "$PROFILE" = release ]; then cargo build --release --workspace; else cargo build --workspace; fi
+fi
+
+echo "==> Installing into $ROOT"
+$SUDO install -d "$ROOT/bin" "$ROOT/share/applications" "$ROOT/share/wayland-sessions" "$ROOT/share/olwm"
+for b in "${BINARIES[@]}"; do
+    $SUDO install -m755 "target/$PROFILE/$b" "$ROOT/bin/$b"
+done
+$SUDO install -m755 data/olwm-session "$ROOT/bin/olwm-session"
+$SUDO install -m644 data/applications/*.desktop "$ROOT/share/applications/"
+$SUDO install -m644 data/greetd/config.toml "$ROOT/share/olwm/greetd-config.toml"
+# A tela de login procura as sessões em /usr/share/wayland-sessions.
+SESSIONS="$DESTDIR/usr/share/wayland-sessions"
+$SUDO install -d "$SESSIONS"
+$SUDO install -m644 data/olwm.desktop "$SESSIONS/olwm.desktop"
+
+if [ "$GREETD" = 1 ]; then
+    echo "==> greetd"
+    CONF="$DESTDIR/etc/greetd/config.toml"
+    $SUDO install -d "$(dirname "$CONF")"
+    if [ -f "$CONF" ]; then
+        $SUDO cp "$CONF" "$CONF.before-olwm"
+        echo "    old configuration saved as $CONF.before-olwm"
+    fi
+    $SUDO install -m644 data/greetd/config.toml "$CONF"
+    echo "    enable it with: sudo systemctl enable greetd  (and disable the current login manager)"
+fi
+
+if [ "$X11" = 1 ]; then
+    echo "==> xwayland-satellite (X11 apps)"
+    cargo install --locked --git https://github.com/Supreeeme/xwayland-satellite --root target/satellite
+    $SUDO install -m755 target/satellite/bin/xwayland-satellite "$ROOT/bin/xwayland-satellite"
+fi
+
+echo "==> Done. Choose \"olwm\" on the login screen, or run olwm-session from a text console."

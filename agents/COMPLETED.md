@@ -165,3 +165,9 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 | Subetapa | Versão | Data | Auditoria |
 |----------|--------|------|-----------|
 | 12.1–12.3 | v0.3.9 | 2026-11-16 | Testes `login_flow` e `wrong_password` (protocolo contra um greetd simulado num socket de verdade: senha certa → `start_session`; errada → `cancel_session`, sem iniciar), `session_list`. Cenário `20-greeter` (modo fake): tela sem painel, círculo da conta; senha errada mantém a tela; trocar para "joao" + senha `test` fecha a tela e o olwm termina; log `joao: sh -c olwm-session`. Conferência visual. O greetd real não está instalado aqui. |
+
+## Etapa 13 — Instalação (em andamento: faltam pacotes e ISO)
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| 13.1–13.3 | v0.3.10 | 2026-11-16 | `tools/test-install.sh` (no `check.sh`): instala com `--destdir` numa pasta temporária, confere os 9 arquivos, o executável, o `/etc/greetd/config.toml` com `olwm --greeter`; desinstala e confere que saiu. `--deps` e a instalação de verdade (com sudo) não rodam aqui de propósito. |

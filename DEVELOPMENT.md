@@ -25,6 +25,8 @@ olwm/
 ├── tests/ui/               cenários dos testes de interface (*.scn)
 ├── tools/
 │   ├── check.sh            verificação completa (rodar antes de cada commit)
+│   ├── install.sh          instalação (--deps, --greetd, --x11, --destdir, --uninstall)
+│   ├── test-install.sh     confere a instalação numa pasta temporária
 │   └── ui-test.py          executor dos testes de interface, sem tela
 ├── CHANGELOG.md            o que mudou em cada versão
 └── DEVELOPMENT.md          este arquivo
@@ -239,7 +241,8 @@ tools/check.sh
 ```
 
 Roda, nesta ordem: formatação (`cargo fmt`), lints (`cargo clippy`, avisos viram
-erros), testes unitários (`cargo test`) e os testes de interface (`tools/ui-test.py`).
+erros), testes unitários (`cargo test`), a instalação numa pasta temporária
+(`tools/test-install.sh`) e os testes de interface (`tools/ui-test.py`).
 Termina com `==> OK`. Para pular os de interface: `OLWM_SKIP_UI=1 tools/check.sh`.
 
 ### Testes unitários

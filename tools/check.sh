@@ -13,6 +13,12 @@ echo "==> cargo clippy"
 cargo clippy "${ARGS[@]}" --all-targets -- -D warnings
 echo "==> cargo test"
 cargo test "${ARGS[@]}"
+# Instalação numa pasta temporária (sem sudo, sem tocar no sistema).
+if [ ${#@} -eq 0 ]; then
+  echo "==> tools/test-install.sh"
+  cargo build -q --workspace
+  tools/test-install.sh
+fi
 # Testes de interface, sem tela (regra 17). Pule com OLWM_SKIP_UI=1.
 if [ -z "${OLWM_SKIP_UI:-}" ] && [ ${#@} -eq 0 ]; then
   echo "==> tools/ui-test.py"

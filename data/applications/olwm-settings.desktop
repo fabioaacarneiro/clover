@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Comment=Display, sound, network, Bluetooth, personalization and more
+Exec=olwm-settings
+Icon=preferences-system
+Categories=Settings;System;
