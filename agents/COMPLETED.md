@@ -171,3 +171,4 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 | Subetapa | Versão | Data | Auditoria |
 |----------|--------|------|-----------|
 | 13.1–13.3 | v0.3.10 | 2026-11-16 | `tools/test-install.sh` (no `check.sh`): instala com `--destdir` numa pasta temporária, confere os 9 arquivos, o executável, o `/etc/greetd/config.toml` com `olwm --greeter`; desinstala e confere que saiu. `--deps` e a instalação de verdade (com sudo) não rodam aqui de propósito. |
+| 12.4 Bloqueio de tela | v0.3.11 | 2026-11-16 | Teste `unknown_user_is_refused` (PAM de verdade recusa conta inexistente), `lock_pixels`, `hits` (Lock no menu de energia). Cenário `21-lock` (sistema falso, senha `test`): a janela some ao bloquear, o clique onde ela estava não faz nada, senha errada mantém bloqueado com aviso, a certa desbloqueia e a janela volta. Conferência visual. |

@@ -47,13 +47,15 @@ pub const STRIP_ITEMS: [StripItem; 5] = [
 /// As opções do botão de energia.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PowerItem {
+    Lock,
     Sleep,
     ShutDown,
     Restart,
     SignOut,
 }
 
-pub const POWER_ITEMS: [PowerItem; 4] = [
+pub const POWER_ITEMS: [PowerItem; 5] = [
+    PowerItem::Lock,
     PowerItem::Sleep,
     PowerItem::ShutDown,
     PowerItem::Restart,
@@ -63,6 +65,7 @@ pub const POWER_ITEMS: [PowerItem; 4] = [
 impl PowerItem {
     pub fn label(self) -> &'static str {
         match self {
+            PowerItem::Lock => "Lock",
             PowerItem::Sleep => "Sleep",
             PowerItem::ShutDown => "Shut down",
             PowerItem::Restart => "Restart",
@@ -273,10 +276,10 @@ mod tests {
         let top = power_menu_y(h);
         assert_eq!(
             hit(100.0, (top + 5) as f64, h, 0, 30, 3, true),
-            MenuHit::Power(PowerItem::Sleep)
+            MenuHit::Power(PowerItem::Lock)
         );
         assert_eq!(
-            hit(100.0, (top + 3 * ROW_H + 5) as f64, h, 0, 30, 3, true),
+            hit(100.0, (top + 4 * ROW_H + 5) as f64, h, 0, 30, 3, true),
             MenuHit::Power(PowerItem::SignOut)
         );
         // Fora.

@@ -1,0 +1,24 @@
+# Bloqueio de tela (sistema falso: a senha certa é "test"). Sem painel.
+config return { panel = { enabled = false } }
+exec olwm-testclient --title "Secret" --color 336699 --size 400x300
+sleep 1.0
+action lock
+sleep 0.4
+shot locked.png
+# A janela some: só o fundo e a tela de bloqueio (círculo da conta no meio).
+expect locked.png 640 400 0063B1
+expect locked.png 640 210 5A5A5A
+# Clique onde estava a janela não faz nada; senha errada não desbloqueia.
+move 640 400
+click
+type wrong
+key Return
+sleep 0.5
+shot wrong.png
+expect wrong.png 640 400 0063B1
+# Senha certa: desbloqueia e a janela volta.
+type test
+key Return
+sleep 0.5
+shot unlocked.png
+expect unlocked.png 640 400 336699

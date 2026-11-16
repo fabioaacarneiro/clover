@@ -25,6 +25,7 @@
 //! - `outputs.rs`: regras dos monitores (resolução, posição), sem hardware;
 //! - `cursor.rs`: a seta do mouse na sessão de verdade;
 //! - `xwayland.rs`: apps X11 pelo xwayland-satellite;
+//! - `lock.rs`: o bloqueio de tela (senha pelo PAM);
 //! - `config_watch.rs`: relê o `config.lua` quando o arquivo muda;
 //! - `debug.rs`: comandos para os testes automáticos.
 
@@ -41,6 +42,7 @@ mod float_ops;
 mod grabs;
 mod handlers;
 mod input;
+mod lock;
 mod outputs;
 mod panel;
 mod render;
@@ -159,6 +161,7 @@ fn run(kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
     panel::start_clock(&mut event_loop);
     calendar::start_ticker(&mut event_loop);
     system_status::start(&mut event_loop);
+    lock::init(&mut event_loop, &mut data.state);
 
     data.state.start_xwayland();
     if !data.state.greeter {

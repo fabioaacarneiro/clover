@@ -33,6 +33,12 @@ impl Olwm {
     /// conteúdo (com popups) e logo atrás a moldura.
     pub fn build_elements(&mut self, renderer: &mut GlesRenderer, scale: f64) -> Vec<OlwmElement> {
         let mut out = Vec::new();
+        // Bloqueada: só a tela de bloqueio e o papel de parede (nenhuma janela).
+        if self.is_locked() {
+            self.lock_elements(renderer, scale, &mut out);
+            self.wallpaper_elements(renderer, scale, &mut out);
+            return out;
+        }
         // Na frente: o menu Iniciar, depois o painel, depois as janelas.
         self.switcher_elements(renderer, scale, &mut out);
         self.start_menu_elements(renderer, scale, &mut out);

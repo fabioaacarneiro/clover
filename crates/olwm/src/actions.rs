@@ -57,6 +57,7 @@ impl Olwm {
             }
             Action::SwitchWindow { forward } => self.switch_window(forward),
             Action::ShowDesktop => self.toggle_show_desktop(),
+            Action::Lock => self.lock_screen(),
             Action::FullscreenToggle => {
                 if let Some(w) = self.focused_window() {
                     let on = !crate::window_data::is_fullscreen(&w);

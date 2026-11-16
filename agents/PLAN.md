@@ -93,13 +93,13 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 12.1 `olwm --greeter`: modo quiosque (sem painel, menu e atalhos; a tela de login em tela cheia; o olwm termina junto)
 - [x] 12.2 `olwm-greeter`: conta (inicial), nome, senha, outras contas, escolha da sessão, reiniciar/desligar; protocolo do greetd
 - [x] 12.3 Sessão: `olwm-session` (ambiente + D-Bus), `olwm.desktop`, exemplo de config do greetd
-- [ ] 12.4 Bloquear a tela (`Super+L`) — precisa do PAM (o `libpam0g-dev` não está instalado aqui)
+- [x] 12.4 Bloquear a tela (`Super+L`, menu Iniciar → Lock, antes do Sleep), senha pelo PAM (dlopen)
 - [ ] 12.5 Testar com o greetd de verdade (depois da instalação, etapa 13)
 ## Etapa 13 — Instalação e empacotamento
 - [x] 13.1 `tools/install.sh`: compila, instala programas, sessão, apps (.desktop), exemplo do greetd; `--uninstall`
-- [x] 13.2 Dependências por distro (`--deps`: apt, dnf, pacman); greetd (`--greetd`, com backup); X11 (`--x11`)
+- [x] 13.2 Todas as dependências por padrão (apt, dnf, pacman; `--no-deps`); xwayland-satellite por padrão (`--no-x11`); greetd (`--greetd`, com backup); PAM do bloqueio
 - [x] 13.3 `--destdir`/`--prefix` para empacotar; teste da instalação no `check.sh`
-- [ ] 13.4 Pacotes .deb/.rpm/PKGBUILD e imagem ISO
+- [ ] 13.4 CI que gera pacotes prontos (.deb/.rpm/PKGBUILD) — combinado para o final
 
 ## Etapa 14 — Terminal próprio (`olwm-terminal`, regra 16)
 - [ ] 14.1 Decidir com o usuário: núcleo do terminal (parser VT/xterm) escrito do zero ou com crate pronto

@@ -267,7 +267,12 @@ impl Olwm {
     fn power_clicked(&mut self, item: PowerItem) {
         self.close_start_menu();
         match item {
-            PowerItem::Sleep => self.spawn("systemctl suspend"),
+            PowerItem::Lock => self.lock_screen(),
+            PowerItem::Sleep => {
+                // Bloqueia antes de suspender (ao acordar, pede a senha).
+                self.lock_screen();
+                self.spawn("systemctl suspend");
+            }
             PowerItem::ShutDown => self.spawn("systemctl poweroff"),
             PowerItem::Restart => self.spawn("systemctl reboot"),
             PowerItem::SignOut => self.loop_signal.stop(),

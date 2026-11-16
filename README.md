@@ -18,9 +18,9 @@ are in place. See [CHANGELOG.md](CHANGELOG.md).
 ## Install
 
 ```sh
-tools/install.sh --deps            # dependencies (apt, dnf or pacman), build and install
+tools/install.sh                   # all dependencies (apt, dnf or pacman), build, install
 tools/install.sh --greetd          # also use the olwm login screen (greetd)
-tools/install.sh --x11             # also build xwayland-satellite (X11 apps)
+tools/install.sh --no-deps --no-x11  # only build and install olwm
 tools/install.sh --uninstall
 ```
 

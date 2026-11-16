@@ -157,6 +157,13 @@ impl Olwm {
                     return FilterResult::Forward;
                 }
                 self.logo_tap = false;
+                // Tela bloqueada: as teclas são do campo da senha (nada vai para os apps).
+                if self.is_locked() {
+                    let character = handle.modified_sym().key_char();
+                    self.lock_key(handle.modified_sym(), character);
+                    self.suppressed_keys.insert(code);
+                    return FilterResult::Intercept(Action::Nop);
+                }
                 // Tela de login: nenhum atalho (as teclas vão para a tela de login).
                 if self.greeter {
                     return FilterResult::Forward;
@@ -213,7 +220,9 @@ impl Olwm {
     /// Superfície do app sob o mouse (sem contar as molduras do olwm) e a posição da
     /// superfície na tela.
     pub fn surface_under(&self, p: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)> {
-        if self.over_panel(p)
+        // Tela bloqueada: o mouse não chega a nenhum app.
+        if self.is_locked()
+            || self.over_panel(p)
             || self.over_start_menu(p)
             || self.over_calendar(p)
             || self.over_volume_flyout(p)
@@ -235,7 +244,7 @@ impl Olwm {
         let Some(pointer) = self.seat.get_pointer() else {
             return;
         };
-        if !pointer.is_grabbed() {
+        if !pointer.is_grabbed() && !self.is_locked() {
             self.start_menu_motion(pos);
             self.calendar_motion(pos);
             self.volume_flyout_motion(pos);
@@ -332,6 +341,10 @@ impl Olwm {
     /// Clique apertado: foco, botões da barra, e se é para começar um arrasto.
     fn press(&mut self, button: u32) -> Option<GrabRequest> {
         let pos = self.pointer_location;
+        // Tela bloqueada: cliques não fazem nada.
+        if self.is_locked() {
+            return None;
+        }
         // Menu aberto: clique nele, ou fora (fecha). O botão Iniciar fecha também.
         if self.start_menu.open
             && !(self.over_panel(pos) && self.panel_at(pos) == Some(crate::panel::Slot::Start))

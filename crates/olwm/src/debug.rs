@@ -8,7 +8,8 @@
 //! - `click`: aperta e solta;
 //! - `action TEXTO`: roda uma ação de atalho (`maximize toggle`, `kill`...);
 //! - `exec COMANDO`: abre um programa;
-//! - `type TEXTO` / `key NOME`: digita no menu Iniciar aberto (ex.: `key Return`);
+//! - `type TEXTO` / `key NOME`: digita na tela bloqueada ou no menu Iniciar aberto
+//!   (ex.: `key Return`);
 //! - `hold-mod` / `release-mod`: finge segurar e soltar o Alt (para o `Alt+Tab`);
 //! - `send-key NOME` / `send-text TEXTO`: aperta teclas de verdade no app em foco
 //!   (pelo teclado do olwm, sem passar pelos atalhos). Ex.: `send-key Return`.
@@ -155,12 +156,20 @@ impl Olwm {
             }
             "type" => {
                 for c in arg.chars() {
-                    self.start_menu_key(Keysym::from_char(c), Some(c));
+                    if self.is_locked() {
+                        self.lock_key(Keysym::from_char(c), Some(c));
+                    } else {
+                        self.start_menu_key(Keysym::from_char(c), Some(c));
+                    }
                 }
             }
             "key" => {
                 let sym = xkb::keysym_from_name(arg, xkb::KEYSYM_CASE_INSENSITIVE);
-                self.start_menu_key(sym, None);
+                if self.is_locked() {
+                    self.lock_key(sym, None);
+                } else {
+                    self.start_menu_key(sym, None);
+                }
             }
             "" => {}
             _ => tracing::warn!("debug: unknown command '{line}'"),

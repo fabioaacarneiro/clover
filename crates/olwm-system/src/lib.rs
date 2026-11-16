@@ -4,7 +4,8 @@
 //! - `bluetooth.rs`: Bluetooth (`bluetoothctl`, do BlueZ);
 //! - `audio.rs`: volume (`wpctl`, do PipeWire);
 //! - `battery.rs`: bateria (`/sys/class/power_supply`);
-//! - `users.rs`: as contas de pessoas (`/etc/passwd`).
+//! - `users.rs`: as contas de pessoas (`/etc/passwd`);
+//! - `pam.rs`: conferir a senha da conta (bloqueio de tela).
 //!
 //! Ler a saída das ferramentas é feito em funções puras (testadas com saídas de
 //! exemplo). Com `OLWM_SYSTEM_BACKEND=fake` (testes), nada do sistema é lido nem
@@ -14,6 +15,7 @@ pub mod audio;
 pub mod battery;
 pub mod bluetooth;
 pub mod network;
+pub mod pam;
 pub mod users;
 
 use std::process::Command;

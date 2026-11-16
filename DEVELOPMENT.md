@@ -25,7 +25,7 @@ olwm/
 ├── tests/ui/               cenários dos testes de interface (*.scn)
 ├── tools/
 │   ├── check.sh            verificação completa (rodar antes de cada commit)
-│   ├── install.sh          instalação (--deps, --greetd, --x11, --destdir, --uninstall)
+│   ├── install.sh          instalação (todas as dependências; --greetd, --no-deps, --no-x11, --destdir, --uninstall)
 │   ├── test-install.sh     confere a instalação numa pasta temporária
 │   └── ui-test.py          executor dos testes de interface, sem tela
 ├── CHANGELOG.md            o que mudou em cada versão
@@ -65,6 +65,7 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 | `outputs.rs` | Regras dos monitores sem hardware (resolução, posição, mouse dentro das telas). |
 | `cursor.rs` | A seta do mouse na sessão de verdade. |
 | `xwayland.rs` | Apps X11: inicia o `xwayland-satellite` e passa o `DISPLAY` aos apps. |
+| `lock.rs` | O bloqueio de tela (senha pelo PAM, em segundo plano). |
 | `config_watch.rs` | Relê o `config.lua` sozinho quando o arquivo muda. |
 | `debug.rs` | Comandos de teste (captura de tela, mover o mouse, clicar). |
 

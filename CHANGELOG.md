@@ -2,6 +2,18 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.3.11 — 2026-11-16
+- Etapa 12.4 (bloqueio de tela): o compositor esconde as janelas e mostra o papel de
+  parede, o relógio grande e o campo da senha (Windows 10); nenhum app recebe teclado
+  nem mouse; a senha é conferida pelo PAM (`libpam.so.0` carregada na hora, sem o
+  pacote de desenvolvimento) em segundo plano. Bloqueia com `lock` (`Super+L` no
+  float), menu Iniciar → energia → Lock, e antes do Sleep.
+- `olwm-system::pam` (único lugar com chamadas a C, comentadas).
+- `tools/install.sh` instala por padrão todas as dependências (compilar, login,
+  rede, Bluetooth, som, fontes, Xwayland) e o xwayland-satellite; `--no-deps`,
+  `--no-x11`; instala o `/etc/pam.d/olwm`.
+- Cenário novo `21-lock`.
+
 ## v0.3.10 — 2026-11-16
 - Etapa 13 (instalação): `tools/install.sh` compila e instala os programas, o
   `olwm-session`, a sessão (`wayland-sessions/olwm.desktop`), os `.desktop` dos apps

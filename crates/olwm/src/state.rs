@@ -132,6 +132,10 @@ pub struct Olwm {
     pub volume_flyout: Option<crate::volume_flyout::VolumeFlyout>,
     /// O calendário do relógio (aberto).
     pub calendar: Option<crate::calendar::Calendar>,
+    /// A tela de bloqueio (quando bloqueada).
+    pub lock: Option<crate::lock::LockScreen>,
+    /// Por onde a resposta do PAM volta (ver `lock.rs`).
+    pub lock_results: Option<smithay::reexports::calloop::channel::Sender<bool>>,
     /// Modo tela de login (`--greeter`): sem painel, sem menu, sem atalhos; a janela
     /// da tela de login ocupa a tela toda.
     pub greeter: bool,
@@ -257,6 +261,8 @@ impl Olwm {
             panel_cache: Default::default(),
             desktop_hidden: Vec::new(),
             start_menu: Default::default(),
+            lock: None,
+            lock_results: None,
             greeter: false,
             greeter_pid: None,
             calendar: None,
