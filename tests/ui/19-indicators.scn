@@ -38,4 +38,5 @@ move 1083 780
 click
 sleep 2.5
 shot settings.png
-expect settings.png 640 400 000000
+expect settings.png 1000 650 000000
+expect settings.png 200 700 1F1F1F
