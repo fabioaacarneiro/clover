@@ -72,11 +72,11 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [~] 8.2 Um por monitor, o mesmo para todos, ou um só panorâmico cobrindo todos — implementado; `per_output` e `span` sem teste automático (o headless tem um monitor só)
 
 ## Etapa 9 — Configurações (app `olwm-settings`; grava no `settings.lua`, D15)
-- [ ] 9.1 Wi-Fi, rede, Bluetooth
+- [x] 9.1 Wi-Fi (ligar, listar, conectar com senha), rede (estado), Bluetooth (ligar, conectar aparelhos pareados); som (volume, mudo)
 - [~] 9.2 Visual: papel de parede (caminho, encaixe, vários monitores), cor de destaque, painel (posição, mostrar) — faltam fontes e escolher a imagem num seletor de arquivos
 - [~] 9.3 Teclado (layout, repetição), mouse, touchpad feitos; atalhos só para ver (editar fica no `config.lua`)
-- [ ] 9.4 Monitores e resolução
-- [ ] 9.5 Usuários
+- [x] 9.4 Monitores: resolução, escala, ligar/desligar (aplicado pelo backend DRM — sem teste em hardware ainda)
+- [x] 9.5 Contas: listar, trocar a senha, adicionar/remover (terminal com sudo à vista)
 - [x] 9.6 Programas que iniciam com a sessão (adicionar/remover)
 
 ## Etapa 10 — Gerenciador de arquivos (`olwm-files`)

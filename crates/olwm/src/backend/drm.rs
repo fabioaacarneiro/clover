@@ -192,6 +192,7 @@ impl DrmBackend {
         }
         self.heads.sort_by(|a, b| a.name.cmp(&b.name));
         self.place_heads(state);
+        state.write_outputs_info();
         state.dirty = true;
     }
 

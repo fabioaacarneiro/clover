@@ -7,6 +7,7 @@
 mod color;
 mod keymap;
 mod keys;
+pub mod outputs_info;
 pub mod settings;
 
 use std::collections::BTreeMap;

@@ -1,51 +1,174 @@
 //! Configurações do olwm, no estilo do app Configurações do Windows 10: menu à
 //! esquerda, página à direita. Grava em `~/.config/olwm/settings.lua` (D15).
+//!
+//! Uso: `olwm-settings [página]` — `network`, `bluetooth`, `sound`, `display`,
+//! `personalization`, `windows`, `mouse`, `keyboard`, `shortcuts`, `startup`,
+//! `users`, `about`.
+//!
+//! Onde está o quê: `store.rs` (o arquivo das escolhas), `background.rs` (trabalho
+//! em segundo plano), `pages/` (uma página por arquivo).
 
+mod background;
+mod pages;
 mod store;
 
-use olwm_config::{Color, Fit, PanelPosition, WallpaperMode, WmMode};
-use olwm_ui::{App, Rect, Ui};
+use olwm_config::outputs_info::{self, OutputInfo};
+use olwm_system::bluetooth::Device;
+use olwm_system::network::{Connection, WifiNetwork};
+use olwm_ui::{App, Ui};
 
+use background::Background;
+use pages::users::{User, parse_users};
 use store::Store;
 
-/// As páginas, na ordem do menu.
-const PAGES: [&str; 7] = [
-    "Personalization",
-    "Windows",
-    "Mouse & touchpad",
-    "Keyboard",
-    "Shortcuts",
-    "Startup apps",
-    "About",
+/// As páginas, na ordem do menu (como no Windows 10: sistema, aparelhos, rede...).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Page {
+    Display,
+    Sound,
+    Network,
+    Bluetooth,
+    Personalization,
+    Windows,
+    Mouse,
+    Keyboard,
+    Shortcuts,
+    Startup,
+    Users,
+    About,
+}
+
+const PAGES: [Page; 12] = [
+    Page::Display,
+    Page::Sound,
+    Page::Network,
+    Page::Bluetooth,
+    Page::Personalization,
+    Page::Windows,
+    Page::Mouse,
+    Page::Keyboard,
+    Page::Shortcuts,
+    Page::Startup,
+    Page::Users,
+    Page::About,
 ];
 
-/// Cores de destaque oferecidas (as do Windows 10).
-const ACCENTS: [u32; 8] = [
-    0x0078D7, 0x0063B1, 0x8E8CD8, 0x6B69D6, 0xE81123, 0xCA5010, 0x10893E, 0x00B7C3,
-];
+impl Page {
+    fn label(self) -> &'static str {
+        match self {
+            Page::Display => "Display",
+            Page::Sound => "Sound",
+            Page::Network => "Network & Internet",
+            Page::Bluetooth => "Bluetooth",
+            Page::Personalization => "Personalization",
+            Page::Windows => "Windows",
+            Page::Mouse => "Mouse & touchpad",
+            Page::Keyboard => "Keyboard",
+            Page::Shortcuts => "Shortcuts",
+            Page::Startup => "Startup apps",
+            Page::Users => "Accounts",
+            Page::About => "About",
+        }
+    }
 
-struct Settings {
+    /// O nome da página na linha de comando.
+    fn from_arg(arg: &str) -> Option<Page> {
+        let page = match arg {
+            "display" => Page::Display,
+            "sound" => Page::Sound,
+            "network" => Page::Network,
+            "bluetooth" => Page::Bluetooth,
+            "personalization" => Page::Personalization,
+            "windows" => Page::Windows,
+            "mouse" => Page::Mouse,
+            "keyboard" => Page::Keyboard,
+            "shortcuts" => Page::Shortcuts,
+            "startup" => Page::Startup,
+            "users" => Page::Users,
+            "about" => Page::About,
+            _ => return None,
+        };
+        Some(page)
+    }
+}
+
+pub struct Settings {
     store: Store,
-    page: usize,
-    /// Campos de texto (só gravam com "Save").
+    page: Page,
+    /// Campos de texto (só gravam com "Save"/"Add").
     wallpaper_path: String,
     keyboard_layout: String,
     new_autostart: String,
+    new_user: String,
+    password: String,
+    /// Rede: (conexão, Wi-Fi ligado, redes), lida em segundo plano.
+    wifi: Background<(Connection, bool, Vec<WifiNetwork>)>,
+    connecting: Background<bool>,
+    chosen_network: Option<String>,
+    network_message: Option<String>,
+    bluetooth: Background<(Option<bool>, Vec<Device>)>,
+    volume: Option<(f32, bool)>,
+    outputs: Vec<OutputInfo>,
+    users: Vec<User>,
 }
 
 impl Settings {
-    fn new() -> Self {
+    fn new(page: Page) -> Self {
         let store = Store::open();
         let wallpaper_path = store.config.wallpaper.path.clone();
         let keyboard_layout = store.config.input.keyboard.layout.clone();
-        Settings {
+        let mut settings = Settings {
             store,
-            page: 0,
+            page,
             wallpaper_path,
             keyboard_layout,
             new_autostart: String::new(),
+            new_user: String::new(),
+            password: String::new(),
+            wifi: Background::new(),
+            connecting: Background::new(),
+            chosen_network: None,
+            network_message: None,
+            bluetooth: Background::new(),
+            volume: None,
+            outputs: Vec::new(),
+            users: Vec::new(),
+        };
+        settings.open_page(page);
+        settings
+    }
+
+    /// Ao entrar numa página, lê o que ela mostra.
+    fn open_page(&mut self, page: Page) {
+        self.page = page;
+        match page {
+            Page::Network => self.refresh_network(),
+            Page::Bluetooth => self.refresh_bluetooth(),
+            Page::Sound => self.volume = olwm_system::audio::volume(),
+            Page::Display => self.outputs = outputs_info::read_current(),
+            Page::Users => {
+                self.users = parse_users(&std::fs::read_to_string("/etc/passwd").unwrap_or_default())
+            }
+            _ => {}
         }
     }
+
+    /// Roda um comando no terminal, à vista (para o que pede senha de administrador).
+    /// No modo de teste do sistema só anota em `~/system.log`.
+    fn run_in_terminal(&mut self, command: &str) {
+        if olwm_system::fake() {
+            olwm_system::run("sh", &["-c", command]);
+            return;
+        }
+        let terminal = olwm_config::resolve_terminal(&self.store.config.general.terminal);
+        let wait = format!("{command}; echo; echo 'Press Enter to close'; read _");
+        let args = olwm_config::terminal_command(&terminal, &wait);
+        let _ = std::process::Command::new(&args[0]).args(&args[1..]).spawn();
+    }
+
+    // ---------------------------------------------------------------------
+    // Controles ligados ao settings.lua
+    // ---------------------------------------------------------------------
 
     /// Aviso quando o `config.lua` decide (o controle fica sem efeito). Devolve se
     /// está fixado.
@@ -87,262 +210,6 @@ impl Settings {
         }
         ui.space(8.0);
     }
-
-    // ---------------------------------------------------------------------
-    // Páginas
-    // ---------------------------------------------------------------------
-
-    fn personalization(&mut self, ui: &mut Ui) {
-        ui.subheading("Background");
-        ui.label("Picture (path)");
-        ui.row(|ui| {
-            ui.text_input(
-                "wallpaper",
-                &mut self.wallpaper_path,
-                "/home/you/Pictures/wallpaper.jpg",
-            );
-            if ui.button("Save").clicked {
-                let path = self.wallpaper_path.clone();
-                self.store.set_text("wallpaper.path", &path);
-            }
-        });
-        let fit = match self.store.config.wallpaper.fit {
-            Fit::Fill => "fill",
-            Fit::Fit => "fit",
-            Fit::Stretch => "stretch",
-            Fit::Center => "center",
-        };
-        let fits = [
-            ("fill", "Fill"),
-            ("fit", "Fit"),
-            ("stretch", "Stretch"),
-            ("center", "Center"),
-        ];
-        self.choice(ui, "Choose a fit", "wallpaper.fit", &fits, fit);
-        let mode = match self.store.config.wallpaper.mode {
-            WallpaperMode::Same => "same",
-            WallpaperMode::PerOutput => "per_output",
-            WallpaperMode::Span => "span",
-        };
-        let modes = [
-            ("same", "Same picture on every display"),
-            ("per_output", "One picture per display"),
-            ("span", "Span across displays"),
-        ];
-        self.choice(ui, "Multiple displays", "wallpaper.mode", &modes, mode);
-
-        ui.subheading("Accent color");
-        let current = self.store.config.theme.colors.accent;
-        let mut picked = None;
-        ui.row(|ui| {
-            for hex in ACCENTS {
-                let color = Color::hex(hex);
-                let r = ui.allocate(40.0, 40.0);
-                let id = olwm_ui::widgets::id_from(&format!("accent{hex}"));
-                let resp = ui.interact(id, r);
-                ui.fill(r, color);
-                if color == current || resp.hovered {
-                    ui.stroke(Rect::new(r.x, r.y, r.w, r.h), 2.0, Color::hex(0xFFFFFF));
-                }
-                if resp.clicked {
-                    picked = Some(color);
-                }
-            }
-        });
-        if let Some(color) = picked {
-            self.store.set_text("theme.colors.accent", &color.to_string());
-            self.store
-                .set_text("theme.colors.tiling_focused", &color.to_string());
-        }
-
-        ui.subheading("Taskbar");
-        let position = match self.store.config.panel.position {
-            PanelPosition::Top => "top",
-            _ => "bottom",
-        };
-        self.choice(
-            ui,
-            "Taskbar location on screen",
-            "panel.position",
-            &[("bottom", "Bottom"), ("top", "Top")],
-            position,
-        );
-        let enabled = self.store.config.panel.enabled;
-        self.toggle(ui, "Show the taskbar", "panel.enabled", enabled);
-    }
-
-    fn windows(&mut self, ui: &mut Ui) {
-        ui.subheading("Layout mode at startup");
-        let mode = match self.store.config.general.mode {
-            WmMode::Float => "float",
-            WmMode::Tiling => "tiling",
-        };
-        let modes = [
-            ("float", "Floating windows (Windows 10)"),
-            ("tiling", "Tiling (i3)"),
-        ];
-        self.choice(
-            ui,
-            "Switch at any time with Mod+Shift+T.",
-            "general.mode",
-            &modes,
-            mode,
-        );
-
-        ui.subheading("Floating windows");
-        let snap = self.store.config.float.snap;
-        self.toggle(ui, "Snap windows to screen edges", "float.snap", snap);
-        let ffm = self.store.config.float.focus_follows_mouse;
-        self.toggle(ui, "Focus follows the mouse", "float.focus_follows_mouse", ffm);
-
-        ui.subheading("Tiling");
-        let titlebars = self.store.config.tiling.titlebars;
-        self.toggle(ui, "Title bars on tiled windows", "tiling.titlebars", titlebars);
-        let tffm = self.store.config.tiling.focus_follows_mouse;
-        self.toggle(
-            ui,
-            "Focus follows the mouse (tiling)",
-            "tiling.focus_follows_mouse",
-            tffm,
-        );
-        let inner = self.store.config.tiling.gaps_inner as f64;
-        self.slider(
-            ui,
-            "Gaps between windows",
-            "tiling.gaps_inner",
-            inner.round(),
-            (0.0, 32.0),
-        );
-        let outer = self.store.config.tiling.gaps_outer as f64;
-        self.slider(
-            ui,
-            "Gaps at the screen edges",
-            "tiling.gaps_outer",
-            outer.round(),
-            (0.0, 32.0),
-        );
-    }
-
-    fn mouse(&mut self, ui: &mut Ui) {
-        let m = self.store.config.input.mouse.clone();
-        let t = self.store.config.input.touchpad.clone();
-        ui.subheading("Mouse");
-        self.slider(ui, "Cursor speed", "input.mouse.speed", m.speed, (-1.0, 1.0));
-        self.toggle(
-            ui,
-            "Natural scrolling",
-            "input.mouse.natural_scroll",
-            m.natural_scroll,
-        );
-        self.toggle(
-            ui,
-            "Left-handed buttons",
-            "input.mouse.left_handed",
-            m.left_handed,
-        );
-        ui.subheading("Touchpad");
-        self.slider(ui, "Touchpad speed", "input.touchpad.speed", t.speed, (-1.0, 1.0));
-        self.toggle(ui, "Tap to click", "input.touchpad.tap_to_click", t.tap_to_click);
-        self.toggle(
-            ui,
-            "Natural scrolling (touchpad)",
-            "input.touchpad.natural_scroll",
-            t.natural_scroll,
-        );
-        self.toggle(
-            ui,
-            "Disable while typing",
-            "input.touchpad.disable_while_typing",
-            t.disable_while_typing,
-        );
-    }
-
-    fn keyboard(&mut self, ui: &mut Ui) {
-        let k = self.store.config.input.keyboard.clone();
-        ui.subheading("Layout");
-        ui.label("Keyboard layout (xkb name: us, br, de...)");
-        ui.row(|ui| {
-            ui.text_input("layout", &mut self.keyboard_layout, "us");
-            if ui.button("Save").clicked {
-                let layout = self.keyboard_layout.clone();
-                self.store.set_text("input.keyboard.layout", &layout);
-            }
-        });
-        ui.subheading("Repeat");
-        self.slider(
-            ui,
-            "Repeat delay (ms)",
-            "input.keyboard.repeat_delay",
-            k.repeat_delay as f64,
-            (150.0, 1000.0),
-        );
-        self.slider(
-            ui,
-            "Repeat rate (per second)",
-            "input.keyboard.repeat_rate",
-            k.repeat_rate as f64,
-            (5.0, 60.0),
-        );
-    }
-
-    fn shortcuts(&mut self, ui: &mut Ui) {
-        ui.label_dim("Edit shortcuts in config.lua (keys = { ... }); editing here comes later.");
-        // A página inteira já rola: a lista vai direto nela.
-        let keys = self.store.config.keys.clone();
-        let sets = [
-            ("Both modes", &keys.global),
-            ("Floating (Windows 10)", &keys.float),
-            ("Tiling (i3)", &keys.tiling),
-        ];
-        for (title, set) in sets {
-            ui.subheading(title);
-            for (combo, action) in set {
-                ui.row(|ui| {
-                    let r = ui.allocate(220.0, 24.0);
-                    let color = ui.theme().colors.window_text;
-                    ui.draw_text_in(combo, r, r.x, 14.0, color);
-                    ui.label_dim(action);
-                });
-            }
-        }
-    }
-
-    fn startup(&mut self, ui: &mut Ui) {
-        ui.label("Commands started when you sign in.");
-        let mut list = self.store.config.autostart.clone();
-        let mut remove = None;
-        for (i, command) in list.iter().enumerate() {
-            ui.row(|ui| {
-                if ui.button("Remove").clicked {
-                    remove = Some(i);
-                }
-                ui.label(command);
-            });
-        }
-        ui.row(|ui| {
-            ui.text_input("new", &mut self.new_autostart, "Command (for example: nm-applet)");
-            if ui.accent_button("Add").clicked && !self.new_autostart.trim().is_empty() {
-                list.push(self.new_autostart.trim().to_string());
-                self.new_autostart.clear();
-                remove = Some(usize::MAX);
-            }
-        });
-        if let Some(i) = remove {
-            if i < list.len() {
-                list.remove(i);
-            }
-            self.store.set_list("autostart", list);
-        }
-    }
-
-    fn about(&mut self, ui: &mut Ui) {
-        ui.label(&format!("olwm {}", env!("CARGO_PKG_VERSION")));
-        ui.label_dim(&format!("Your file (wins): {}", self.store.config_path.display()));
-        ui.label_dim(&format!(
-            "Saved by Settings: {}",
-            self.store.settings_path.display()
-        ));
-    }
 }
 
 impl App for Settings {
@@ -355,42 +222,70 @@ impl App for Settings {
     }
 
     fn size(&self) -> (u32, u32) {
-        (960, 640)
+        (980, 720)
+    }
+
+    fn tick(&mut self) -> bool {
+        let mut changed = self.wifi.poll() | self.bluetooth.poll();
+        if self.connecting.poll() {
+            let ok = self.connecting.value == Some(true);
+            self.network_message = Some(if ok {
+                "Connected.".into()
+            } else {
+                "Could not connect.".into()
+            });
+            self.refresh_network();
+            changed = true;
+        }
+        changed
     }
 
     fn ui(&mut self, ui: &mut Ui) {
         let menu_bg = ui.theme().colors.menu;
+        let mut go_to = None;
         ui.sidebar(260.0, menu_bg, |ui| {
             ui.padding(12.0);
             ui.subheading("Settings");
-            ui.space(8.0);
-            for (i, page) in PAGES.iter().enumerate() {
-                if ui.nav_item(page, self.page == i).clicked {
-                    self.page = i;
+            ui.space(4.0);
+            for page in PAGES {
+                if ui.nav_item(page.label(), self.page == page).clicked {
+                    go_to = Some(page);
                 }
             }
         });
+        if let Some(page) = go_to {
+            self.open_page(page);
+        }
         ui.padding(28.0);
-        ui.heading(PAGES[self.page]);
+        ui.heading(self.page.label());
         ui.space(8.0);
         if let Some(error) = self.store.error.clone() {
             ui.label(&format!("Could not save: {error}"));
         }
         // As páginas compridas rolam.
-        ui.scroll_area(PAGES[self.page], 0.0, |ui| match self.page {
-            0 => self.personalization(ui),
-            1 => self.windows(ui),
-            2 => self.mouse(ui),
-            3 => self.keyboard(ui),
-            4 => self.shortcuts(ui),
-            5 => self.startup(ui),
-            _ => self.about(ui),
+        ui.scroll_area(self.page.label(), 0.0, |ui| match self.page {
+            Page::Display => self.page_display(ui),
+            Page::Sound => self.page_sound(ui),
+            Page::Network => self.page_network(ui),
+            Page::Bluetooth => self.page_bluetooth(ui),
+            Page::Personalization => self.page_personalization(ui),
+            Page::Windows => self.page_windows(ui),
+            Page::Mouse => self.page_mouse(ui),
+            Page::Keyboard => self.page_keyboard(ui),
+            Page::Shortcuts => self.page_shortcuts(ui),
+            Page::Startup => self.page_startup(ui),
+            Page::Users => self.page_users(ui),
+            Page::About => self.page_about(ui),
         });
     }
 }
 
 fn main() {
-    if let Err(e) = olwm_ui::run(Settings::new()) {
+    let page = std::env::args()
+        .nth(1)
+        .and_then(|a| Page::from_arg(&a))
+        .unwrap_or(Page::Display);
+    if let Err(e) = olwm_ui::run(Settings::new(page)) {
         eprintln!("olwm-settings: {e}");
         std::process::exit(1);
     }

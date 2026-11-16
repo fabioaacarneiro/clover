@@ -99,6 +99,50 @@ pub fn clamp_to_outputs(p: Point<f64, Logical>, outputs: &[Rectangle<i32, Logica
     best.map_or(p, |(_, point)| point)
 }
 
+impl crate::state::Olwm {
+    /// Escreve os monitores para a página "Display" das Configurações
+    /// (ver `olwm_config::outputs_info`).
+    pub fn write_outputs_info(&self) {
+        use olwm_config::outputs_info::{OutputInfo, path_for, to_text};
+        let Some(path) = path_for(&self.socket_name.to_string_lossy()) else {
+            return;
+        };
+        let mode_text = |m: smithay::output::Mode| {
+            format!(
+                "{}x{}@{}",
+                m.size.w,
+                m.size.h,
+                (m.refresh as f64 / 1000.0).round()
+            )
+        };
+        let mut infos = Vec::new();
+        for output in self.space.outputs() {
+            let Some(current) = output.current_mode() else {
+                continue;
+            };
+            let location = output.current_location();
+            // Sem repetir (o mesmo tamanho em frequências quase iguais aparece uma vez).
+            let mut modes: Vec<String> = Vec::new();
+            for m in output.modes() {
+                let text = mode_text(m);
+                if !modes.contains(&text) {
+                    modes.push(text);
+                }
+            }
+            infos.push(OutputInfo {
+                name: output.name(),
+                mode: mode_text(current),
+                scale: output.current_scale().fractional_scale(),
+                position: (location.x, location.y),
+                modes,
+            });
+        }
+        if let Err(e) = std::fs::write(&path, to_text(&infos)) {
+            tracing::warn!("{}: {e}", path.display());
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

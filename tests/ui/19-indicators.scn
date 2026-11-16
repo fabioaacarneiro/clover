@@ -32,3 +32,10 @@ click
 sleep 0.3
 shot closed.png
 expect closed.png 1270 700 0063B1
+
+# Clique no ícone da rede: abre as Configurações (página Network & Internet).
+move 1083 780
+click
+sleep 2.5
+shot settings.png
+expect settings.png 640 400 000000

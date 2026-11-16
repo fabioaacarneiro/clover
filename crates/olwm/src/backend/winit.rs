@@ -55,6 +55,7 @@ pub fn init(
     );
     output.set_preferred(mode);
     data.state.space.map_output(&output, (0, 0));
+    data.state.write_outputs_info();
 
     let damage_tracker = OutputDamageTracker::from_output(&output);
     data.backend = Backend::Winit(Box::new(WinitBackend {

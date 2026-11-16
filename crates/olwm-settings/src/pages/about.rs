@@ -1,0 +1,16 @@
+//! Sobre: versão e arquivos.
+
+use olwm_ui::Ui;
+
+use crate::Settings;
+
+impl Settings {
+    pub fn page_about(&mut self, ui: &mut Ui) {
+        ui.label(&format!("olwm {}", env!("CARGO_PKG_VERSION")));
+        ui.label_dim(&format!("Your file (wins): {}", self.store.config_path.display()));
+        ui.label_dim(&format!(
+            "Saved by Settings: {}",
+            self.store.settings_path.display()
+        ));
+    }
+}

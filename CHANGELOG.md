@@ -2,6 +2,20 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.3.8 — 2026-11-16
+- Etapa 9 (Configurações): páginas novas **Display** (resolução, escala e
+  ligar/desligar por monitor; o compositor escreve os monitores e modos em
+  `$XDG_RUNTIME_DIR/olwm-outputs-<socket>`), **Sound** (volume, mudo), **Network &
+  Internet** (estado, ligar/desligar Wi-Fi, lista de redes, conectar com senha),
+  **Bluetooth** (ligar/desligar, conectar/desconectar pareados) e **Accounts** (trocar
+  a senha, adicionar/remover contas pelo terminal). `olwm-settings <página>` abre
+  direto numa página (os ícones do painel usam isso).
+- Configurações reorganizadas (regra 18): uma página por arquivo em `pages/`, `Page`
+  como enum, trabalho de fundo em `background.rs`.
+- `olwm-config`: módulo `outputs_info` (formato do arquivo dos monitores).
+- Cenários `16-settings` (todas as páginas novas, com os comandos conferidos no log
+  do sistema falso) e `19-indicators` (o ícone de rede abre as Configurações).
+
 ## v0.3.7 — 2026-11-16
 - Etapa 6.4 (indicadores do painel, decisão D17): rede (Wi-Fi com a força do sinal,
   cabo, sem rede), Bluetooth (ligado/desligado), volume (ondas pelo nível, mudo) e
