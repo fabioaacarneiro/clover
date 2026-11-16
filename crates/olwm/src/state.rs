@@ -80,6 +80,8 @@ pub struct Olwm {
     /// Muda a cada recarga do tema (as barras de título em cache são refeitas).
     pub theme_generation: u64,
     pub pointer_location: Point<f64, Logical>,
+    /// Onde o mouse estava no movimento anterior.
+    pub last_pointer_location: Point<f64, Logical>,
     /// Botão da barra de título com o mouse em cima.
     pub hover: Option<(Window, Button)>,
     /// Botão da barra de título apertado (a ação vem ao soltar em cima dele).
@@ -107,6 +109,14 @@ pub struct Olwm {
     pub cursor_status: smithay::input::pointer::CursorImageStatus,
     /// A seta do olwm já desenhada.
     pub arrow_cache: Option<crate::cursor::ArrowCache>,
+    /// Apps instalados (arquivos `.desktop`), para os ícones e o menu Iniciar.
+    pub desktop_entries: Vec<olwm_apps::DesktopEntry>,
+    /// Ícones dos apps já carregados.
+    pub icon_cache: crate::panel::IconCache,
+    /// Painel já desenhado, por monitor.
+    pub panel_cache: std::collections::HashMap<String, crate::panel::PanelCache>,
+    /// Janelas minimizadas pelo "mostrar área de trabalho" (voltam no próximo clique).
+    pub desktop_hidden: Vec<Window>,
     /// `DISPLAY` dos apps X11 (`:N` do xwayland-satellite), se estiver rodando.
     pub x11_display: Option<String>,
     /// O `config.lua` foi relido (o backend reaplica o que é dele).
@@ -200,6 +210,7 @@ impl Olwm {
             text: olwm_draw::text::Text::new(),
             theme_generation: 0,
             pointer_location: Point::from((0.0, 0.0)),
+            last_pointer_location: Point::from((0.0, 0.0)),
             hover: None,
             pressed: None,
             last_title_click: None,
@@ -217,6 +228,10 @@ impl Olwm {
             vt_request: None,
             config_reloaded: false,
             x11_display: None,
+            desktop_entries: olwm_apps::desktop_entries(&olwm_apps::data_dirs()),
+            icon_cache: Default::default(),
+            panel_cache: Default::default(),
+            desktop_hidden: Vec::new(),
             screenshot_request: None,
         }
     }
@@ -255,8 +270,7 @@ impl Olwm {
         socket_name
     }
 
-    /// Área útil do monitor em que está o ponto (por enquanto o monitor inteiro; o
-    /// painel vai descontar a faixa dele na etapa 6).
+    /// Área útil do monitor em que está o ponto: o monitor sem o painel.
     pub fn work_area_at(&self, p: Point<f64, Logical>) -> Rectangle<i32, Logical> {
         let output = self
             .space
@@ -264,9 +278,22 @@ impl Olwm {
             .next()
             .or_else(|| self.space.outputs().next())
             .cloned();
-        output
-            .and_then(|o| self.space.output_geometry(&o))
-            .unwrap_or_else(|| Rectangle::from_size((1280, 800).into()))
+        let Some(area) = output.and_then(|o| self.space.output_geometry(&o)) else {
+            return Rectangle::from_size((1280, 800).into());
+        };
+        let Some(panel) = self.panel_rect(area) else {
+            return area;
+        };
+        let free_h = area.size.h - panel.size.h;
+        if panel.loc.y == area.loc.y {
+            // Painel em cima: a área começa abaixo dele.
+            Rectangle::new(
+                (area.loc.x, area.loc.y + panel.size.h).into(),
+                (area.size.w, free_h).into(),
+            )
+        } else {
+            Rectangle::new(area.loc, (area.size.w, free_h).into())
+        }
     }
 
     /// A janela (na tela) cuja superfície principal é `surface`.

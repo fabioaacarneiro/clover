@@ -1,5 +1,5 @@
 # Modo tiling (i3). Tela 1280x800; barras de 24; borda de 2 (azul na janela em foco).
-config return { general = { mode = "tiling" } }
+config return { general = { mode = "tiling" }, panel = { enabled = false } }
 exec olwm-testclient --title "A" --color AA0000
 sleep 0.6
 exec olwm-testclient --title "B" --color 00AA00

@@ -173,6 +173,9 @@ impl Olwm {
     /// Superfície do app sob o mouse (sem contar as molduras do olwm) e a posição da
     /// superfície na tela.
     pub fn surface_under(&self, p: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)> {
+        if self.over_panel(p) {
+            return None;
+        }
         let (window, hit) = self.frame_at(p)?;
         if hit != Hit::Content {
             return None;
@@ -191,7 +194,12 @@ impl Olwm {
         if !pointer.is_grabbed() {
             self.update_hover(pos);
             self.focus_follows_mouse(pos);
+            // O painel muda o fundo do item com o mouse em cima.
+            if self.over_panel(pos) || self.over_panel(self.last_pointer_location) {
+                self.dirty = true;
+            }
         }
+        self.last_pointer_location = pos;
         let under = self.surface_under(pos);
         let serial = SERIAL_COUNTER.next_serial();
         pointer.motion(
@@ -208,6 +216,9 @@ impl Olwm {
 
     /// O foco vai para a janela sob o mouse (padrão do i3; configurável nos dois modos).
     fn focus_follows_mouse(&mut self, pos: Point<f64, Logical>) {
+        if self.over_panel(pos) {
+            return;
+        }
         let enabled = match self.mode {
             WmMode::Float => self.config.float.focus_follows_mouse,
             WmMode::Tiling => self.config.tiling.focus_follows_mouse,
@@ -225,7 +236,7 @@ impl Olwm {
 
     /// Qual botão da barra de título está com o mouse em cima.
     fn update_hover(&mut self, pos: Point<f64, Logical>) {
-        let hover = match self.frame_at(pos) {
+        let hover = match self.frame_at(pos).filter(|_| !self.over_panel(pos)) {
             Some((w, Hit::Button(b))) => Some((w, b)),
             _ => None,
         };
@@ -269,6 +280,14 @@ impl Olwm {
     /// Clique apertado: foco, botões da barra, e se é para começar um arrasto.
     fn press(&mut self, button: u32) -> Option<GrabRequest> {
         let pos = self.pointer_location;
+        if self.over_panel(pos) {
+            if button == BTN_LEFT
+                && let Some(slot) = self.panel_at(pos)
+            {
+                self.panel_clicked(slot);
+            }
+            return None;
+        }
         let Some((window, hit)) = self.frame_at(pos) else {
             // Clique na área de trabalho: nenhuma janela ativa (como no Windows).
             self.focus_window(None);

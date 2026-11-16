@@ -1,0 +1,260 @@
+//! Apps instalados e os ícones deles, pelas regras do freedesktop.org:
+//! - os apps vêm dos arquivos `.desktop` em `applications/` (nome, comando, ícone);
+//! - os ícones vêm dos temas em `icons/` (o escolhido, depois o `hicolor`) e de
+//!   `/usr/share/pixmaps`.
+//!
+//! Aqui só se acham arquivos e se lê texto; desenhar o ícone é com o `olwm-draw`.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+/// Um app (o que interessa de um arquivo `.desktop`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DesktopEntry {
+    /// Nome do arquivo sem `.desktop` (ex.: `org.kde.konsole`).
+    pub id: String,
+    pub name: String,
+    pub exec: String,
+    pub icon: String,
+    /// `StartupWMClass`: o nome que a janela do app usa (quando difere do arquivo).
+    pub wm_class: String,
+    /// `NoDisplay=true` ou `Hidden=true`: não aparece nos menus.
+    pub hidden: bool,
+    pub path: PathBuf,
+}
+
+/// Pastas de dados do sistema e do usuário (`XDG_DATA_HOME` primeiro).
+pub fn data_dirs() -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    match std::env::var_os("XDG_DATA_HOME") {
+        Some(d) => dirs.push(PathBuf::from(d)),
+        None => {
+            if let Some(home) = std::env::var_os("HOME") {
+                dirs.push(PathBuf::from(home).join(".local/share"));
+            }
+        }
+    }
+    let system = std::env::var("XDG_DATA_DIRS").unwrap_or_else(|_| "/usr/local/share:/usr/share".into());
+    for d in system.split(':').filter(|d| !d.is_empty()) {
+        dirs.push(PathBuf::from(d));
+    }
+    dirs
+}
+
+/// Lê o grupo `[Desktop Entry]` de um arquivo `.desktop`.
+pub fn parse_desktop_entry(text: &str, id: &str, path: &Path) -> DesktopEntry {
+    let mut entry = DesktopEntry {
+        id: id.to_string(),
+        path: path.to_path_buf(),
+        ..Default::default()
+    };
+    let mut in_main_group = false;
+    for line in text.lines() {
+        let line = line.trim();
+        if line.starts_with('[') {
+            in_main_group = line == "[Desktop Entry]";
+            continue;
+        }
+        if !in_main_group {
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        let value = value.trim().to_string();
+        match key.trim() {
+            "Name" => entry.name = value,
+            "Exec" => entry.exec = value,
+            "Icon" => entry.icon = value,
+            "StartupWMClass" => entry.wm_class = value,
+            "NoDisplay" | "Hidden" if value == "true" => entry.hidden = true,
+            _ => {}
+        }
+    }
+    entry
+}
+
+/// Todos os apps instalados (um arquivo do usuário esconde o do sistema com o mesmo id).
+pub fn desktop_entries(dirs: &[PathBuf]) -> Vec<DesktopEntry> {
+    let mut by_id: HashMap<String, DesktopEntry> = HashMap::new();
+    // Do sistema para o usuário: o que vem depois substitui.
+    for dir in dirs.iter().rev() {
+        let Ok(files) = std::fs::read_dir(dir.join("applications")) else {
+            continue;
+        };
+        for file in files.flatten() {
+            let path = file.path();
+            if path.extension().and_then(|e| e.to_str()) != Some("desktop") {
+                continue;
+            }
+            let Some(id) = path.file_stem().and_then(|s| s.to_str()).map(str::to_string) else {
+                continue;
+            };
+            let Ok(text) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            by_id.insert(id.clone(), parse_desktop_entry(&text, &id, &path));
+        }
+    }
+    let mut list: Vec<DesktopEntry> = by_id.into_values().collect();
+    list.sort_by_key(|e| e.name.to_lowercase());
+    list
+}
+
+/// O app de uma janela, pelo `app_id` dela (o nome do arquivo, o `StartupWMClass` ou o
+/// final do id, sem diferenciar maiúsculas).
+pub fn entry_for_app_id<'a>(entries: &'a [DesktopEntry], app_id: &str) -> Option<&'a DesktopEntry> {
+    if app_id.is_empty() {
+        return None;
+    }
+    let wanted = app_id.to_lowercase();
+    let last_part = |id: &str| id.rsplit('.').next().unwrap_or(id).to_lowercase();
+    entries
+        .iter()
+        .find(|e| e.id.to_lowercase() == wanted)
+        .or_else(|| entries.iter().find(|e| e.wm_class.to_lowercase() == wanted))
+        .or_else(|| entries.iter().find(|e| last_part(&e.id) == last_part(&wanted)))
+}
+
+/// O arquivo do ícone `name` (PNG ou SVG) perto do tamanho `size`, no tema `theme`
+/// (depois `hicolor` e `/usr/share/pixmaps`). `name` pode ser um caminho completo.
+pub fn find_icon(name: &str, size: u32, theme: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
+    if name.is_empty() {
+        return None;
+    }
+    let as_path = Path::new(name);
+    if as_path.is_absolute() {
+        return as_path.is_file().then(|| as_path.to_path_buf());
+    }
+    let mut themes = Vec::new();
+    if !theme.is_empty() {
+        themes.push(theme);
+    }
+    themes.push("hicolor");
+    // Tamanhos tentados: o pedido, depois o vetor (escala bem), depois os maiores.
+    let sizes = [size, 48, 64, 128, 256, 32, 24, 22, 16];
+    let mut icon_roots: Vec<PathBuf> = dirs.iter().map(|d| d.join("icons")).collect();
+    if let Some(home) = std::env::var_os("HOME") {
+        icon_roots.push(PathBuf::from(home).join(".icons"));
+    }
+    for theme in &themes {
+        for root in &icon_roots {
+            let base = root.join(theme);
+            if !base.is_dir() {
+                continue;
+            }
+            let mut candidates = Vec::new();
+            candidates.push(base.join(format!("{size}x{size}/apps")));
+            candidates.push(base.join("scalable/apps"));
+            // Temas como o Breeze usam `apps/48/` em vez de `48x48/apps/`.
+            for s in sizes {
+                candidates.push(base.join(format!("{s}x{s}/apps")));
+                candidates.push(base.join(format!("apps/{s}")));
+            }
+            for dir in candidates {
+                for ext in ["png", "svg"] {
+                    let file = dir.join(format!("{name}.{ext}"));
+                    if file.is_file() {
+                        return Some(file);
+                    }
+                }
+            }
+        }
+    }
+    for root in dirs {
+        for ext in ["png", "svg"] {
+            let file = root.join("pixmaps").join(format!("{name}.{ext}"));
+            if file.is_file() {
+                return Some(file);
+            }
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn write(path: &Path, text: &str) {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+
+    #[test]
+    fn parse() {
+        let text = "[Desktop Entry]\nName=Konsole\nExec=konsole %u\nIcon=utilities-terminal\n\
+                    StartupWMClass=konsole\n[Desktop Action new]\nName=New Window\n";
+        let e = parse_desktop_entry(text, "org.kde.konsole", Path::new("/x"));
+        assert_eq!(e.name, "Konsole");
+        assert_eq!(e.exec, "konsole %u");
+        assert_eq!(e.icon, "utilities-terminal");
+        assert_eq!(e.wm_class, "konsole");
+        assert!(!e.hidden);
+        let hidden = parse_desktop_entry("[Desktop Entry]\nName=X\nNoDisplay=true\n", "x", Path::new("/x"));
+        assert!(hidden.hidden);
+    }
+
+    #[test]
+    fn entries_and_lookup() {
+        let dir = tempfile::tempdir().unwrap();
+        let system = dir.path().join("system");
+        let user = dir.path().join("user");
+        write(
+            &system.join("applications/org.kde.konsole.desktop"),
+            "[Desktop Entry]\nName=Konsole\nIcon=sys\n",
+        );
+        write(
+            &system.join("applications/firefox-esr.desktop"),
+            "[Desktop Entry]\nName=Firefox\nStartupWMClass=firefox\n",
+        );
+        // O do usuário substitui o do sistema.
+        write(
+            &user.join("applications/org.kde.konsole.desktop"),
+            "[Desktop Entry]\nName=My Konsole\nIcon=mine\n",
+        );
+        let entries = desktop_entries(&[user, system]);
+        assert_eq!(entries.len(), 2);
+        assert_eq!(
+            entry_for_app_id(&entries, "org.kde.konsole").unwrap().icon,
+            "mine"
+        );
+        assert_eq!(entry_for_app_id(&entries, "Firefox").unwrap().id, "firefox-esr");
+        assert_eq!(entry_for_app_id(&entries, "konsole").unwrap().name, "My Konsole");
+        assert!(entry_for_app_id(&entries, "nothing").is_none());
+        assert!(entry_for_app_id(&entries, "").is_none());
+    }
+
+    #[test]
+    fn icons() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().to_path_buf();
+        write(&data.join("icons/hicolor/48x48/apps/a.png"), "png");
+        write(&data.join("icons/hicolor/scalable/apps/b.svg"), "svg");
+        write(&data.join("icons/breeze/apps/48/a.svg"), "svg");
+        write(&data.join("pixmaps/c.png"), "png");
+        let dirs = vec![data.clone()];
+        assert!(
+            find_icon("a", 48, "", &dirs)
+                .unwrap()
+                .ends_with("hicolor/48x48/apps/a.png")
+        );
+        assert!(
+            find_icon("a", 48, "breeze", &dirs)
+                .unwrap()
+                .ends_with("breeze/apps/48/a.svg")
+        );
+        assert!(
+            find_icon("b", 32, "", &dirs)
+                .unwrap()
+                .ends_with("scalable/apps/b.svg")
+        );
+        assert!(find_icon("c", 48, "", &dirs).unwrap().ends_with("pixmaps/c.png"));
+        assert!(find_icon("zzz", 48, "", &dirs).is_none());
+        let absolute = data.join("pixmaps/c.png");
+        assert_eq!(
+            find_icon(absolute.to_str().unwrap(), 48, "", &dirs),
+            Some(absolute)
+        );
+    }
+}

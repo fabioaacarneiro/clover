@@ -73,6 +73,8 @@ return {
 
   theme = {
     font = "sans-serif",
+    -- App icon theme ("Adwaita", "breeze"...); empty: only the "hicolor" fallback.
+    icon_theme = "",
     font_size = 12,
     title_height = 30,
     button_width = 46,

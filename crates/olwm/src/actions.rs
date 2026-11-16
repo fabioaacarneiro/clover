@@ -43,6 +43,8 @@ impl Olwm {
                 }
             }
             Action::SwitchWindow { forward } => self.switch_window(forward),
+            Action::ShowDesktop => self.toggle_show_desktop(),
+            Action::StartMenu => tracing::info!("start menu: not implemented yet (stage 7)"),
             Action::LayoutMode(arg) => {
                 let target = match (arg, self.mode) {
                     (ModeArg::Float, _) => WmMode::Float,
@@ -114,6 +116,8 @@ impl Olwm {
         self.bindings = bindings;
         self.config = cfg;
         self.apply_keyboard_config();
+        self.desktop_entries = olwm_apps::desktop_entries(&olwm_apps::data_dirs());
+        self.icon_cache.clear();
         self.theme_generation += 1;
         // O backend da sessão de verdade reaplica monitores, mouse e touchpad.
         self.config_reloaded = true;

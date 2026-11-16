@@ -2,6 +2,21 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.2.2 — 2026-11-16
+- Etapa 6 (painel, decisão D13): barra de tarefas do Windows 10 desenhada pelo
+  compositor, em todos os monitores (embaixo ou em cima): botão Iniciar (anel), um
+  botão por janela do workspace com só o ícone (do tema de ícones, pelo `.desktop` do
+  app; sem ícone, a primeira letra), sublinhado azul nos abertos e fundo claro no
+  ativo; clique minimiza/restaura/dá o foco; relógio em duas linhas (formatos do
+  config, atualiza a cada minuto); faixa de "mostrar a área de trabalho" (também
+  `Super+D`). Áreas esquerda/centro/direita pelo config. Maximizar e o tiling usam a
+  área sem o painel.
+- Novo crate `olwm-apps` (arquivos `.desktop` e busca de ícones nos temas); o
+  `olwm-draw` carrega ícones PNG e SVG (`resvg`) e desenha o painel.
+- Opção nova `theme.icon_theme`.
+- Testes de interface: comandos gravados de forma atômica (um teste falhava às vezes);
+  cenários antigos desligam o painel; cenário novo `08-panel`.
+
 ## v0.2.1 — 2026-11-16
 - Etapa 2.6 (apps X11, decisão D12): o olwm inicia o `xwayland-satellite` (se
   instalado e `general.xwayland = true`) num display livre (`:1`, `:2`...) e passa o

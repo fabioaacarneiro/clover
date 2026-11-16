@@ -1,14 +1,15 @@
 # O config.lua salvo de novo é aplicado sozinho (subetapa 1.5): a barra muda de cor.
+config return { panel = { enabled = false } }
 exec olwm-testclient --title "Reload" --color 336699 --size 400x300
 sleep 1.0
 shot before.png
 expect before.png 500 250 000000
-rewrite-config return { theme = { colors = { titlebar_active = "#AA00AA" } } }
+rewrite-config return { panel = { enabled = false }, theme = { colors = { titlebar_active = "#AA00AA" } } }
 sleep 2.2
 shot after.png
 expect after.png 500 250 AA00AA
 # Arquivo com erro: o olwm continua com os padrões (não cai).
-rewrite-config return {
+rewrite-config return { panel = { enabled = false
 sleep 2.2
 shot broken.png
 expect broken.png 500 250 000000

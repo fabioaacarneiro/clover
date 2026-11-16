@@ -34,9 +34,9 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 3.1 Decorações do servidor: barra de título preta, título, botões minimizar/maximizar/fechar (ícones de traço fino), fechar vermelho no hover
 - [x] 3.2 Mover pela barra de título; redimensionar pelas bordas
 - [x] 3.3 Maximizar/restaurar (botão e duplo clique na barra)
-- [~] 3.4 Minimizar (feito: botão, `Super+Down`, volta pelo `Alt+Tab`; falta voltar pelo painel — etapa 6)
+- [x] 3.4 Minimizar (botão, `Super+Down`; volta pelo `Alt+Tab` e pelo painel)
 - [ ] 3.5 Aero Snap sem efeitos: arrastar para as bordas/cantos, `Super+setas`
-- [~] 3.6 `Alt+Tab` (feito: troca de foco e traz minimizadas, `Alt+F4`; falta a lista na tela e `Super+D`) (lista simples, sem miniaturas animadas), `Alt+F4`, `Super+D`
+- [~] 3.6 `Alt+Tab` (feito: troca de foco e traz minimizadas, `Alt+F4`, `Super+D`; falta a lista na tela) (lista simples, sem miniaturas animadas), `Alt+F4`, `Super+D`
 - [ ] 3.7 Janela ativa x inativa (cores), borda de 1 px
 
 ## Etapa 4 — Modo tiling estilo i3
@@ -56,11 +56,11 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [ ] 5.4 Tema (claro/escuro, cor de destaque) lido do `config.lua`
 
 ## Etapa 6 — Painel (barra de tarefas)
-- [ ] 6.1 Botão Iniciar, ícones dos programas (só ícone), clique minimiza/restaura
-- [ ] 6.2 Áreas configuráveis esquerda/centro/direita
+- [~] 6.1 Botão Iniciar (falta o menu, etapa 7), ícones dos programas (só ícone), clique minimiza/restaura
+- [x] 6.2 Áreas configuráveis esquerda/centro/direita
 - [ ] 6.3 Bandeja (StatusNotifierItem)
 - [ ] 6.4 Indicadores: rede, Wi-Fi, Bluetooth, volume, bateria
-- [ ] 6.5 Relógio com calendário grande e funcional
+- [~] 6.5 Relógio (feito, formato configurável); falta o calendário grande
 
 ## Etapa 7 — Menu Iniciar estilo Windows 10
 - [ ] 7.1 Lista de apps (A–Z, arquivos `.desktop`), busca ao digitar

@@ -104,6 +104,22 @@ pub fn title_of(w: &Window) -> String {
     })
 }
 
+/// O `app_id` da janela (o nome que o app dá a si mesmo, ex.: `org.kde.konsole`).
+pub fn app_id_of(w: &Window) -> String {
+    let Some(toplevel) = w.toplevel() else {
+        return String::new();
+    };
+    with_states(toplevel.wl_surface(), |states| {
+        let Some(data) = states.data_map.get::<XdgToplevelSurfaceData>() else {
+            return String::new();
+        };
+        let Ok(data) = data.lock() else {
+            return String::new();
+        };
+        data.app_id.clone().unwrap_or_default()
+    })
+}
+
 /// Onde desenhar a janela, a partir da posição do conteúdo no `Space`.
 ///
 /// Alguns apps desenham sombras ou bordas próprias em volta do conteúdo; a

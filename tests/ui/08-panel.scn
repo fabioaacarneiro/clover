@@ -1,0 +1,47 @@
+# O painel (barra de tarefas do Windows 10): 40 px embaixo, Iniciar à esquerda, um
+# botão por janela (só o ícone), relógio e "mostrar área de trabalho" à direita.
+# Área útil 1280x760: janela 400x300 centralizada → conteúdo em (440, 245).
+exec olwm-testclient --title "Alpha" --color 336699 --size 400x300
+sleep 1.0
+shot panel.png
+expect panel.png 640 780 101010
+expect panel.png 640 400 336699
+expect panel.png 445 220 000000
+# Botão da janela (48..95): ativo = fundo mais claro e sublinhado azul inteiro.
+expect panel.png 52 765 333333
+expect panel.png 50 798 0078D7
+# Separador da faixa de mostrar a área de trabalho (x 1275).
+expect panel.png 1275 780 5A5A5A
+
+# Clique no botão da janela ativa: minimiza (como no Windows).
+move 72 780
+click
+sleep 0.4
+shot minimized.png
+expect minimized.png 640 400 0063B1
+expect minimized.png 52 765 2B2B2B
+expect minimized.png 49 798 2B2B2B
+expect minimized.png 72 798 0078D7
+# Clique de novo: volta.
+click
+sleep 0.4
+shot restored.png
+expect restored.png 640 400 336699
+
+# Maximizar respeita o painel: a janela vai até y=759.
+action maximize toggle
+sleep 0.5
+shot max.png
+expect max.png 640 755 336699
+expect max.png 640 765 101010
+
+# Mostrar área de trabalho (faixa do canto): esconde tudo; de novo, volta.
+move 1278 780
+click
+sleep 0.4
+shot desktop.png
+expect desktop.png 640 400 0063B1
+click
+sleep 0.5
+shot back.png
+expect back.png 640 400 336699

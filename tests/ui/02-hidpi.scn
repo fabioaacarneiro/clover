@@ -2,6 +2,7 @@
 # são em pontos lógicos; as conferências, em pixels físicos (lógico × 1,25).
 env OLWM_HEADLESS_SIZE=1600x1000
 env OLWM_HEADLESS_SCALE=1.25
+config return { panel = { enabled = false } }
 exec olwm-testclient --title "HiDPI" --color 336699 --size 400x300
 sleep 1.0
 # Mouse no fechar (lógico 794..839, 235..264): vermelho até a ponta direita da barra.

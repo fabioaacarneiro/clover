@@ -76,3 +76,11 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 |----------|--------|------|-----------|
 | 2.5 Backend DRM (parcial) | v0.2.0 | 2026-11-16 | Compila e passa no clippy. Lógica pura testada: `outputs.rs` (`parse`, `choose`, `placement`, `clamp`), `consoles` (Ctrl+Alt+F1..F12). O caminho de desenho por monitor (`elements_for_output`, com reposicionamento e a seta) roda em todos os cenários headless; `07-cursor` confere a seta. **Não testado em hardware** (regra 17: não dá para tomar a tela aqui) — fica `[~]` até o usuário testar numa TTY. |
 | 2.6 Xwayland (parcial) | v0.2.1 | 2026-11-16 | Teste `display_numbers` (primeiro display livre). Sem o `xwayland-satellite` instalado não há teste com app X11 (baixar/compilar o satellite foi negado nesta sessão; decisão do usuário). Fica `[~]`. |
+
+## Etapa 6 — Painel (em andamento)
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| 6.1 Iniciar + botões dos apps (parcial) | v0.2.2 | 2026-11-16 | Cenário `08-panel`: botão ativo `#333333` com sublinhado azul inteiro; minimizar e restaurar pelo clique; maximizar para em y=759 (acima do painel). Testes `panel_pixels` (olwm-draw), `entries_and_lookup`/`icons` (olwm-apps), `svg_and_png`. Menu Iniciar ainda não abre (etapa 7). |
+| 6.2 Áreas configuráveis | v0.2.2 | 2026-11-16 | Testes `default_layout` (esquerda/direita, itens ainda não feitos não ocupam espaço) e `centered_tasks`. |
+| 6.5 Relógio (parcial) | v0.2.2 | 2026-11-16 | Captura do cenário mostra hora e data em duas linhas; timer na virada do minuto. Calendário grande pendente. |

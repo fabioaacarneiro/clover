@@ -78,7 +78,11 @@ def run_scenario(path: Path) -> list[str]:
                 if not ctl.exists():
                     break
                 time.sleep(0.01)
-            ctl.write_text(cmd + "\n")
+            # Escreve num arquivo à parte e renomeia (atômico): o olwm nunca lê o
+            # arquivo pela metade (senão o comando se perderia).
+            tmp = runtime / "ctl.tmp"
+            tmp.write_text(cmd + "\n")
+            os.replace(tmp, ctl)
             time.sleep(0.08)
 
         for n, line in enumerate(lines, 1):

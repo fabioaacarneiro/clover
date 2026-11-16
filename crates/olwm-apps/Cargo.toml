@@ -1,0 +1,9 @@
+[package]
+name = "olwm-apps"
+description = "Apps instalados (arquivos .desktop) e ícones dos temas, para o painel e o menu Iniciar"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

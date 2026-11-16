@@ -6,6 +6,8 @@
 pub mod cursor;
 pub mod deco;
 pub mod icons;
+pub mod image;
+pub mod panel;
 pub mod text;
 
 pub use olwm_config::Color;

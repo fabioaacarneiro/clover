@@ -62,3 +62,6 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   `raw_syms()`).
 - `DrmDevice::get_driver_capability` vem do trait `drm::Device`: importar
   `smithay::reexports::drm::Device as _`.
+- Comandos de teste (`olwm-ctl-*`): o executor escreve num arquivo temporário e
+  renomeia. Escrever direto fazia o olwm às vezes ler o arquivo vazio, apagá-lo e
+  perder o comando (teste intermitente).

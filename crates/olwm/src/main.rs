@@ -15,6 +15,7 @@
 //! - `workspaces.rs`: workspaces 1 a 10;
 
 //! - `render.rs`: o que desenhar em cada quadro;
+//! - `panel.rs`: o painel (barra de tarefas do Windows 10);
 //! - `outputs.rs`: regras dos monitores (resolução, posição), sem hardware;
 //! - `cursor.rs`: a seta do mouse na sessão de verdade;
 //! - `xwayland.rs`: apps X11 pelo xwayland-satellite;
@@ -33,6 +34,7 @@ mod grabs;
 mod handlers;
 mod input;
 mod outputs;
+mod panel;
 mod render;
 mod state;
 mod tiling;
@@ -133,6 +135,7 @@ fn run(kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
     // Os apps abertos pelo olwm recebem o WAYLAND_DISPLAY dele em `spawn`.
     debug::init(&mut event_loop, &data.state.socket_name);
     config_watch::init(&mut event_loop, data.state.config.path.clone());
+    panel::start_clock(&mut event_loop);
 
     data.state.start_xwayland();
     for cmd in data.state.config.autostart.clone() {

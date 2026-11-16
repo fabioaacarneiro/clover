@@ -17,6 +17,7 @@ olwm/
 ├── agents/                 regras, plano, completude, decisões e anotações (ler sempre)
 ├── crates/
 │   ├── olwm/               o compositor (o "window manager")
+│   ├── olwm-apps/          apps instalados (.desktop) e ícones dos temas
 │   ├── olwm-config/        leitura do ~/.config/olwm/config.lua
 │   ├── olwm-draw/          desenho: retângulos, texto, ícones, barra de título
 │   └── olwm-testclient/    app mínimo usado nos testes (uma janela de cor sólida)
@@ -50,6 +51,7 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 | `tiling_ops.rs` | Liga a árvore às janelas: arranjar, trocar float ⇄ tiling, ações do i3, barras do tiling. |
 | `workspaces.rs` | Workspaces 1 a 10 (nos dois modos). |
 | `render.rs` | Monta a lista do que desenhar em cada quadro. |
+| `panel.rs` | O painel (barra de tarefas): itens, cliques, relógio, ícones dos apps. |
 | `outputs.rs` | Regras dos monitores sem hardware (resolução, posição, mouse dentro das telas). |
 | `cursor.rs` | A seta do mouse na sessão de verdade. |
 | `xwayland.rs` | Apps X11: inicia o `xwayland-satellite` e passa o `DISPLAY` aos apps. |
@@ -243,6 +245,9 @@ rewrite-config return { ... }   # troca o config.lua no meio (testa a recarga)
 shot nome.png           # captura a tela
 expect nome.png 836 238 E81123   # pixel (x, y) em pixels físicos tem esta cor
 ```
+
+Os cenários antigos desligam o painel (`config return { panel = { enabled = false } }`)
+para as coordenadas não dependerem dele; o `08-panel` testa o painel.
 
 Dica: rode com `OLWM_UI_KEEP=1`, abra a captura e use um editor de imagem para achar
 as coordenadas e as cores.
