@@ -137,10 +137,10 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 |----------|--------|------|-----------|
 | Camadas settings.lua/config.lua (D15) | v0.3.3 | 2026-11-16 | Testes `settings_layer` (config vence, settings aplica o resto, settings quebrado avisa), `roundtrip` (gravar e ler o settings.lua, chaves com hífen), `default_file_matches_defaults` (referência e modelo). |
 | 9.2 Visual (parcial) | v0.3.3 | 2026-11-16 | Cenário `16-settings`: clicar em "Center" grava o settings.lua e o olwm centraliza o papel de parede; escolher a cor vermelha muda a barra do menu do próprio app. |
-| 9.6 Programas da sessão | v0.3.3 | 2026-11-16 | Página "Startup apps" grava a lista `autostart` (mesmo caminho de gravação testado em `roundtrip`); conferência manual do código. Sem cenário próprio (digitar em apps clientes ainda não tem comando de teste). |
+| 9.6 Programas da sessão | v0.3.3 | 2026-11-16 | Página "Startup apps" grava a lista `autostart` (mesmo caminho de gravação testado em `roundtrip`); conferência manual do código. Desde v0.3.5: `16-settings` digita um comando, clica em Add, confere o `settings.lua` (`expect-file`) e remove. |
 
 ## Etapa 10 — Gerenciador de arquivos (em andamento)
 
 | Subetapa | Versão | Data | Auditoria |
 |----------|--------|------|-----------|
-| 10.1–10.3 | v0.3.4 | 2026-11-16 | Testes `sorting_and_hidden`, `sizes_and_kinds`, `names_and_user_dirs`, `trash_twice`, `encoding`, `colors` (ícones). Cenário `17-files` (HOME de teste): seleciona e apaga `notes.txt` (vai para a lixeira de teste), duplo clique entra em Pictures, "New folder" cria e abre o campo de renomear com foco, voltar mostra a pasta pessoal. Renomear com Enter e as teclas Delete/F2 não têm teste automático (não há comando de teste para teclas em apps clientes). |
+| 10.1–10.3 | v0.3.4 | 2026-11-16 | Testes `sorting_and_hidden`, `sizes_and_kinds`, `names_and_user_dirs`, `trash_twice`, `encoding`, `colors` (ícones). Cenário `17-files` (HOME de teste): seleciona e apaga `notes.txt` (vai para a lixeira de teste), duplo clique entra em Pictures, "New folder" cria e abre o campo de renomear com foco, voltar mostra a pasta pessoal. Teclas cobertas desde v0.3.5 (`send-key`): F2 + digitar + Enter renomeia, Enter abre pasta, Delete apaga, Backspace sobe. |

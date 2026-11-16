@@ -2,6 +2,14 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.3.5 — 2026-11-16
+- Testes: comandos `send-key`/`send-text` apertam teclas de verdade no app em foco
+  (pelo teclado do olwm; o código da tecla vem de um keymap próprio, sem `unsafe`) e
+  `expect-file` confere o conteúdo de um arquivo do teste. Com eles, os cenários
+  passam a cobrir: renomear com F2/Backspace/Enter, Enter abre pasta, Delete apaga,
+  Backspace sobe (`17-files`) e digitar/adicionar/remover um programa da inicialização
+  conferindo o `settings.lua` (`16-settings`).
+
 ## v0.3.4 — 2026-11-16
 - Etapa 10 (gerenciador de arquivos `olwm-files`, Explorador do Windows 10 escuro):
   acesso rápido (pasta pessoal, pastas do usuário pelo `user-dirs.dirs`, lixeira,

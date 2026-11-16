@@ -12,6 +12,8 @@ Linhas do cenário:
   sleep SEGUNDOS
   shot NOME.png                   captura (espera ficar pronta)
   expect NOME.png X Y RRGGBB      pixel da captura (em pixels físicos)
+  expect-file ARQUIVO TEXTO       o arquivo (relativo à pasta temporária do teste,
+                                  ex.: settings.lua) contém o texto
   config TEXTO-LUA                (só no começo) conteúdo do config.lua de teste
   env NOME=VALOR                  (só no começo) variável para o olwm (ex.: OLWM_HEADLESS_SCALE)
   rewrite-config TEXTO-LUA        troca o config.lua no meio do cenário (testa a recarga)
@@ -143,6 +145,12 @@ def run_scenario(path: Path) -> list[str]:
                 else:
                     errors.append(f"{path.name}:{n}: a captura {rest} não saiu")
                 time.sleep(0.05)
+            elif word == "expect-file":
+                name, _, text = rest.partition(" ")
+                target = runtime / name
+                content = target.read_text() if target.exists() else ""
+                if text not in content:
+                    errors.append(f"{path.name}:{n}: {name} não contém {text!r}")
             elif word == "expect":
                 name, x, y, color = rest.split()
                 if Image is None:

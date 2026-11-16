@@ -9,7 +9,9 @@
 //! - `action TEXTO`: roda uma ação de atalho (`maximize toggle`, `kill`...);
 //! - `exec COMANDO`: abre um programa;
 //! - `type TEXTO` / `key NOME`: digita no menu Iniciar aberto (ex.: `key Return`);
-//! - `hold-mod` / `release-mod`: finge segurar e soltar o Alt (para o `Alt+Tab`).
+//! - `hold-mod` / `release-mod`: finge segurar e soltar o Alt (para o `Alt+Tab`);
+//! - `send-key NOME` / `send-text TEXTO`: aperta teclas de verdade no app em foco
+//!   (pelo teclado do olwm, sem passar pelos atalhos). Ex.: `send-key Return`.
 //!
 //! Desligado por padrão: sem a variável, nada disso existe.
 
@@ -27,7 +29,9 @@ use smithay::{
 use crate::backend::CalloopData;
 use crate::input::BTN_LEFT;
 use crate::state::Olwm;
-use smithay::input::keyboard::{Keysym, xkb};
+use smithay::backend::input::KeyState;
+use smithay::input::keyboard::{FilterResult, Keysym, xkb};
+use smithay::utils::SERIAL_COUNTER;
 
 pub fn ctl_path(socket: &std::ffi::OsStr) -> Option<PathBuf> {
     let dir = std::env::var_os("XDG_RUNTIME_DIR")?;
@@ -57,7 +61,62 @@ pub fn init(event_loop: &mut EventLoop<CalloopData>, socket: &std::ffi::OsStr) {
     }
 }
 
+/// Onde está a tecla `sym` no layout do config: (código da tecla, precisa de Shift).
+/// Monta um keymap próprio (o do Smithay só se lê com `unsafe`).
+fn find_key(kb: &olwm_config::Keyboard, sym: Keysym) -> Option<(u32, bool)> {
+    let context = xkb::Context::new(xkb::CONTEXT_NO_FLAGS);
+    let options = if kb.options.is_empty() {
+        None
+    } else {
+        Some(kb.options.clone())
+    };
+    let keymap = xkb::Keymap::new_from_names(
+        &context,
+        "",
+        &kb.model,
+        &kb.layout,
+        &kb.variant,
+        options,
+        xkb::KEYMAP_COMPILE_NO_FLAGS,
+    )?;
+    for code in keymap.min_keycode().raw()..=keymap.max_keycode().raw() {
+        for level in 0..2 {
+            if keymap.key_get_syms_by_level(code.into(), 0, level).contains(&sym) {
+                return Some((code, level == 1));
+            }
+        }
+    }
+    None
+}
+
 impl Olwm {
+    /// Aperta e solta uma tecla no app em foco (com Shift, se a tecla pedir).
+    fn send_key_to_app(&mut self, sym: Keysym) {
+        let Some((code, shift)) = find_key(&self.config.input.keyboard, sym) else {
+            tracing::warn!("debug: key {sym:?} is not in the keyboard layout");
+            return;
+        };
+        let Some(keyboard) = self.seat.get_keyboard() else {
+            return;
+        };
+        let shift_code = find_key(&self.config.input.keyboard, Keysym::Shift_L).map(|(c, _)| c);
+        let time = self.start_time.elapsed().as_millis() as u32;
+        let press = |olwm: &mut Olwm, code: u32, state: KeyState| {
+            let serial = SERIAL_COUNTER.next_serial();
+            keyboard.input::<(), _>(olwm, code.into(), state, serial, time, |_, _, _| {
+                FilterResult::Forward
+            });
+        };
+        if let (true, Some(shift)) = (shift, shift_code) {
+            press(self, shift, KeyState::Pressed);
+        }
+        press(self, code, KeyState::Pressed);
+        press(self, code, KeyState::Released);
+        if let (true, Some(shift)) = (shift, shift_code) {
+            press(self, shift, KeyState::Released);
+        }
+    }
+
     pub fn debug_command(&mut self, line: &str) {
         let (cmd, arg) = line.split_once(' ').unwrap_or((line, ""));
         let now = self.start_time.elapsed().as_millis() as u32;
@@ -80,6 +139,15 @@ impl Olwm {
                 Err(e) => tracing::warn!("debug: {e}"),
             },
             "exec" => self.spawn(arg),
+            "send-key" => {
+                let sym = xkb::keysym_from_name(arg, xkb::KEYSYM_CASE_INSENSITIVE);
+                self.send_key_to_app(sym);
+            }
+            "send-text" => {
+                for c in arg.chars() {
+                    self.send_key_to_app(Keysym::from_char(c));
+                }
+            }
             "hold-mod" => self.debug_modifier_held = true,
             "release-mod" => {
                 self.debug_modifier_held = false;

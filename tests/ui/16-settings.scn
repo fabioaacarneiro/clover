@@ -27,3 +27,25 @@ click
 sleep 2.5
 shot accent.png
 expect accent.png 174 167 E81123
+
+# Startup apps (item do menu lateral em y≈406): digita um comando e clica em Add.
+move 300 406
+click
+sleep 0.4
+shot startup.png
+move 628 220
+click
+send-text nm-applet
+move 845 220
+click
+sleep 0.5
+shot added.png
+expect-file settings.lua "nm-applet"
+# A lista ganhou a linha com o botão Remove (cinza) onde estava o campo.
+expect added.png 452 212 333333
+# Remove: a lista fica vazia e o campo volta para cima.
+move 470 220
+click
+sleep 0.5
+shot removed.png
+expect removed.png 452 212 000000

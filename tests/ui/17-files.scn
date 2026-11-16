@@ -2,6 +2,7 @@
 mkdir Documents
 mkdir Pictures/Trip
 touch notes.txt
+touch todo.txt
 touch Documents/report.txt
 config return { panel = { enabled = false } }
 exec olwm-files
@@ -21,7 +22,8 @@ move 605 172
 click
 sleep 0.5
 shot deleted.png
-expect deleted.png 378 342 000000
+expect deleted.png 378 342 F2F2F2
+expect deleted.png 378 378 000000
 expect deleted.png 378 306 FFC83D
 
 # Duplo clique em Pictures: entra (a pasta Trip é a primeira linha).
@@ -47,4 +49,40 @@ sleep 0.5
 shot back.png
 expect back.png 378 270 FFC83D
 expect back.png 378 306 FFC83D
-expect back.png 378 342 000000
+expect back.png 378 342 F2F2F2
+
+# Teclado de verdade (send-key/send-text pelo olwm):
+# F2 no todo.txt, apaga o nome, digita ".todo" e Enter: vira oculto e some.
+move 600 342
+click
+send-key F2
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-text .todo
+send-key Return
+sleep 0.5
+shot renamed.png
+expect renamed.png 378 342 000000
+
+# Enter entra na pasta escolhida; Delete apaga; Backspace sobe.
+move 600 306
+click
+send-key Return
+sleep 0.4
+move 600 270
+click
+send-key Delete
+sleep 0.4
+shot keys.png
+expect keys.png 378 270 FFC83D
+expect keys.png 378 306 000000
+send-key BackSpace
+sleep 0.4
+shot up.png
+expect up.png 378 306 FFC83D
