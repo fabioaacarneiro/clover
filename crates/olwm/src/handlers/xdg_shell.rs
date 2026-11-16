@@ -103,7 +103,7 @@ impl XdgShellHandler for Olwm {
 
     fn maximize_request(&mut self, surface: ToplevelSurface) {
         if let Some(w) = self.window_for(&surface)
-            && !crate::frame::is_maximized(&w)
+            && !crate::window_data::is_maximized(&w)
         {
             self.toggle_maximize(&w);
         }
@@ -114,7 +114,7 @@ impl XdgShellHandler for Olwm {
 
     fn unmaximize_request(&mut self, surface: ToplevelSurface) {
         if let Some(w) = self.window_for(&surface)
-            && crate::frame::is_maximized(&w)
+            && crate::window_data::is_maximized(&w)
         {
             self.toggle_maximize(&w);
         }

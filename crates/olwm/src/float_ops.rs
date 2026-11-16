@@ -8,60 +8,62 @@ use smithay::{
     utils::{Logical, Point, Rectangle, Serial, Size},
 };
 
-use crate::frame::{deco_sizes, is_maximized, with_data};
-use crate::grabs::{MoveGrab, ResizeEdge, ResizeGrab};
+use crate::decorations::{ResizeEdge, frame_sizes};
+use crate::grabs::WindowGrab;
 use crate::state::Olwm;
+use crate::window_data::{has_server_titlebar, is_maximized, with_data};
 
 /// Posição do conteúdo de uma janela nova: no meio da área útil, com a barra de
-/// título e a borda dentro da tela. Puro, para testar.
+/// título e a borda dentro da tela. `title`/`border`: medidas da moldura.
 pub fn centered(
     area: Rectangle<i32, Logical>,
     size: Size<i32, Logical>,
-    t: i32,
-    b: i32,
+    title: i32,
+    border: i32,
 ) -> Point<i32, Logical> {
-    let outer_w = size.w + 2 * b;
-    let outer_h = size.h + t + 2 * b;
-    let x = area.loc.x + ((area.size.w - outer_w) / 2).max(0) + b;
-    let y = area.loc.y + ((area.size.h - outer_h) / 2).max(0) + t + b;
+    let outer_w = size.w + 2 * border;
+    let outer_h = size.h + title + 2 * border;
+    // Se não couber, encosta no canto de cima à esquerda (a barra sempre visível).
+    let free_x = (area.size.w - outer_w).max(0);
+    let free_y = (area.size.h - outer_h).max(0);
+    let x = area.loc.x + free_x / 2 + border;
+    let y = area.loc.y + free_y / 2 + title + border;
     Point::from((x, y))
 }
 
 /// Posição do conteúdo ao restaurar uma janela maximizada arrastada pela barra: o
-/// mouse (`grab`) continua no mesmo ponto proporcional da largura e na mesma altura
-/// da barra. `loc`/`size`: conteúdo maximizado; `restored`: tamanho de antes.
+/// mouse (`grab`) continua no mesmo ponto proporcional da largura, e a barra na
+/// mesma altura. `loc`/`size`: o conteúdo maximizado; `restored`: o tamanho de antes.
 pub fn restored_grab_loc(
     loc: Point<i32, Logical>,
     size: Size<i32, Logical>,
     restored: Size<i32, Logical>,
     grab: Point<f64, Logical>,
-    t: i32,
 ) -> Point<i32, Logical> {
-    let frac = ((grab.x - loc.x as f64) / size.w.max(1) as f64).clamp(0.0, 1.0);
-    let from_title_top = grab.y - (loc.y - t) as f64;
-    Point::from((
-        (grab.x - frac * restored.w as f64).round() as i32,
-        (grab.y - from_title_top).round() as i32 + t,
-    ))
+    let fraction = ((grab.x - loc.x as f64) / size.w.max(1) as f64).clamp(0.0, 1.0);
+    let x = (grab.x - fraction * restored.w as f64).round() as i32;
+    Point::from((x, loc.y))
 }
 
 impl Olwm {
     /// No primeiro quadro com tamanho, centraliza a janela nova.
     pub fn place_new_window(&mut self, w: &Window) {
         let size = w.geometry().size;
-        if size.w <= 0 || size.h <= 0 || with_data(w, |d| d.placed) {
+        let already_placed = with_data(w, |d| d.placed);
+        if size.w <= 0 || size.h <= 0 || already_placed {
             return;
         }
         with_data(w, |d| d.placed = true);
         if is_maximized(w) {
             return;
         }
-        let (t, b) = deco_sizes(w, &self.config.theme);
+        let s = frame_sizes(w, &self.config.theme);
         let area = self.work_area_at(self.pointer_location);
-        let loc = centered(area, size, t, b);
-        self.space.map_element(w.clone(), loc, false);
+        self.space
+            .map_element(w.clone(), centered(area, size, s.title, s.border), false);
     }
 
+    /// Começa a mover a janela com o mouse (o botão já está apertado).
     pub fn start_move(&mut self, window: Window, start: GrabStartData<Olwm>, serial: Serial) {
         let Some(pointer) = self.seat.get_pointer() else {
             return;
@@ -69,34 +71,11 @@ impl Olwm {
         let Some(initial_loc) = self.space.element_location(&window) else {
             return;
         };
-        let grab = MoveGrab {
-            start_data: start,
-            window,
-            initial_loc,
-            started: false,
-        };
+        let grab = WindowGrab::moving(start, window, initial_loc);
         pointer.set_grab(self, grab, serial, Focus::Clear);
     }
 
-    /// Começou a arrastar uma janela maximizada pela barra (o mouse estava em `grab`):
-    /// restaura o tamanho e devolve a nova posição do conteúdo, com o mouse no mesmo
-    /// ponto proporcional da barra.
-    pub fn unmaximize_for_drag(
-        &mut self,
-        w: &Window,
-        grab: Point<f64, Logical>,
-    ) -> Option<Point<i32, Logical>> {
-        if !is_maximized(w) {
-            return None;
-        }
-        let restore = with_data(w, |d| d.restore)?;
-        let loc = self.space.element_location(w)?;
-        let (t, _) = deco_sizes(w, &self.config.theme);
-        let new_loc = restored_grab_loc(loc, w.geometry().size, restore.size, grab, t);
-        self.set_maximized(w, false, Some(new_loc));
-        Some(new_loc)
-    }
-
+    /// Começa a redimensionar pelos lados `edges`.
     pub fn start_resize(
         &mut self,
         window: Window,
@@ -114,13 +93,30 @@ impl Olwm {
             return;
         };
         let initial = Rectangle::new(loc, window.geometry().size);
-        let grab = ResizeGrab::start(start, window, edges, initial);
+        let grab = WindowGrab::resizing(start, window, edges, initial);
         pointer.set_grab(self, grab, serial, Focus::Clear);
     }
 
+    /// Começou a arrastar uma janela maximizada (o mouse estava em `grab`): restaura o
+    /// tamanho e devolve a nova posição do conteúdo.
+    pub fn unmaximize_for_drag(
+        &mut self,
+        w: &Window,
+        grab: Point<f64, Logical>,
+    ) -> Option<Point<i32, Logical>> {
+        if !is_maximized(w) {
+            return None;
+        }
+        let restore = with_data(w, |d| d.restore)?;
+        let loc = self.space.element_location(w)?;
+        let new_loc = restored_grab_loc(loc, w.geometry().size, restore.size, grab);
+        self.set_maximized(w, false, Some(new_loc));
+        Some(new_loc)
+    }
+
     pub fn toggle_maximize(&mut self, w: &Window) {
-        let max = !is_maximized(w);
-        self.set_maximized(w, max, None);
+        let maximize = !is_maximized(w);
+        self.set_maximized(w, maximize, None);
     }
 
     /// Maximiza (ocupa a área útil, com a barra de título no topo) ou restaura.
@@ -132,38 +128,48 @@ impl Olwm {
         let Some(loc) = self.space.element_location(w) else {
             return;
         };
-        let theme = &self.config.theme;
-        let t = if crate::frame::has_ssd(w) {
-            theme.title_height
+        let title = if has_server_titlebar(w) {
+            self.config.theme.title_height
         } else {
             0
         };
         if maximize {
             let area = self.work_area_at(Point::from((loc.x as f64 + 1.0, loc.y as f64 + 1.0)));
             let current = Rectangle::new(loc, w.geometry().size);
-            with_data(w, |d| d.restore = Some(current));
+            // Guarda onde estava só na primeira vez (dois pedidos seguidos não perdem
+            // a posição de antes).
+            with_data(w, |d| {
+                if d.restore.is_none() {
+                    d.restore = Some(current);
+                }
+            });
             toplevel.with_pending_state(|s| {
                 s.states.set(xdg_toplevel::State::Maximized);
-                s.size = Some((area.size.w, area.size.h - t).into());
+                s.size = Some((area.size.w, area.size.h - title).into());
             });
             self.space
-                .map_element(w.clone(), (area.loc.x, area.loc.y + t), true);
+                .map_element(w.clone(), (area.loc.x, area.loc.y + title), true);
         } else {
             let restore = with_data(w, |d| d.restore.take());
+            // Sem tamanho de antes (abriu já maximizada): o app escolhe o tamanho e a
+            // janela é centralizada no próximo quadro.
+            let restore = restore.filter(|r| r.size.w > 0 && r.size.h > 0);
             toplevel.with_pending_state(|s| {
                 s.states.unset(xdg_toplevel::State::Maximized);
                 s.size = restore.map(|r| r.size);
             });
-            if let Some(r) = restore {
-                self.space
-                    .map_element(w.clone(), restore_at.unwrap_or(r.loc), true);
+            match restore {
+                Some(r) => self
+                    .space
+                    .map_element(w.clone(), restore_at.unwrap_or(r.loc), true),
+                None => with_data(w, |d| d.placed = false),
             }
         }
         toplevel.send_pending_configure();
         self.dirty = true;
     }
 
-    /// Tira da tela (volta pelo Alt+Tab; na etapa 6, pelo painel).
+    /// Tira da tela (volta pelo `Alt+Tab`; na etapa 6, pelo painel).
     pub fn minimize(&mut self, w: &Window) {
         let loc = self.space.element_location(w);
         with_data(w, |d| d.minimized_at = loc);
@@ -175,22 +181,29 @@ impl Olwm {
         self.focus_topmost();
     }
 
+    /// Volta uma janela minimizada para onde estava.
     pub fn unminimize(&mut self, w: &Window) {
-        if let Some(i) = self.minimized.iter().position(|m| m == w) {
-            self.minimized.remove(i);
-            let loc = with_data(w, |d| d.minimized_at.take()).unwrap_or_else(|| {
+        let Some(index) = self.minimized.iter().position(|m| m == w) else {
+            self.focus_window(Some(w));
+            return;
+        };
+        self.minimized.remove(index);
+        let loc = match with_data(w, |d| d.minimized_at.take()) {
+            Some(loc) => loc,
+            None => {
                 let area = self.work_area_at(self.pointer_location);
-                let (t, b) = deco_sizes(w, &self.config.theme);
-                centered(area, w.geometry().size, t, b)
-            });
-            self.space.map_element(w.clone(), loc, true);
-        }
+                let s = frame_sizes(w, &self.config.theme);
+                centered(area, w.geometry().size, s.title, s.border)
+            }
+        };
+        self.space.map_element(w.clone(), loc, true);
         self.focus_window(Some(w));
     }
 
+    /// Pede ao app para fechar (ele pode perguntar "salvar?" antes).
     pub fn close(&mut self, w: &Window) {
-        if let Some(t) = w.toplevel() {
-            t.send_close();
+        if let Some(toplevel) = w.toplevel() {
+            toplevel.send_close();
         }
     }
 }
@@ -207,7 +220,6 @@ mod tests {
             (1280, 770).into(),
             (400, 300).into(),
             (640.0, 15.0).into(),
-            30,
         );
         assert_eq!(p, Point::from((440, 30)));
         // Mouse perto do fechar: a janela restaurada fica com o fechar sob o mouse.
@@ -216,7 +228,6 @@ mod tests {
             (1280, 770).into(),
             (400, 300).into(),
             (1270.0, 15.0).into(),
-            30,
         );
         assert_eq!(p.x, 1270 - 397);
     }

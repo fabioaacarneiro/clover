@@ -5,6 +5,7 @@
 //! ele usa os padrões e guarda a mensagem em [`Config::errors`].
 
 mod color;
+mod keymap;
 mod keys;
 
 use std::collections::BTreeMap;
@@ -14,7 +15,10 @@ use mlua::{Lua, LuaSerdeExt, Value};
 use serde::Deserialize;
 
 pub use color::Color;
-pub use keys::{Action, Combo, Dir, Layout, ModeArg, Mods, Resize, Split};
+pub use keymap::{KeySet, Keys};
+pub use keys::{Action, Combo, Dir, KeyMode, Layout, ModeArg, Mods, Resize, Split};
+
+use keymap::KeysRaw;
 
 /// O arquivo padrão, comentado, escrito em `~/.config/olwm/config.lua`.
 pub const DEFAULT_CONFIG_LUA: &str = include_str!("default_config.lua");
@@ -150,8 +154,10 @@ pub struct Tiling {
     pub gaps_outer: i32,
     /// O foco segue o mouse (padrão do i3).
     pub focus_follows_mouse: bool,
-    /// Barra de título nas janelas lado a lado (o i3 usa `normal`; `none` esconde).
+    /// Barra de título nas janelas lado a lado (o i3 usa `normal`; `false` esconde).
     pub titlebars: bool,
+    /// Altura das barras de título e das abas no tiling (mais baixas que as do float).
+    pub title_height: i32,
 }
 
 impl Default for Tiling {
@@ -163,6 +169,7 @@ impl Default for Tiling {
             gaps_outer: 0,
             focus_follows_mouse: true,
             titlebars: true,
+            title_height: 24,
         }
     }
 }
@@ -369,151 +376,6 @@ impl Default for Panel {
     }
 }
 
-/// Valor de um atalho no Lua: a ação (`"exec foot"`) ou `false` para desligar o padrão.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-#[serde(untagged)]
-enum BindingValue {
-    Action(String),
-    Off(bool),
-}
-
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-#[serde(default)]
-struct KeysRaw {
-    inherit_defaults: bool,
-    global: BTreeMap<String, BindingValue>,
-    float: BTreeMap<String, BindingValue>,
-    tiling: BTreeMap<String, BindingValue>,
-    resize: BTreeMap<String, BindingValue>,
-}
-
-impl Default for KeysRaw {
-    fn default() -> Self {
-        Self {
-            inherit_defaults: true,
-            global: BTreeMap::new(),
-            float: BTreeMap::new(),
-            tiling: BTreeMap::new(),
-            resize: BTreeMap::new(),
-        }
-    }
-}
-
-/// Atalhos já resolvidos (texto, como no arquivo). Conjuntos:
-/// - `global`: valem nos dois modos;
-/// - `float`: só no modo float (atalhos do Windows 10);
-/// - `tiling`: só no modo tiling (atalhos do i3);
-/// - `resize`: o modo de redimensionar do i3 (`mode resize`).
-#[derive(Clone, Debug, PartialEq)]
-pub struct Keys {
-    pub global: BTreeMap<String, String>,
-    pub float: BTreeMap<String, String>,
-    pub tiling: BTreeMap<String, String>,
-    pub resize: BTreeMap<String, String>,
-}
-
-impl Default for Keys {
-    fn default() -> Self {
-        let m = |list: &[(&str, &str)]| list.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
-        let mut tiling: BTreeMap<String, String> = m(DEFAULT_TILING_KEYS);
-        for n in 1..=10 {
-            let key = (n % 10).to_string();
-            tiling.insert(format!("Mod+{key}"), format!("workspace number {n}"));
-            tiling.insert(
-                format!("Mod+Shift+{key}"),
-                format!("move container to workspace number {n}"),
-            );
-        }
-        Self {
-            global: m(DEFAULT_GLOBAL_KEYS),
-            float: m(DEFAULT_FLOAT_KEYS),
-            tiling,
-            resize: m(DEFAULT_RESIZE_KEYS),
-        }
-    }
-}
-
-/// Atalhos dos dois modos.
-const DEFAULT_GLOBAL_KEYS: &[(&str, &str)] = &[
-    ("Mod4", "start_menu"),
-    ("Mod+Shift+t", "layout_mode toggle"),
-    ("Mod+Shift+c", "reload"),
-];
-
-/// Modo float: os atalhos do Windows 10.
-const DEFAULT_FLOAT_KEYS: &[(&str, &str)] = &[
-    ("Alt+F4", "kill"),
-    ("Alt+Tab", "switch_window next"),
-    ("Alt+Shift+Tab", "switch_window prev"),
-    ("Mod+Up", "maximize toggle"),
-    ("Mod+Down", "minimize_or_restore"),
-    ("Mod+Left", "snap left"),
-    ("Mod+Right", "snap right"),
-    ("Mod+d", "show_desktop"),
-    ("Mod+e", "exec $file_manager"),
-    ("Mod+l", "lock"),
-    ("Mod+Return", "exec $terminal"),
-];
-
-/// Modo tiling: os atalhos padrão do i3 (`Mod+1..0` são somados em [`Keys::default`]).
-const DEFAULT_TILING_KEYS: &[(&str, &str)] = &[
-    ("Mod+Return", "exec $terminal"),
-    ("Mod+Shift+q", "kill"),
-    ("Mod+d", "start_menu"),
-    ("Mod+j", "focus left"),
-    ("Mod+k", "focus down"),
-    ("Mod+l", "focus up"),
-    ("Mod+semicolon", "focus right"),
-    ("Mod+Left", "focus left"),
-    ("Mod+Down", "focus down"),
-    ("Mod+Up", "focus up"),
-    ("Mod+Right", "focus right"),
-    ("Mod+Shift+j", "move left"),
-    ("Mod+Shift+k", "move down"),
-    ("Mod+Shift+l", "move up"),
-    ("Mod+Shift+semicolon", "move right"),
-    ("Mod+Shift+Left", "move left"),
-    ("Mod+Shift+Down", "move down"),
-    ("Mod+Shift+Up", "move up"),
-    ("Mod+Shift+Right", "move right"),
-    ("Mod+h", "split h"),
-    ("Mod+v", "split v"),
-    ("Mod+f", "fullscreen toggle"),
-    ("Mod+s", "layout stacking"),
-    ("Mod+w", "layout tabbed"),
-    ("Mod+e", "layout toggle split"),
-    ("Mod+Shift+space", "floating toggle"),
-    ("Mod+space", "focus mode_toggle"),
-    ("Mod+a", "focus parent"),
-    ("Mod+Shift+r", "restart"),
-    ("Mod+Shift+e", "exit"),
-    ("Mod+r", "mode resize"),
-];
-
-/// Dentro do `mode resize` do i3.
-const DEFAULT_RESIZE_KEYS: &[(&str, &str)] = &[
-    ("j", "resize shrink width 10"),
-    ("k", "resize grow height 10"),
-    ("l", "resize shrink height 10"),
-    ("semicolon", "resize grow width 10"),
-    ("Left", "resize shrink width 10"),
-    ("Down", "resize grow height 10"),
-    ("Up", "resize shrink height 10"),
-    ("Right", "resize grow width 10"),
-    ("Return", "mode default"),
-    ("Escape", "mode default"),
-    ("Mod+r", "mode default"),
-];
-
-/// Conjunto de atalhos.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum KeySet {
-    Global,
-    Float,
-    Tiling,
-    Resize,
-}
-
 /// Toda a configuração do olwm.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default)]
@@ -609,60 +471,23 @@ impl Config {
         }
     }
 
-    /// Junta os atalhos do arquivo com os padrões (`false` desliga um padrão).
+    /// Junta os atalhos do arquivo com os padrões (ver `keymap.rs`).
     fn resolve_keys(&mut self) {
         let raw = std::mem::take(&mut self.keys_raw);
-        let mut keys = if raw.inherit_defaults {
-            Keys::default()
-        } else {
-            Keys {
-                global: BTreeMap::new(),
-                float: BTreeMap::new(),
-                tiling: BTreeMap::new(),
-                resize: BTreeMap::new(),
-            }
-        };
-        let merge = |dst: &mut BTreeMap<String, String>, src: BTreeMap<String, BindingValue>| {
-            for (k, v) in src {
-                match v {
-                    BindingValue::Action(a) => {
-                        dst.insert(k, a);
-                    }
-                    BindingValue::Off(_) => {
-                        dst.remove(&k);
-                    }
-                }
-            }
-        };
-        merge(&mut keys.global, raw.global);
-        merge(&mut keys.float, raw.float);
-        merge(&mut keys.tiling, raw.tiling);
-        merge(&mut keys.resize, raw.resize);
+        let inherit = raw.inherit_defaults;
+        let (keys, errors) = Keys::resolve(raw, &self.general.mod_key);
         self.keys = keys;
+        self.errors.extend(errors);
         self.keys_raw = KeysRaw {
-            inherit_defaults: raw.inherit_defaults,
+            inherit_defaults: inherit,
             ..KeysRaw::default()
         };
     }
 
     /// Atalhos de um conjunto já interpretados. Os inválidos ficam de fora e
-    /// voltam como mensagens em `errors`.
+    /// voltam como mensagens.
     pub fn bindings(&self, set: KeySet) -> (Vec<(Combo, Action)>, Vec<String>) {
-        let map = match set {
-            KeySet::Global => &self.keys.global,
-            KeySet::Float => &self.keys.float,
-            KeySet::Tiling => &self.keys.tiling,
-            KeySet::Resize => &self.keys.resize,
-        };
-        let mut out = Vec::new();
-        let mut errors = Vec::new();
-        for (combo, action) in map {
-            match (Combo::parse(combo, &self.general.mod_key), Action::parse(action)) {
-                (Ok(c), Ok(a)) => out.push((c, a)),
-                (Err(e), _) | (_, Err(e)) => errors.push(format!("keys: {e}")),
-            }
-        }
-        (out, errors)
+        self.keys.bindings(set, &self.general.mod_key)
     }
 
     /// Escreve o arquivo padrão comentado, se ainda não existir. Devolve se escreveu.
@@ -691,9 +516,9 @@ mod tests {
             assert!(!b.is_empty());
         }
         // i3: Mod+1..0 e Mod+Shift+1..0.
-        assert_eq!(c.keys.tiling.get("Mod+0").unwrap(), "workspace number 10");
+        assert_eq!(c.keys.tiling.get("Mod4+0").unwrap(), "workspace number 10");
         assert_eq!(
-            c.keys.tiling.get("Mod+Shift+3").unwrap(),
+            c.keys.tiling.get("Mod4+Shift+3").unwrap(),
             "move container to workspace number 3"
         );
     }
@@ -723,9 +548,9 @@ mod tests {
         assert_eq!(c.theme.button_width, 46);
         assert_eq!(c.theme.colors.titlebar_active, Color::hex(0x101010));
         assert_eq!(c.theme.colors.close_hover, Color::hex(0xE81123));
-        assert_eq!(c.keys.tiling.get("Mod+Return").unwrap(), "exec alacritty");
-        assert!(!c.keys.tiling.contains_key("Mod+h"));
-        assert!(c.keys.tiling.contains_key("Mod+v"));
+        assert_eq!(c.keys.tiling.get("Mod4+Return").unwrap(), "exec alacritty");
+        assert!(!c.keys.tiling.contains_key("Mod4+h"));
+        assert!(c.keys.tiling.contains_key("Mod4+v"));
     }
 
     #[test]

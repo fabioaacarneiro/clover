@@ -1,0 +1,27 @@
+# Minimizar pelo botão e voltar pelo Alt+Tab (mesmo sendo a única janela), e dois
+# Super+Up seguidos (maximiza e restaura) sem perder a posição de antes.
+# Janela 400x300 centralizada: conteúdo em (440, 265); minimizar em x 702..747, y 235..264.
+exec olwm-testclient --title "Only" --color 336699 --size 400x300
+sleep 1.0
+move 725 250
+click
+sleep 0.3
+shot minimized.png
+expect minimized.png 640 400 0063B1
+
+action switch_window next
+sleep 0.4
+shot back.png
+expect back.png 640 400 336699
+expect back.png 445 240 000000
+expect back.png 100 100 0063B1
+
+# Dois pedidos seguidos, antes do app responder ao primeiro.
+action maximize toggle
+action maximize toggle
+sleep 0.6
+shot twice.png
+expect twice.png 640 400 336699
+expect twice.png 445 240 000000
+expect twice.png 100 100 0063B1
+expect twice.png 900 600 0063B1

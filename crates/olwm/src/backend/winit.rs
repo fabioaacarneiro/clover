@@ -15,7 +15,7 @@ use smithay::{
     utils::{Rectangle, Transform},
 };
 
-use crate::{Backend, CalloopData};
+use super::{Backend, CalloopData};
 
 pub struct WinitBackend {
     pub backend: WinitGraphicsBackend<GlesRenderer>,

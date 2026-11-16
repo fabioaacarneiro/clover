@@ -46,3 +46,15 @@ Colunas: subetapa · versão · data · verificação (auditoria).
 | 3.1 Barra de título do servidor | v0.1.3 | 2026-11-16 | Cenário `01-float-window`: barra `#000000`, borda `#474747`, fechar `#E81123` e maximizar `#1A1A1A` no hover; `02-hidpi`: botões inteiros em escala 1,25 (bug corrigido). Teste `hits`/`outer` do acerto do mouse. |
 | 3.2 Mover e redimensionar | v0.1.3 | 2026-11-16 | Cenário: arrastar a barra leva o conteúdo a (240,165); puxar o canto inferior direito aumenta a janela. Testes `resize_math` (limites do app, mínimo de 180×40). |
 | 3.3 Maximizar/restaurar | v0.1.3 | 2026-11-16 | Cenário: clique no maximizar ocupa a tela (barra no topo, ícone de restaurar); duplo clique na barra restaura no lugar anterior. Teste `restore_on_drag`. |
+
+## Revisão da regra 18 (v0.1.4, 2026-11-16)
+
+Auditoria: revisão independente (agente sem o contexto de quem escreveu) de todo o
+código contra a regra 18 e caçando bugs; 7 pontos de legibilidade e 8 bugs, todos
+tratados. Verificação: `tools/check.sh` (fmt, clippy `-D warnings`, testes unitários,
+3 cenários de interface). Testes novos: `top_strip_is_one_limit`, `outer_and_borders`,
+`different_spellings_replace_the_default`, `duplicates_reported`,
+`main_mod_applies_to_defaults`, `modifier_check`, cenário `03-minimize-switch` (Alt+Tab
+com a única janela minimizada; dois Super+Up seguidos). Os bugs de teclado (Super
+"preso") e de popups não têm teste automático ainda: o app de teste não tem teclado nem
+menus — fica para quando o `olwm-testclient` ganhar esses recursos.

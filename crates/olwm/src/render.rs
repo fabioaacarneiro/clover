@@ -11,10 +11,11 @@ use smithay::{
     },
     output::Output,
     render_elements,
-    utils::{Logical, Physical, Point, Rectangle, Scale, Size},
+    utils::{Physical, Rectangle, Scale, Size},
 };
 
 use crate::state::Olwm;
+use crate::window_data::surface_origin;
 
 render_elements! {
     pub OlwmElement<=GlesRenderer>;
@@ -33,12 +34,12 @@ impl Olwm {
             let Some(loc) = self.space.element_location(&w) else {
                 continue;
             };
-            let render_loc: Point<i32, Logical> = loc - w.geometry().loc;
-            let phys = render_loc.to_physical_precise_round(scale);
+            let origin = surface_origin(&w, loc);
+            let phys = origin.to_physical_precise_round(scale);
             let elems: Vec<WaylandSurfaceRenderElement<GlesRenderer>> =
                 w.render_elements(renderer, phys, Scale::from(scale), 1.0);
             out.extend(elems.into_iter().map(OlwmElement::from));
-            self.frame_elements(renderer, &w, scale, &mut out);
+            self.decoration_elements(renderer, &w, scale, &mut out);
         }
         out
     }

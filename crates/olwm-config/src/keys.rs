@@ -127,6 +127,14 @@ pub enum Resize {
     Shrink,
 }
 
+/// Modo dos atalhos do i3: o normal ou o de redimensionar (`mode resize`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum KeyMode {
+    #[default]
+    Default,
+    Resize,
+}
+
 /// O que um atalho faz.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
@@ -152,7 +160,7 @@ pub enum Action {
     WorkspacePrev,
     MoveToWorkspace(String),
     /// Modo de atalhos (`mode resize`, `mode default`).
-    Mode(String),
+    Mode(KeyMode),
     /// Redimensiona no modo tiling (`resize grow width 10`).
     Resize {
         how: Resize,
@@ -246,7 +254,11 @@ impl Action {
                 _ => Err(bad()),
             },
             "mode" => match words.as_slice() {
-                [m] => Ok(Action::Mode(m.trim_matches('"').to_string())),
+                [m] => match m.trim_matches('"') {
+                    "default" => Ok(Action::Mode(KeyMode::Default)),
+                    "resize" => Ok(Action::Mode(KeyMode::Resize)),
+                    _ => Err(format!("unknown mode in '{s}' (olwm has 'default' and 'resize')")),
+                },
                 _ => Err(bad()),
             },
             "resize" => match words.as_slice() {
@@ -359,7 +371,7 @@ mod tests {
         );
         assert_eq!(
             Action::parse("mode \"resize\"").unwrap(),
-            Action::Mode("resize".into())
+            Action::Mode(KeyMode::Resize)
         );
         assert_eq!(
             Action::parse("layout_mode toggle").unwrap(),
@@ -373,5 +385,6 @@ mod tests {
         assert!(Action::parse("focus sideways").is_err());
         assert!(Action::parse("kill now").is_err());
         assert!(Action::parse("fly").is_err());
+        assert!(Action::parse("mode party").is_err());
     }
 }

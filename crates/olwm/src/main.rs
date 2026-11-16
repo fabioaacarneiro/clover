@@ -1,39 +1,40 @@
 //! olwm: compositor Wayland com modo float (Windows 10) e tiling (i3).
+//!
+//! Onde está o quê:
+//! - `state.rs`: a struct `Olwm`, com todo o estado;
+//! - `backend/`: onde desenhar (janela, sem tela);
+//! - `handlers/`: respostas aos protocolos Wayland (pedidos dos apps);
+//! - `input.rs` + `bindings.rs`: teclado (atalhos) e mouse;
+//! - `actions.rs`: o que cada atalho faz;
+//! - `window_data.rs`: o que o olwm guarda em cada janela;
+//! - `decorations.rs`: barra de título, borda e "onde o mouse está";
+//! - `float_ops.rs`: mover, maximizar, minimizar... no modo float;
+//! - `grabs.rs`: arrastar e redimensionar com o mouse;
+
+//! - `render.rs`: o que desenhar em cada quadro;
+//! - `debug.rs`: comandos para os testes automáticos.
 
 mod actions;
+mod backend;
+mod bindings;
 mod debug;
-mod frame;
+mod decorations;
+mod float_ops;
 mod grabs;
 mod handlers;
-mod headless;
 mod input;
 mod render;
 mod state;
-mod windows;
-mod winit;
+
+mod window_data;
 
 use std::process::ExitCode;
 
 use olwm_config::Config;
 use smithay::reexports::{calloop::EventLoop, wayland_server::Display};
 
+use crate::backend::{Backend, CalloopData, headless, winit};
 use crate::state::Olwm;
-
-/// Dados do laço de eventos: o estado e o backend que desenha.
-pub struct CalloopData {
-    pub state: Olwm,
-    pub backend: Backend,
-}
-
-/// Onde o olwm desenha.
-pub enum Backend {
-    /// Ainda não escolhido.
-    None,
-    /// Numa janela do desktop atual (desenvolvimento).
-    Winit(Box<winit::WinitBackend>),
-    /// Fora da tela, na GPU (testes automáticos).
-    Headless(Box<headless::HeadlessBackend>),
-}
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -96,10 +97,7 @@ fn run(headless: bool) -> Result<(), Box<dyn std::error::Error>> {
         env!("CARGO_PKG_VERSION"),
         data.state.socket_name.to_string_lossy()
     );
-    // Os apps abertos daqui falam com o olwm.
-    // Seguro: ainda não há outras threads.
-    unsafe { std::env::set_var("WAYLAND_DISPLAY", &data.state.socket_name) };
-
+    // Os apps abertos pelo olwm recebem o WAYLAND_DISPLAY dele em `spawn`.
     debug::init(&mut event_loop, &data.state.socket_name);
 
     for cmd in data.state.config.autostart.clone() {
@@ -178,7 +176,7 @@ fn write_default_config() -> ExitCode {
 fn check_config() -> ExitCode {
     let cfg = Config::load();
     let mut errors = cfg.errors.clone();
-    errors.extend(input::Bindings::from_config(&cfg).1);
+    errors.extend(bindings::Bindings::from_config(&cfg).1);
     let name = cfg
         .path
         .as_ref()

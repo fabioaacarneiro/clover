@@ -5,7 +5,7 @@ use std::ffi::OsString;
 use std::sync::Arc;
 use std::time::Instant;
 
-use olwm_config::{Config, WmMode};
+use olwm_config::{Action, Config, KeyMode, WmMode};
 use olwm_draw::deco::Button;
 use smithay::{
     desktop::{PopupManager, Space, Window},
@@ -29,8 +29,10 @@ use smithay::{
     },
 };
 
-use crate::CalloopData;
-use crate::input::Bindings;
+use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+
+use crate::backend::CalloopData;
+use crate::bindings::Bindings;
 
 pub struct Olwm {
     pub start_time: Instant,
@@ -43,11 +45,17 @@ pub struct Olwm {
 
     pub compositor_state: CompositorState,
     pub xdg_shell_state: XdgShellState,
+    // Só precisa existir: enquanto este campo vive, o protocolo fica anunciado aos apps.
+    #[allow(dead_code)]
     pub xdg_decoration_state: XdgDecorationState,
     pub shm_state: ShmState,
+    // Só precisa existir: enquanto este campo vive, o protocolo fica anunciado aos apps.
+    #[allow(dead_code)]
     pub output_manager_state: OutputManagerState,
     pub seat_state: SeatState<Olwm>,
     pub data_device_state: DataDeviceState,
+    // Só precisa existir: enquanto este campo vive, o protocolo fica anunciado aos apps.
+    #[allow(dead_code)]
     pub viewporter_state: ViewporterState,
     pub seat: Seat<Olwm>,
 
@@ -55,12 +63,14 @@ pub struct Olwm {
     /// Modo atual do gerenciador (float ou tiling).
     pub mode: WmMode,
     pub bindings: Bindings,
-    /// Modo de atalhos do i3 (`resize`); `None` = o normal.
-    pub key_mode: Option<String>,
+    /// Modo de atalhos do i3: o normal ou o `mode resize`.
+    pub key_mode: KeyMode,
     /// Teclas cujo "apertar" virou atalho: o "soltar" também não vai para o app.
     pub suppressed_keys: HashSet<u32>,
     /// A tecla Windows foi apertada e nada mais aconteceu (para o "tocar e soltar").
     pub logo_tap: bool,
+    /// Ação do "tocar e soltar" a tecla Windows, a rodar depois de entregar a soltura.
+    pub logo_tap_action: Option<Action>,
 
     /// Texto e fontes (carregar as fontes do sistema é caro: uma vez só).
     pub text: olwm_draw::text::Text,
@@ -157,9 +167,10 @@ impl Olwm {
             config,
             mode,
             bindings,
-            key_mode: None,
+            key_mode: KeyMode::Default,
             suppressed_keys: HashSet::new(),
             logo_tap: false,
+            logo_tap_action: None,
             text: olwm_draw::text::Text::new(),
             theme_generation: 0,
             pointer_location: Point::from((0.0, 0.0)),
@@ -220,13 +231,46 @@ impl Olwm {
             .unwrap_or_else(|| Rectangle::from_size((1280, 800).into()))
     }
 
+    /// A janela (na tela) cuja superfície principal é `surface`.
+    pub fn window_for_surface(&self, surface: &WlSurface) -> Option<Window> {
+        for w in self.space.elements() {
+            if let Some(toplevel) = w.toplevel()
+                && toplevel.wl_surface() == surface
+            {
+                return Some(w.clone());
+            }
+        }
+        None
+    }
+
     /// Janela em foco no teclado.
     pub fn focused_window(&self) -> Option<Window> {
         let focus = self.seat.get_keyboard()?.current_focus()?;
-        self.space
-            .elements()
-            .find(|w| w.toplevel().is_some_and(|t| *t.wl_surface() == focus))
-            .cloned()
+        self.window_for_surface(&focus)
+    }
+
+    /// Aplica o teclado do `config.lua` (layout e repetição).
+    pub fn apply_keyboard_config(&mut self) {
+        let Some(keyboard) = self.seat.get_keyboard() else {
+            return;
+        };
+        let kb = self.config.input.keyboard.clone();
+        let options = if kb.options.is_empty() {
+            None
+        } else {
+            Some(kb.options.clone())
+        };
+        let xkb = XkbConfig {
+            rules: "",
+            model: &kb.model,
+            layout: &kb.layout,
+            variant: &kb.variant,
+            options,
+        };
+        if let Err(e) = keyboard.set_xkb_config(self, xkb) {
+            tracing::warn!("keyboard layout '{}' failed: {e:?}", kb.layout);
+        }
+        keyboard.change_repeat_info(kb.repeat_rate, kb.repeat_delay);
     }
 
     /// Dá o foco do teclado a uma janela e a põe na frente (ou tira o foco de todas).

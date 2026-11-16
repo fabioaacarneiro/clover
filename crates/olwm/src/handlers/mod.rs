@@ -53,11 +53,7 @@ impl CompositorHandler for Olwm {
             while let Some(parent) = get_parent(&root) {
                 root = parent;
             }
-            let window = self
-                .space
-                .elements()
-                .find(|w| w.toplevel().is_some_and(|t| *t.wl_surface() == root))
-                .cloned();
+            let window = self.window_for_surface(&root);
             if let Some(window) = window {
                 window.on_commit();
                 self.place_new_window(&window);

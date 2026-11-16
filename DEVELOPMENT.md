@@ -1,0 +1,251 @@
+# Guia de desenvolvimento do olwm
+
+Como compilar, rodar, testar e mexer no olwm. Escrito para quem está começando em
+Rust: onde dá, compara com Go. O código segue a regra 18 (legível para iniciantes):
+veja as diretrizes em `agents/DECISIONS.md`, decisão D11.
+
+As regras do projeto estão em [`agents/CONTEXT.md`](agents/CONTEXT.md) (a regra maior),
+as decisões em [`agents/DECISIONS.md`](agents/DECISIONS.md) e o andamento em
+[`agents/PLAN.md`](agents/PLAN.md) e [`agents/COMPLETED.md`](agents/COMPLETED.md).
+
+---
+
+## 1. O que é cada pasta
+
+```
+olwm/
+├── agents/                 regras, plano, completude, decisões e anotações (ler sempre)
+├── crates/
+│   ├── olwm/               o compositor (o "window manager")
+│   ├── olwm-config/        leitura do ~/.config/olwm/config.lua
+│   ├── olwm-draw/          desenho: retângulos, texto, ícones, barra de título
+│   └── olwm-testclient/    app mínimo usado nos testes (uma janela de cor sólida)
+├── tests/ui/               cenários dos testes de interface (*.scn)
+├── tools/
+│   ├── check.sh            verificação completa (rodar antes de cada commit)
+│   └── ui-test.py          executor dos testes de interface, sem tela
+├── CHANGELOG.md            o que mudou em cada versão
+└── DEVELOPMENT.md          este arquivo
+```
+
+Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa. O
+`Cargo.toml` da raiz junta todos num **workspace** (como um `go.work`).
+
+### Dentro do compositor (`crates/olwm/src/`)
+
+| Arquivo | O que faz |
+|---------|-----------|
+| `main.rs` | Lê os argumentos, cria o estado, escolhe o backend e roda o laço de eventos. Tem no topo a lista "onde está o quê". |
+| `state.rs` | A struct `Olwm`: todo o estado (janelas, teclado, configuração...) e o foco. |
+| `backend/` | Onde desenhar: `winit.rs` (janela no seu desktop) e `headless.rs` (GPU, sem tela, para testes). |
+| `handlers/` | Respostas aos protocolos Wayland (o que fazer quando um app pede algo). |
+| `input.rs` | Teclado e mouse: cliques, foco, barra de título, bordas. |
+| `bindings.rs` | Atalhos prontos para comparar com as teclas apertadas. |
+| `actions.rs` | O que cada atalho faz (`kill`, `maximize toggle`...). |
+| `window_data.rs` | O que o olwm guarda em cada janela (e perguntas como "está maximizada?"). |
+| `decorations.rs` | Moldura: barra de título, borda e "o que há sob o mouse". |
+| `float_ops.rs` | Modo float: posicionar, maximizar, minimizar, fechar. |
+| `grabs.rs` | Arrastar (mover) e redimensionar com o mouse. |
+| `render.rs` | Monta a lista do que desenhar em cada quadro. |
+| `debug.rs` | Comandos de teste (captura de tela, mover o mouse, clicar). |
+
+### Conceitos do Smithay que aparecem no código
+
+- **Display / cliente**: o olwm é o servidor Wayland; cada app é um cliente que fala com
+  ele por um socket (`$XDG_RUNTIME_DIR/wayland-N`).
+- **Surface (`WlSurface`)**: a "folha" onde o app desenha. Uma janela é uma surface com o
+  papel de *toplevel* (protocolo xdg-shell). Menus são *popups*.
+- **Commit**: o app avisa "terminei este quadro". É aí que o olwm descobre o tamanho novo.
+- **Configure**: o olwm avisa o app "seu tamanho/estado agora é este" (maximizada, ativa...).
+  O app responde com um commit no tamanho pedido.
+- **Space**: a lista de janelas e onde cada uma está. A posição guardada é a do
+  **conteúdo**; a barra de título fica logo acima (ver `frame.rs`).
+- **Seat**: o conjunto teclado + mouse. Quem tem o **foco** recebe as teclas.
+- **Grab**: enquanto você arrasta uma janela, o mouse "pertence" ao arrasto, não aos apps.
+- **Backend**: onde desenhar (janela, GPU sem tela, ou o monitor de verdade — em breve).
+- **Laço de eventos (calloop)**: parecido com um `select` do Go num loop: espera eventos
+  (app mandou mensagem, tecla, timer) e chama a função de cada um.
+
+### Rust ⇄ Go, o mínimo para ler o código
+
+| Rust | Go |
+|------|-----|
+| `struct` + `impl Olwm { fn ... }` | `struct` + métodos `func (o *Olwm) ...` |
+| `trait` | `interface` (mas implementada explicitamente com `impl Trait for Tipo`) |
+| `Option<T>` (`Some(x)` / `None`) | ponteiro que pode ser `nil` |
+| `Result<T, E>` e o `?` | `(valor, err)` e `if err != nil { return err }` |
+| `&x` / `&mut x` | passar ponteiro; `&mut` = "posso alterar", só um de cada vez |
+| `match` | `switch`, mas o compilador obriga a tratar todos os casos |
+| `let Some(x) = y else { return };` | `if y == nil { return }; x := *y` |
+| `Vec<T>` | slice `[]T` |
+| `.clone()` | cópia explícita (em Rust nada é copiado escondido) |
+
+---
+
+## 2. Compilar e rodar
+
+```sh
+cargo build                     # compila tudo (target/debug/)
+cargo run -p olwm -- --help     # opções do olwm
+```
+
+Ver o olwm funcionando, **numa janela dentro do seu desktop**:
+
+```sh
+cargo run -p olwm -- --winit -c olwm-testclient
+cargo run -p olwm -- --winit -c konsole       # qualquer app Wayland
+```
+
+`-c COMANDO` abre um programa assim que o olwm sobe (pode repetir). Dentro do olwm:
+`Alt+F4` fecha, `Super+Up` maximiza, `Mod+Shift+t` troca float ⇄ tiling (o arranjo do
+tiling ainda está sendo feito), `Mod+Shift+c` relê a configuração.
+
+> Dica: no modo janela, o seu desktop pode "pegar" a tecla Super antes do olwm. Para
+> testar atalhos, use outra tecla principal no config de teste: `general = { mod = "Mod1" }`.
+
+Rodar direto no hardware (sessão de verdade, numa TTY) ainda não está pronto (etapa 2.5).
+
+---
+
+## 3. Configuração
+
+```sh
+cargo run -p olwm -- --write-default-config   # cria ~/.config/olwm/config.lua comentado
+cargo run -p olwm -- --check-config           # confere o arquivo e os atalhos
+```
+
+Para testar outra configuração sem mexer na sua: `OLWM_CONFIG=/tmp/teste.lua`.
+
+O arquivo é Lua e **retorna uma tabela**; o que você não escrever usa o padrão. Exemplo:
+
+```lua
+return {
+  general = { mode = "tiling", terminal = "konsole" },
+  theme = { colors = { titlebar_active = "#101010" } },
+  keys = {
+    tiling = { ["Mod+Return"] = "exec konsole", ["Mod+h"] = false }, -- false desliga
+  },
+}
+```
+
+O modelo completo, com todas as opções comentadas, está em
+[`crates/olwm-config/src/default_config.lua`](crates/olwm-config/src/default_config.lua).
+
+---
+
+## 4. Testar
+
+### Tudo de uma vez (antes de cada commit)
+
+```sh
+tools/check.sh
+```
+
+Roda, nesta ordem: formatação (`cargo fmt`), lints (`cargo clippy`, avisos viram
+erros), testes unitários (`cargo test`) e os testes de interface (`tools/ui-test.py`).
+Termina com `==> OK`. Para pular os de interface: `OLWM_SKIP_UI=1 tools/check.sh`.
+
+### Testes unitários
+
+Ficam no fim de cada arquivo, num bloco `#[cfg(test)] mod tests` (como os `_test.go`, só
+que no mesmo arquivo). Rodar só um crate ou um teste:
+
+```sh
+cargo test -p olwm-config
+cargo test -p olwm hits          # testes com "hits" no nome
+```
+
+### Testes de interface (sem tela — regra 17)
+
+```sh
+tools/ui-test.py            # todos os cenários
+tools/ui-test.py hidpi      # só os que têm "hidpi" no nome
+OLWM_UI_KEEP=1 tools/ui-test.py   # guarda as capturas em target/ui-test/<cenário>/
+```
+
+O que acontece: o olwm sobe com `--headless` (desenha na GPU pelo
+`/dev/dri/renderD128`, **sem abrir janela nenhuma**), com uma pasta temporária própria
+(`XDG_RUNTIME_DIR`) e um `config.lua` próprio. O cenário abre apps, mexe o mouse,
+tira capturas e confere a cor de pixels. Nada aparece na sua tela e nada toca na sua
+configuração. Se um cenário falha, as capturas e o `olwm.log` ficam em
+`target/ui-test/<cenário>/` para você ver.
+
+Precisa do Pillow para conferir pixels (`sudo apt install python3-pil`); sem ele, as
+linhas `expect` são puladas com um aviso.
+
+### Escrever um cenário novo
+
+Crie `tests/ui/NN-nome.scn`. Uma linha por comando:
+
+```
+# comentário
+env OLWM_HEADLESS_SIZE=1280x800     # (opcional, no começo) tamanho da tela
+env OLWM_HEADLESS_SCALE=1.25        # (opcional) escala
+config return { general = { mode = "tiling" } }   # (opcional) config de teste
+
+exec olwm-testclient --title "A" --color 336699 --size 400x300
+sleep 1.0
+move 820 250            # mouse em (x, y), em pontos lógicos
+down                    # aperta o botão esquerdo
+up                      # solta
+click                   # aperta e solta
+action maximize toggle  # roda uma ação de atalho (mesmo texto do config.lua)
+shot nome.png           # captura a tela
+expect nome.png 836 238 E81123   # pixel (x, y) em pixels físicos tem esta cor
+```
+
+Dica: rode com `OLWM_UI_KEEP=1`, abra a captura e use um editor de imagem para achar
+as coordenadas e as cores.
+
+### Ver o olwm com os comandos de teste (opcional)
+
+O modo de depuração também funciona na janela: `OLWM_DEBUG_CTL=1 cargo run -p olwm -- --winit`
+e, em outro terminal:
+
+```sh
+echo "shot /tmp/olwm.png" > $XDG_RUNTIME_DIR/olwm-ctl-wayland-1
+```
+
+(o nome do socket aparece no log ao iniciar: `WAYLAND_DISPLAY=wayland-1`).
+
+---
+
+## 5. Como fazer mudanças comuns
+
+**Novo atalho padrão**: acrescente a linha na lista certa em
+`crates/olwm-config/src/lib.rs` (`DEFAULT_FLOAT_KEYS`, `DEFAULT_TILING_KEYS`...) **e** no
+`default_config.lua`. O teste `default_file_matches_defaults` falha se os dois ficarem
+diferentes — é de propósito.
+
+**Nova ação** (o texto à direita do atalho): 1) acrescente a variante no `enum Action`
+em `crates/olwm-config/src/keys.rs`; 2) ensine o `Action::parse` a ler o texto (e um
+caso no teste `action_parse`); 3) trate a ação no `match` de `crates/olwm/src/actions.rs`.
+O compilador avisa se faltar algum lugar.
+
+**Nova opção no config.lua**: acrescente o campo na struct certa em
+`crates/olwm-config/src/lib.rs`, com o valor padrão no `impl Default`, e a linha
+comentada no `default_config.lua`.
+
+**Nova cor do tema**: campo em `Colors` (`olwm-config`), padrão, linha no
+`default_config.lua`, e use em `olwm-draw`.
+
+---
+
+## 6. Versões, commits e documentos (regras 10–13)
+
+- Versão `0.MINOR.PATCH` no `Cargo.toml` da raiz: **PATCH** sobe a cada mudança;
+  **MINOR** = quantas etapas do plano já fecharam (decisão D6).
+- Cada mudança: `tools/check.sh` passando → versão nova → `CHANGELOG.md` → marcar no
+  `agents/PLAN.md` → auditoria em `agents/COMPLETED.md` → commit com a versão no título.
+- Lições e armadilhas vão para `agents/NOTES.md`.
+
+---
+
+## 7. Problemas comuns
+
+| Sintoma | Causa / solução |
+|---------|-----------------|
+| `cannot open /dev/dri/renderD128` nos testes | Seu usuário precisa estar no grupo `render` (`sudo usermod -aG render $USER`, depois sair e entrar). Outra placa: `OLWM_HEADLESS_DEVICE=/dev/dri/renderD129`. |
+| Atalho com Super não funciona no `--winit` | O desktop por baixo pegou a tecla. Use `mod = "Mod1"` (Alt) para testar. |
+| App abre fora do olwm | O app achou outro desktop: confira se ele é Wayland. Apps X11 ainda não funcionam (Xwayland é a etapa 2.6). |
+| `--check-config` acusa erro | A mensagem diz o arquivo, a linha (erros de Lua) ou a opção inválida. |

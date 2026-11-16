@@ -2,6 +2,30 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.1.4 — 2026-11-16
+- Regra 18 (código legível para iniciantes em Rust): diretrizes na decisão D11 e uma
+  revisão do código inteiro. Módulos reorganizados: `window_data.rs` (dados de cada
+  janela), `decorations.rs` (moldura; antes `frame.rs`), `float_ops.rs` (antes
+  `windows.rs`), `bindings.rs` (atalhos), `backend/` (`winit`, `headless`). O arrasto
+  virou uma struct só (`WindowGrab`), sem macro; funções longas foram divididas; a
+  geometria da moldura ganhou medidas e constantes com nome.
+- `olwm-config`: tabelas e mescla dos atalhos em `keymap.rs`; combinações
+  normalizadas (`Super+Return`, `Mod4+Return` e `Mod+Return` são a mesma e o arquivo
+  do usuário substitui o padrão); combinação repetida gera aviso; `mode` só aceita
+  `default` e `resize` (enum `KeyMode`).
+- Corrigido: tocar a tecla Windows sozinha deixava o Super "apertado" no app.
+- Corrigido: `Mod`+arrastar entregava o clique ao app embaixo.
+- Corrigido: arrasto continuava depois de minimizar/maximizar a janela no meio dele.
+- Corrigido: janela que abre maximizada restaurava com a barra fora da tela.
+- Corrigido: dois `Super+Up` seguidos perdiam a posição de antes de maximizar.
+- Corrigido: menus (popups) por cima da barra/borda perdiam o clique para a moldura.
+- Corrigido: a 4ª linha dos botões da barra iniciava um arrasto em vez do clique.
+- Corrigido: `Alt+Tab` não trazia de volta a única janela minimizada e sempre pulava
+  para a segunda da lista; agora anda a partir da janela em foco e dá a volta.
+- `reload` reaplica o layout e a repetição do teclado; removido um `set_var` inseguro.
+- Documentação para o usuário: `DEVELOPMENT.md` (rodar, testar, mudar) e `README.md`.
+- Novo cenário `03-minimize-switch`.
+
 ## v0.1.3 — 2026-11-16
 - Etapa 2 (compositor base, Smithay 0.7): display Wayland e socket; protocolos
   compositor, shm, xdg-shell (janelas e popups), xdg-decoration (sempre a barra do

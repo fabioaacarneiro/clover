@@ -34,3 +34,14 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   isso a captura (`shot`) desenha na hora em vez de esperar o evento.
 - Mover janela maximizada: só restaura depois de arrastar de verdade (4 px); senão o
   duplo clique na barra quebra.
+
+## Teclado e mouse (lições da revisão v0.1.4)
+- `KeyboardHandle::input` com `FilterResult::Intercept` **não** entrega a tecla nem a
+  mudança de modificadores ao app. Se o "apertar" foi entregue, o "soltar" também tem
+  que ser (senão o app acha que a tecla continua apertada). Por isso o "tocar e soltar"
+  do Super entrega a soltura e roda a ação depois (`logo_tap_action`).
+- Para o app embaixo não receber um clique que vira arrasto, o grab começa **antes** do
+  `pointer.button(...)`.
+- Para decidir "maximizar ou restaurar", olhar o estado **pendente** (pedido mais
+  recente), não o atual (o que o app já confirmou).
+- Teste de mouse na janela: popups primeiro (`WindowSurfaceType::POPUP`), depois a moldura.

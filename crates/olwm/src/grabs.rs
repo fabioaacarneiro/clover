@@ -1,4 +1,8 @@
-//! Arrastar janelas (pela barra de título) e redimensionar (pelas bordas).
+//! Arrastar janelas (mover) e redimensionar com o mouse.
+//!
+//! No Smithay, um *grab* é um objeto que "segura" o mouse: enquanto ele existe, os
+//! eventos do mouse vão para ele (e não para os apps). O grab termina quando o botão
+//! é solto (`unset_grab`).
 
 use smithay::{
     desktop::Window,
@@ -15,205 +19,170 @@ use smithay::{
     wayland::{compositor::with_states, shell::xdg::SurfaceCachedState},
 };
 
-use crate::frame::{ResizeState, with_data};
+use crate::decorations::{ResizeEdge, frame_sizes};
 use crate::state::Olwm;
+use crate::window_data::{ResizeState, is_maximized, with_data};
 
-bitflags::bitflags! {
-    /// Lados sendo puxados (mesmos valores do `xdg_toplevel.resize_edge`).
-    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-    pub struct ResizeEdge: u32 {
-        const TOP = 0b0001;
-        const BOTTOM = 0b0010;
-        const LEFT = 0b0100;
-        const RIGHT = 0b1000;
-        const TOP_LEFT = Self::TOP.bits() | Self::LEFT.bits();
-        const BOTTOM_LEFT = Self::BOTTOM.bits() | Self::LEFT.bits();
-        const TOP_RIGHT = Self::TOP.bits() | Self::RIGHT.bits();
-        const BOTTOM_RIGHT = Self::BOTTOM.bits() | Self::RIGHT.bits();
-    }
+/// Quanto o mouse precisa andar para um clique virar arrasto.
+const DRAG_THRESHOLD: f64 = 4.0;
+
+/// O que o grab está fazendo.
+pub enum GrabKind {
+    Move {
+        /// Posição do conteúdo quando o arrasto começou.
+        initial_loc: Point<i32, Logical>,
+        /// Já andou o suficiente (um clique parado não move nem restaura).
+        started: bool,
+    },
+    Resize {
+        edges: ResizeEdge,
+        /// Posição e tamanho do conteúdo quando começou.
+        initial: Rectangle<i32, Logical>,
+        /// Último tamanho pedido ao app.
+        last_size: Size<i32, Logical>,
+    },
 }
 
-impl From<xdg_toplevel::ResizeEdge> for ResizeEdge {
-    fn from(x: xdg_toplevel::ResizeEdge) -> Self {
-        Self::from_bits_truncate(x as u32)
-    }
-}
-
-const BTN_LEFT: u32 = 0x110;
-
-/// Repassa ao app os eventos que não interessam ao arrasto (gestos, rolagem...).
-macro_rules! forward_rest {
-    () => {
-        fn relative_motion(
-            &mut self,
-            data: &mut Olwm,
-            handle: &mut PointerInnerHandle<'_, Olwm>,
-            focus: Option<(WlSurface, Point<f64, Logical>)>,
-            event: &RelativeMotionEvent,
-        ) {
-            handle.relative_motion(data, focus, event);
-        }
-        fn axis(&mut self, data: &mut Olwm, handle: &mut PointerInnerHandle<'_, Olwm>, details: AxisFrame) {
-            handle.axis(data, details)
-        }
-        fn frame(&mut self, data: &mut Olwm, handle: &mut PointerInnerHandle<'_, Olwm>) {
-            handle.frame(data);
-        }
-        fn gesture_swipe_begin(
-            &mut self,
-            data: &mut Olwm,
-            handle: &mut PointerInnerHandle<'_, Olwm>,
-            event: &GestureSwipeBeginEvent,
-        ) {
-            handle.gesture_swipe_begin(data, event)
-        }
-        fn gesture_swipe_update(
-            &mut self,
-            data: &mut Olwm,
-            handle: &mut PointerInnerHandle<'_, Olwm>,
-            event: &GestureSwipeUpdateEvent,
-        ) {
-            handle.gesture_swipe_update(data, event)
-        }
-        fn gesture_swipe_end(
-            &mut self,
-            data: &mut Olwm,
-            handle: &mut PointerInnerHandle<'_, Olwm>,
-            event: &GestureSwipeEndEvent,
-        ) {
-            handle.gesture_swipe_end(data, event)
-        }
-        fn gesture_pinch_begin(
-            &mut self,
-            data: &mut Olwm,
-            handle: &mut PointerInnerHandle<'_, Olwm>,
-            event: &GesturePinchBeginEvent,
-        ) {
-            handle.gesture_pinch_begin(data, event)
-        }
-        fn gesture_pinch_update(
-            &mut self,
-            data: &mut Olwm,
-            handle: &mut PointerInnerHandle<'_, Olwm>,
-            event: &GesturePinchUpdateEvent,
-        ) {
-            handle.gesture_pinch_update(data, event)
-        }
-        fn gesture_pinch_end(
-            &mut self,
-            data: &mut Olwm,
-            handle: &mut PointerInnerHandle<'_, Olwm>,
-            event: &GesturePinchEndEvent,
-        ) {
-            handle.gesture_pinch_end(data, event)
-        }
-        fn gesture_hold_begin(
-            &mut self,
-            data: &mut Olwm,
-            handle: &mut PointerInnerHandle<'_, Olwm>,
-            event: &GestureHoldBeginEvent,
-        ) {
-            handle.gesture_hold_begin(data, event)
-        }
-        fn gesture_hold_end(
-            &mut self,
-            data: &mut Olwm,
-            handle: &mut PointerInnerHandle<'_, Olwm>,
-            event: &GestureHoldEndEvent,
-        ) {
-            handle.gesture_hold_end(data, event)
-        }
-        fn start_data(&self) -> &GrabStartData<Olwm> {
-            &self.start_data
-        }
-    };
-}
-
-pub struct MoveGrab {
+/// Um arrasto de janela com o mouse.
+pub struct WindowGrab {
     pub start_data: GrabStartData<Olwm>,
     pub window: Window,
-    pub initial_loc: Point<i32, Logical>,
-    /// Já passou de alguns pixels (um clique parado não move nem restaura).
-    pub started: bool,
+    pub kind: GrabKind,
 }
 
-impl PointerGrab<Olwm> for MoveGrab {
-    fn motion(
-        &mut self,
-        data: &mut Olwm,
-        handle: &mut PointerInnerHandle<'_, Olwm>,
-        _focus: Option<(WlSurface, Point<f64, Logical>)>,
-        event: &MotionEvent,
-    ) {
-        // Durante o arrasto nenhum app recebe o mouse.
-        handle.motion(data, None, event);
-        data.pointer_location = event.location;
-        let delta = event.location - self.start_data.location;
-        if !self.started {
-            if delta.x.abs() < 4.0 && delta.y.abs() < 4.0 {
-                return;
-            }
-            self.started = true;
-            // Arrastar uma janela maximizada: ela volta ao tamanho de antes, com o
-            // mouse no mesmo ponto proporcional da barra (como no Windows 10).
-            if let Some(loc) = data.unmaximize_for_drag(&self.window, self.start_data.location) {
-                self.initial_loc = loc;
-            }
-        }
-        let mut loc = (self.initial_loc.to_f64() + delta).to_i32_round::<i32>();
-        // A barra de título nunca sai pelo topo da tela (senão não dá para pegar de volta).
-        let area = data.work_area_at(event.location);
-        let (t, _) = crate::frame::deco_sizes(&self.window, &data.config.theme);
-        loc.y = loc.y.max(area.loc.y + t);
-        data.space.map_element(self.window.clone(), loc, true);
-        data.dirty = true;
-    }
-
-    fn button(&mut self, data: &mut Olwm, handle: &mut PointerInnerHandle<'_, Olwm>, event: &ButtonEvent) {
-        handle.button(data, event);
-        if handle.current_pressed().is_empty() {
-            handle.unset_grab(self, data, event.serial, event.time, true);
+impl WindowGrab {
+    pub fn moving(start_data: GrabStartData<Olwm>, window: Window, initial_loc: Point<i32, Logical>) -> Self {
+        let kind = GrabKind::Move {
+            initial_loc,
+            started: false,
+        };
+        Self {
+            start_data,
+            window,
+            kind,
         }
     }
 
-    forward_rest!();
-
-    fn unset(&mut self, _data: &mut Olwm) {}
-}
-
-pub struct ResizeGrab {
-    pub start_data: GrabStartData<Olwm>,
-    pub window: Window,
-    pub edges: ResizeEdge,
-    pub initial: Rectangle<i32, Logical>,
-    last_size: Size<i32, Logical>,
-}
-
-impl ResizeGrab {
-    pub fn start(
+    pub fn resizing(
         start_data: GrabStartData<Olwm>,
         window: Window,
         edges: ResizeEdge,
         initial: Rectangle<i32, Logical>,
     ) -> Self {
         with_data(&window, |d| d.resize = ResizeState::Resizing { edges, initial });
-        if let Some(t) = window.toplevel() {
-            t.with_pending_state(|s| {
+        if let Some(toplevel) = window.toplevel() {
+            toplevel.with_pending_state(|s| {
                 s.states.set(xdg_toplevel::State::Resizing);
             });
-            t.send_pending_configure();
+            toplevel.send_pending_configure();
         }
-        Self {
-            start_data,
-            window,
+        let kind = GrabKind::Resize {
             edges,
             initial,
             last_size: initial.size,
+        };
+        Self {
+            start_data,
+            window,
+            kind,
         }
+    }
+
+    /// Mouse andou durante "mover".
+    fn on_move(&mut self, data: &mut Olwm, location: Point<f64, Logical>) {
+        let GrabKind::Move { initial_loc, started } = &mut self.kind else {
+            return;
+        };
+        let delta = location - self.start_data.location;
+        if !*started {
+            if delta.x.abs() < DRAG_THRESHOLD && delta.y.abs() < DRAG_THRESHOLD {
+                return;
+            }
+            *started = true;
+            // Arrastar uma janela maximizada: ela volta ao tamanho de antes (Windows 10).
+            if let Some(loc) = data.unmaximize_for_drag(&self.window, self.start_data.location) {
+                *initial_loc = loc;
+            }
+        }
+        let mut loc = (initial_loc.to_f64() + delta).to_i32_round::<i32>();
+        // A barra de título nunca sai pelo topo da tela (senão não dá para pegar de volta).
+        let area = data.work_area_at(location);
+        let title = frame_sizes(&self.window, &data.config.theme).title;
+        loc.y = loc.y.max(area.loc.y + title);
+        data.space.map_element(self.window.clone(), loc, true);
+        data.dirty = true;
+    }
+
+    /// Mouse andou durante "redimensionar": pede ao app o tamanho novo.
+    fn on_resize(&mut self, location: Point<f64, Logical>) {
+        let GrabKind::Resize {
+            edges,
+            initial,
+            last_size,
+        } = &mut self.kind
+        else {
+            return;
+        };
+        let Some(toplevel) = self.window.toplevel() else {
+            return;
+        };
+        let (min, max) = with_states(toplevel.wl_surface(), |states| {
+            let mut cached = states.cached_state.get::<SurfaceCachedState>();
+            let current = cached.current();
+            (current.min_size, current.max_size)
+        });
+        let delta = location - self.start_data.location;
+        *last_size = resized(initial.size, *edges, delta, min, max);
+        let size = *last_size;
+        toplevel.with_pending_state(|s| {
+            s.states.set(xdg_toplevel::State::Resizing);
+            s.size = Some(size);
+        });
+        toplevel.send_pending_configure();
+    }
+
+    /// O grab acabou (botão solto ou janela saiu da tela).
+    fn finish(&mut self) {
+        let GrabKind::Resize {
+            edges,
+            initial,
+            last_size,
+        } = self.kind
+        else {
+            return;
+        };
+        if let Some(toplevel) = self.window.toplevel() {
+            toplevel.with_pending_state(|s| {
+                s.states.unset(xdg_toplevel::State::Resizing);
+                s.size = Some(last_size);
+            });
+            toplevel.send_pending_configure();
+        }
+        with_data(&self.window, |d| {
+            d.resize = ResizeState::WaitingLastCommit { edges, initial }
+        });
+    }
+
+    /// A janela foi minimizada, fechada ou maximizada no meio do arrasto (ex.: um
+    /// atalho apertado enquanto arrasta): o arrasto acaba.
+    fn window_gone(&self, data: &Olwm) -> bool {
+        if data.space.element_location(&self.window).is_none() {
+            return true;
+        }
+        match self.kind {
+            GrabKind::Resize { .. } => is_maximized(&self.window),
+            // Antes de andar, a janela pode estar maximizada: o arrasto a restaura.
+            GrabKind::Move { started, .. } => started && is_maximized(&self.window),
+        }
+    }
+
+    fn is_resize(&self) -> bool {
+        matches!(self.kind, GrabKind::Resize { .. })
     }
 }
 
-/// Novo tamanho pelo deslocamento do mouse, dentro dos limites do app.
+/// Novo tamanho pelo deslocamento do mouse, dentro dos limites do app
+/// (`min`/`max` com 0 = sem limite).
 pub fn resized(
     initial: Size<i32, Logical>,
     edges: ResizeEdge,
@@ -221,7 +190,8 @@ pub fn resized(
     min: Size<i32, Logical>,
     max: Size<i32, Logical>,
 ) -> Size<i32, Logical> {
-    let (mut w, mut h) = (initial.w as f64, initial.h as f64);
+    let mut w = initial.w as f64;
+    let mut h = initial.h as f64;
     if edges.contains(ResizeEdge::LEFT) {
         w -= delta.x;
     } else if edges.contains(ResizeEdge::RIGHT) {
@@ -235,15 +205,12 @@ pub fn resized(
     // Mínimo do olwm: os três botões e um pouco de título sempre cabem.
     let min_w = min.w.max(180);
     let min_h = min.h.max(40);
-    let max_w = if max.w == 0 { i32::MAX } else { max.w };
-    let max_h = if max.h == 0 { i32::MAX } else { max.h };
-    Size::from((
-        (w as i32).clamp(min_w, max_w.max(min_w)),
-        (h as i32).clamp(min_h, max_h.max(min_h)),
-    ))
+    let max_w = if max.w == 0 { i32::MAX } else { max.w.max(min_w) };
+    let max_h = if max.h == 0 { i32::MAX } else { max.h.max(min_h) };
+    Size::from(((w as i32).clamp(min_w, max_w), (h as i32).clamp(min_h, max_h)))
 }
 
-impl PointerGrab<Olwm> for ResizeGrab {
+impl PointerGrab<Olwm> for WindowGrab {
     fn motion(
         &mut self,
         data: &mut Olwm,
@@ -251,45 +218,125 @@ impl PointerGrab<Olwm> for ResizeGrab {
         _focus: Option<(WlSurface, Point<f64, Logical>)>,
         event: &MotionEvent,
     ) {
+        // Durante o arrasto nenhum app recebe o mouse (foco `None`).
         handle.motion(data, None, event);
         data.pointer_location = event.location;
-        let Some(toplevel) = self.window.toplevel() else {
+        if self.window_gone(data) {
+            self.finish();
             handle.unset_grab(self, data, event.serial, event.time, true);
             return;
-        };
-        let (min, max) = with_states(toplevel.wl_surface(), |states| {
-            let mut guard = states.cached_state.get::<SurfaceCachedState>();
-            let cur = guard.current();
-            (cur.min_size, cur.max_size)
-        });
-        let delta = event.location - self.start_data.location;
-        self.last_size = resized(self.initial.size, self.edges, delta, min, max);
-        toplevel.with_pending_state(|s| {
-            s.states.set(xdg_toplevel::State::Resizing);
-            s.size = Some(self.last_size);
-        });
-        toplevel.send_pending_configure();
+        }
+        if self.is_resize() {
+            self.on_resize(event.location);
+        } else {
+            self.on_move(data, event.location);
+        }
     }
 
     fn button(&mut self, data: &mut Olwm, handle: &mut PointerInnerHandle<'_, Olwm>, event: &ButtonEvent) {
         handle.button(data, event);
-        if !handle.current_pressed().contains(&BTN_LEFT) && !handle.current_pressed().contains(&0x111) {
+        // Soltou todos os botões: fim do arrasto.
+        if handle.current_pressed().is_empty() {
+            self.finish();
             handle.unset_grab(self, data, event.serial, event.time, true);
-            if let Some(t) = self.window.toplevel() {
-                t.with_pending_state(|s| {
-                    s.states.unset(xdg_toplevel::State::Resizing);
-                    s.size = Some(self.last_size);
-                });
-                t.send_pending_configure();
-            }
-            let (edges, initial) = (self.edges, self.initial);
-            with_data(&self.window, |d| {
-                d.resize = ResizeState::WaitingLastCommit { edges, initial }
-            });
         }
     }
 
-    forward_rest!();
+    // Os eventos abaixo não interessam ao arrasto: só repassamos.
+
+    fn relative_motion(
+        &mut self,
+        data: &mut Olwm,
+        handle: &mut PointerInnerHandle<'_, Olwm>,
+        focus: Option<(WlSurface, Point<f64, Logical>)>,
+        event: &RelativeMotionEvent,
+    ) {
+        handle.relative_motion(data, focus, event);
+    }
+
+    fn axis(&mut self, data: &mut Olwm, handle: &mut PointerInnerHandle<'_, Olwm>, details: AxisFrame) {
+        handle.axis(data, details)
+    }
+
+    fn frame(&mut self, data: &mut Olwm, handle: &mut PointerInnerHandle<'_, Olwm>) {
+        handle.frame(data);
+    }
+
+    fn gesture_swipe_begin(
+        &mut self,
+        data: &mut Olwm,
+        handle: &mut PointerInnerHandle<'_, Olwm>,
+        event: &GestureSwipeBeginEvent,
+    ) {
+        handle.gesture_swipe_begin(data, event)
+    }
+
+    fn gesture_swipe_update(
+        &mut self,
+        data: &mut Olwm,
+        handle: &mut PointerInnerHandle<'_, Olwm>,
+        event: &GestureSwipeUpdateEvent,
+    ) {
+        handle.gesture_swipe_update(data, event)
+    }
+
+    fn gesture_swipe_end(
+        &mut self,
+        data: &mut Olwm,
+        handle: &mut PointerInnerHandle<'_, Olwm>,
+        event: &GestureSwipeEndEvent,
+    ) {
+        handle.gesture_swipe_end(data, event)
+    }
+
+    fn gesture_pinch_begin(
+        &mut self,
+        data: &mut Olwm,
+        handle: &mut PointerInnerHandle<'_, Olwm>,
+        event: &GesturePinchBeginEvent,
+    ) {
+        handle.gesture_pinch_begin(data, event)
+    }
+
+    fn gesture_pinch_update(
+        &mut self,
+        data: &mut Olwm,
+        handle: &mut PointerInnerHandle<'_, Olwm>,
+        event: &GesturePinchUpdateEvent,
+    ) {
+        handle.gesture_pinch_update(data, event)
+    }
+
+    fn gesture_pinch_end(
+        &mut self,
+        data: &mut Olwm,
+        handle: &mut PointerInnerHandle<'_, Olwm>,
+        event: &GesturePinchEndEvent,
+    ) {
+        handle.gesture_pinch_end(data, event)
+    }
+
+    fn gesture_hold_begin(
+        &mut self,
+        data: &mut Olwm,
+        handle: &mut PointerInnerHandle<'_, Olwm>,
+        event: &GestureHoldBeginEvent,
+    ) {
+        handle.gesture_hold_begin(data, event)
+    }
+
+    fn gesture_hold_end(
+        &mut self,
+        data: &mut Olwm,
+        handle: &mut PointerInnerHandle<'_, Olwm>,
+        event: &GestureHoldEndEvent,
+    ) {
+        handle.gesture_hold_end(data, event)
+    }
+
+    fn start_data(&self) -> &GrabStartData<Olwm> {
+        &self.start_data
+    }
 
     fn unset(&mut self, _data: &mut Olwm) {}
 }
@@ -297,14 +344,16 @@ impl PointerGrab<Olwm> for ResizeGrab {
 /// No quadro do app durante/depois do redimensionamento: se puxou por cima ou pela
 /// esquerda, a posição muda junto (o lado oposto fica parado).
 pub fn handle_resize_commit(state: &mut Olwm, window: &Window) {
-    let rs = with_data(window, |d| d.resize);
-    let (edges, initial, done) = match rs {
+    let (edges, initial, finished) = match with_data(window, |d| d.resize) {
         ResizeState::Idle => return,
         ResizeState::Resizing { edges, initial } => (edges, initial, false),
         ResizeState::WaitingLastCommit { edges, initial } => (edges, initial, true),
     };
-    if done {
+    if finished {
         with_data(window, |d| d.resize = ResizeState::Idle);
+    }
+    if !edges.intersects(ResizeEdge::TOP_LEFT) {
+        return;
     }
     let Some(mut loc) = state.space.element_location(window) else {
         return;
@@ -316,9 +365,7 @@ pub fn handle_resize_commit(state: &mut Olwm, window: &Window) {
     if edges.intersects(ResizeEdge::TOP) {
         loc.y = initial.loc.y + (initial.size.h - size.h);
     }
-    if edges.intersects(ResizeEdge::TOP_LEFT) {
-        state.space.map_element(window.clone(), loc, false);
-    }
+    state.space.map_element(window.clone(), loc, false);
 }
 
 #[cfg(test)]

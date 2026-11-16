@@ -1,8 +1,8 @@
 //! Execução das ações dos atalhos.
 
-use olwm_config::{Action, Config, ModeArg, WmMode};
+use olwm_config::{Action, Config, KeyMode, ModeArg, WmMode};
 
-use crate::input::Bindings;
+use crate::bindings::Bindings;
 use crate::state::Olwm;
 
 impl Olwm {
@@ -32,7 +32,7 @@ impl Olwm {
             }
             Action::MinimizeOrRestore => {
                 if let Some(w) = self.focused_window() {
-                    if crate::frame::is_maximized(&w) {
+                    if crate::window_data::is_maximized(&w) {
                         self.set_maximized(&w, false, None);
                     } else {
                         self.minimize(&w);
@@ -49,31 +49,37 @@ impl Olwm {
                 };
                 // O arranjo lado a lado chega na etapa 4; por ora só os atalhos mudam.
                 tracing::info!("layout mode: {:?}", self.mode);
-                self.key_mode = None;
+                self.key_mode = KeyMode::Default;
             }
-            Action::Mode(m) => {
-                self.key_mode = (m != "default").then_some(m);
-            }
+            Action::Mode(mode) => self.key_mode = mode,
             other => tracing::info!("action not implemented yet: {other:?}"),
         }
         self.dirty = true;
     }
 
-    /// Alt+Tab simples (sem a tela de miniaturas ainda): passa o foco para a próxima
-    /// janela, incluindo as minimizadas.
+    /// Alt+Tab simples (sem a tela de miniaturas ainda): passa o foco para a janela
+    /// seguinte (ou a anterior), contando também as minimizadas, e dá a volta no fim.
     fn switch_window(&mut self, forward: bool) {
+        // De cima para baixo, como o Alt+Tab do Windows lista; minimizadas no fim.
         let mut order: Vec<_> = self.space.elements().rev().cloned().collect();
         order.extend(self.minimized.iter().cloned());
-        if order.len() < 2 && self.minimized.is_empty() {
+        if order.is_empty() {
             return;
         }
-        let target = if forward { order.get(1) } else { order.last() }.cloned();
-        if let Some(w) = target {
-            if self.minimized.contains(&w) {
-                self.unminimize(&w);
-            } else {
-                self.focus_window(Some(&w));
-            }
+        let current = self
+            .focused_window()
+            .and_then(|f| order.iter().position(|w| *w == f));
+        let target = match current {
+            // Sem janela em foco: a primeira da lista (ou a única minimizada).
+            None => 0,
+            Some(i) if forward => (i + 1) % order.len(),
+            Some(i) => (i + order.len() - 1) % order.len(),
+        };
+        let window = order[target].clone();
+        if self.minimized.contains(&window) {
+            self.unminimize(&window);
+        } else {
+            self.focus_window(Some(&window));
         }
     }
 
@@ -86,6 +92,7 @@ impl Olwm {
         }
         self.bindings = bindings;
         self.config = cfg;
+        self.apply_keyboard_config();
         self.theme_generation += 1;
         tracing::info!("configuration reloaded");
     }

@@ -22,3 +22,4 @@
 15. tudo deve ser inivialmente em ingles no olwm, somente vamos portar outras linguagens no futuro
 16. precisa ter um emulador de terminal muito leve e com todos recussos necessários para podermos programar com nvim, nerdfont, e precisa ser configuravel em lua com o arquivo: ~/.config/olwm/terminal.lua
 17. os testes devem ser em uma janela oculta para não atrapalhar o uso do computador
+18. (regra forte) a escrita do código tem que se clara e legível para iniciantes em rust de modo que o ambiente não seja complexo de ser expandível, atualizável e mantido com facilidade e sem complexidade exagerada

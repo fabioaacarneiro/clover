@@ -26,7 +26,7 @@ use smithay::{
     utils::{DeviceFd, Physical, Size, Transform},
 };
 
-use crate::{Backend, CalloopData};
+use super::{Backend, CalloopData};
 
 pub struct HeadlessBackend {
     pub renderer: GlesRenderer,

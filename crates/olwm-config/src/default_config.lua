@@ -115,7 +115,10 @@ return {
     gaps_inner = 0,
     gaps_outer = 0,
     focus_follows_mouse = true,
+    -- Title bars on tiled windows (false: border only, like i3 "border pixel").
     titlebars = true,
+    -- Height of tiled title bars and tabs.
+    title_height = 24,
   },
 
   input = {

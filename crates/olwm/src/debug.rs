@@ -22,7 +22,8 @@ use smithay::{
     },
 };
 
-use crate::CalloopData;
+use crate::backend::CalloopData;
+use crate::input::BTN_LEFT;
 use crate::state::Olwm;
 
 pub fn ctl_path(socket: &std::ffi::OsStr) -> Option<PathBuf> {
@@ -56,7 +57,6 @@ pub fn init(event_loop: &mut EventLoop<CalloopData>, socket: &std::ffi::OsStr) {
 impl Olwm {
     pub fn debug_command(&mut self, line: &str) {
         let (cmd, arg) = line.split_once(' ').unwrap_or((line, ""));
-        const BTN_LEFT: u32 = 0x110;
         let now = self.start_time.elapsed().as_millis() as u32;
         match cmd {
             "shot" => self.screenshot_request = Some(PathBuf::from(arg)),
