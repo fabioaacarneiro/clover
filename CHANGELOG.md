@@ -2,6 +2,23 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.1.5 — 2026-11-16
+- Etapa 4 (modo tiling do i3): árvore de containers (`tiling.rs`, só lógica, 12
+  testes) com `splith`, `splitv`, `tabbed` e `stacking`; janela nova entra ao lado da
+  que tem o foco; `split h/v/toggle`; `layout ...`; foco e movimento por direção
+  (`focus`/`move left/right/up/down`; nas abas, esquerda/direita trocam de aba);
+  `focus parent/child`; `resize grow/shrink width/height` e o `mode resize`;
+  espaçamentos `gaps_inner`/`gaps_outer`; barras de título e abas do tiling (nas cores
+  do Windows 10, sem botões) e borda de 2 px (azul na janela em foco); o foco segue o
+  mouse (configurável).
+- Workspaces 1 a 10 (`workspace N`, `next`/`prev`, `move container to workspace N`),
+  nos dois modos; workspaces vazios somem.
+- Trocar float ⇄ tiling a qualquer momento (`Mod+Shift+t`): no tiling todas as
+  janelas entram na árvore; ao voltar, cada uma volta ao lugar e tamanho de antes; as
+  abertas no tiling ganham 60% da tela, em cascata.
+- Opção nova `tiling.title_height` (24).
+- Novos cenários: `04-tiling` e `05-mode-switch`.
+
 ## v0.1.4 — 2026-11-16
 - Regra 18 (código legível para iniciantes em Rust): diretrizes na decisão D11 e uma
   revisão do código inteiro. Módulos reorganizados: `window_data.rs` (dados de cada

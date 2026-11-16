@@ -1273,7 +1273,7 @@ dependencies = [
 
 [[package]]
 name = "olwm"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "bitflags 2.13.2",
  "libc",
@@ -1286,7 +1286,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-config"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "mlua",
  "serde",
@@ -1295,7 +1295,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-draw"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "cosmic-text",
  "olwm-config",
@@ -1304,7 +1304,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-testclient"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "smithay-client-toolkit 0.21.1",
  "wayland-client",

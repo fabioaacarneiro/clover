@@ -33,6 +33,9 @@ use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 
 use crate::backend::CalloopData;
 use crate::bindings::Bindings;
+use crate::tiling::{Arrangement, Rect};
+use crate::tiling_ops::TileTitle;
+use crate::workspaces::Workspace;
 
 pub struct Olwm {
     pub start_time: Instant,
@@ -83,8 +86,21 @@ pub struct Olwm {
     pub pressed: Option<(Window, Button)>,
     /// Último clique numa barra de título (para o duplo clique maximizar).
     pub last_title_click: Option<(Window, Instant)>,
+    /// Todas as janelas abertas, de todos os workspaces (na tela ou não).
+    pub windows: Vec<Window>,
+    /// Próximo número de janela (ver `WinData::id`).
+    pub next_window_id: u64,
     /// Janelas minimizadas (fora do `space`), da mais recente para a mais antiga.
     pub minimized: Vec<Window>,
+    /// Workspaces que existem (o ativo sempre existe).
+    pub workspaces: Vec<Workspace>,
+    pub active_workspace: u32,
+    /// Modo tiling: último arranjo (para o foco por direção).
+    pub arrangement: Arrangement,
+    /// Modo tiling: cada janela na tela e o retângulo dela (sem a barra de título).
+    pub tile_frames: Vec<(Window, Rect)>,
+    /// Modo tiling: barras de título e abas.
+    pub tile_titles: Vec<TileTitle>,
     /// Algo mudou na tela: desenhar de novo.
     pub dirty: bool,
     /// Captura de tela pedida (modo de depuração): salva no próximo quadro.
@@ -177,7 +193,14 @@ impl Olwm {
             hover: None,
             pressed: None,
             last_title_click: None,
+            windows: Vec::new(),
+            next_window_id: 1,
             minimized: Vec::new(),
+            workspaces: Vec::new(),
+            active_workspace: 1,
+            arrangement: Arrangement::default(),
+            tile_frames: Vec::new(),
+            tile_titles: Vec::new(),
             dirty: true,
             screenshot_request: None,
         }
@@ -276,6 +299,16 @@ impl Olwm {
     /// Dá o foco do teclado a uma janela e a põe na frente (ou tira o foco de todas).
     pub fn focus_window(&mut self, window: Option<&Window>) {
         let serial = SERIAL_COUNTER.next_serial();
+        // No tiling, a árvore também precisa saber (abas mudam de janela visível).
+        if let Some(w) = window
+            && self.mode == WmMode::Tiling
+        {
+            let id = crate::window_data::with_data(w, |d| d.id);
+            if self.active_tree().focused_window() != Some(id) {
+                self.active_tree().focus_window(id);
+                self.arrange();
+            }
+        }
         if let Some(w) = window {
             self.space.raise_element(w, true);
         } else {

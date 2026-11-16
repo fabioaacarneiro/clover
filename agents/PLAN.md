@@ -40,13 +40,13 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [ ] 3.7 Janela ativa x inativa (cores), borda de 1 px
 
 ## Etapa 4 — Modo tiling estilo i3
-- [ ] 4.1 Árvore de containers (split horizontal/vertical, aninhado)
-- [ ] 4.2 Layouts `splith`, `splitv`, `stacking`, `tabbed`
-- [ ] 4.3 Foco e movimento por direção; `focus parent`
-- [ ] 4.4 Workspaces 1–10 por monitor; mover janela entre workspaces
+- [x] 4.1 Árvore de containers (split horizontal/vertical, aninhado)
+- [x] 4.2 Layouts `splith`, `splitv`, `stacking`, `tabbed`
+- [x] 4.3 Foco e movimento por direção; `focus parent`
+- [x] 4.4 Workspaces 1–10 por monitor; mover janela entre workspaces
 - [ ] 4.5 Janelas flutuantes dentro do tiling (`Mod+Shift+space`)
-- [ ] 4.6 Modo de redimensionar (`Mod+r`), fullscreen (`Mod+f`)
-- [ ] 4.7 Alternar float ⇄ tiling em tempo real sem perder janelas
+- [~] 4.6 Modo de redimensionar (`Mod+r`) feito; falta fullscreen (`Mod+f`)
+- [x] 4.7 Alternar float ⇄ tiling em tempo real sem perder janelas
 - [ ] 4.8 Tela "Keyboard shortcuts" nas Configurações (editar atalhos)
 
 ## Etapa 5 — Toolkit próprio (`olwm-draw` + `olwm-ui`)

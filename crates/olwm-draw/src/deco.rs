@@ -97,6 +97,44 @@ pub fn render_titlebar(text: &mut Text, theme: &Theme, width: i32, scale: f64, s
     pm
 }
 
+/// Barra de título (ou aba) de uma janela no modo tiling: como no i3, sem botões;
+/// cores do Windows 10 (preta com foco, cinza sem). `width`/`height` em pontos lógicos.
+/// Uma linha de 1 px à direita separa as abas vizinhas.
+pub fn render_tile_title(
+    text: &mut Text,
+    theme: &Theme,
+    width: i32,
+    height: i32,
+    scale: f64,
+    title: &str,
+    focused: bool,
+) -> Pixmap {
+    let c = &theme.colors;
+    let px = |v: i32| (v as f64 * scale).round() as i32;
+    let (w, h) = (px(width).max(1), px(height).max(1));
+    let mut pm = Pixmap::new(w as u32, h as u32).expect("título com tamanho válido");
+    let (bg, fg) = if focused {
+        (c.titlebar_active, c.title_text_active)
+    } else {
+        (c.titlebar_inactive, c.title_text_inactive)
+    };
+    fill_rect(&mut pm, 0, 0, w, h, bg);
+    fill_rect(&mut pm, w - 1, 0, 1, h, c.border_inactive);
+
+    let style = Style {
+        family: &theme.font,
+        size: (theme.font_size as f64 * scale) as f32,
+        color: fg,
+    };
+    let pad = px(8);
+    let line_h = (style.size * 1.33).ceil() as i32;
+    let max_w = (w - pad * 2).max(0) as f32;
+    if max_w > 0.0 {
+        text.draw(&mut pm, title, pad, (h - line_h) / 2, Some(max_w), &style);
+    }
+    pm
+}
+
 /// Fundo (se houver) e cor do ícone de um botão.
 fn button_colors(theme: &Theme, b: Button, st: &TitleState, fg: Color) -> (Option<Color>, Color) {
     let c = &theme.colors;
@@ -160,6 +198,18 @@ mod tests {
         s.active = false;
         let pm = render_titlebar(&mut text, &t, 400, 1.0, &s);
         assert_eq!(pixel(&pm, 200, 1), Some(Color::hex(0x2B2B2B)));
+    }
+
+    #[test]
+    fn tile_title() {
+        let t = Theme::default();
+        let mut text = Text::new();
+        let pm = render_tile_title(&mut text, &t, 300, 24, 1.0, "Tab", true);
+        assert_eq!((pm.width(), pm.height()), (300, 24));
+        assert_eq!(pixel(&pm, 200, 2), Some(Color::hex(0x000000)));
+        assert_eq!(pixel(&pm, 299, 2), Some(Color::hex(0x2B2B2B)));
+        let pm = render_tile_title(&mut text, &t, 300, 24, 1.0, "Tab", false);
+        assert_eq!(pixel(&pm, 200, 2), Some(Color::hex(0x2B2B2B)));
     }
 
     #[test]

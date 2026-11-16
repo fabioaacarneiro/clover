@@ -5,7 +5,7 @@
 
 use std::time::{Duration, Instant};
 
-use olwm_config::{Action, Mods};
+use olwm_config::{Action, Mods, WmMode};
 use olwm_draw::deco::Button;
 use smithay::{
     backend::input::{
@@ -159,6 +159,7 @@ impl Olwm {
         };
         if !pointer.is_grabbed() {
             self.update_hover(pos);
+            self.focus_follows_mouse(pos);
         }
         let under = self.surface_under(pos);
         let serial = SERIAL_COUNTER.next_serial();
@@ -172,6 +173,23 @@ impl Olwm {
             },
         );
         pointer.frame(self);
+    }
+
+    /// O foco vai para a janela sob o mouse (padrão do i3; configurável nos dois modos).
+    fn focus_follows_mouse(&mut self, pos: Point<f64, Logical>) {
+        let enabled = match self.mode {
+            WmMode::Float => self.config.float.focus_follows_mouse,
+            WmMode::Tiling => self.config.tiling.focus_follows_mouse,
+        };
+        if !enabled {
+            return;
+        }
+        let Some((window, Hit::Content)) = self.frame_at(pos) else {
+            return;
+        };
+        if self.focused_window().as_ref() != Some(&window) {
+            self.focus_window(Some(&window));
+        }
     }
 
     /// Qual botão da barra de título está com o mouse em cima.
@@ -226,6 +244,11 @@ impl Olwm {
             return None;
         };
         self.focus_window(Some(&window));
+
+        // No tiling, clicar só dá o foco (barras e bordas não arrastam).
+        if self.mode == WmMode::Tiling {
+            return None;
+        }
 
         // Mod + arrastar: move (esquerdo) ou redimensiona (direito), como no i3.
         let pressed = self

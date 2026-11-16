@@ -242,6 +242,9 @@ fn draw_title(text: &mut Text, theme: &Theme, key: &DecoKey) -> (MemoryRenderBuf
 impl Olwm {
     /// Janela (de cima para baixo) e o que há nela no ponto `p`.
     pub fn frame_at(&self, p: Point<f64, Logical>) -> Option<(Window, Hit)> {
+        if self.mode == olwm_config::WmMode::Tiling {
+            return self.tiling_frame_at(p);
+        }
         let theme = &self.config.theme;
         for w in self.space.elements().rev() {
             let Some(loc) = self.space.element_location(w) else {

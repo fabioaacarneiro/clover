@@ -56,7 +56,9 @@ impl CompositorHandler for Olwm {
             let window = self.window_for_surface(&root);
             if let Some(window) = window {
                 window.on_commit();
-                self.place_new_window(&window);
+                if self.mode == olwm_config::WmMode::Float {
+                    self.place_new_window(&window);
+                }
                 crate::grabs::handle_resize_commit(self, &window);
             }
         }

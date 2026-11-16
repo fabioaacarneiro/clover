@@ -1,0 +1,30 @@
+# Float → tiling → float: a janela volta para o mesmo lugar e tamanho.
+# Janela 400x300 centralizada (conteúdo em 440,265); arrastada para (240,165).
+exec olwm-testclient --title "Keep" --color 336699 --size 400x300
+sleep 1.0
+move 500 250
+down
+move 450 220
+move 300 150
+up
+sleep 0.3
+shot float-before.png
+expect float-before.png 250 200 336699
+expect float-before.png 700 500 0063B1
+
+# Tiling: sozinha, ocupa a tela toda (abaixo da barra de 24 e da borda de 2).
+action layout_mode tiling
+sleep 0.6
+shot tiled.png
+expect tiled.png 640 400 336699
+expect tiled.png 1270 790 336699
+expect tiled.png 640 10 000000
+
+# De volta ao float: mesmo lugar e tamanho de antes.
+action layout_mode float
+sleep 0.6
+shot float-after.png
+expect float-after.png 250 200 336699
+expect float-after.png 630 455 336699
+expect float-after.png 700 500 0063B1
+expect float-after.png 300 150 000000

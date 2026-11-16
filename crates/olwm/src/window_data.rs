@@ -18,11 +18,23 @@ use smithay::{
     wayland::{compositor::with_states, shell::xdg::XdgToplevelSurfaceData},
 };
 
+use smithay::backend::renderer::element::solid::SolidColorBuffer;
+
 use crate::decorations::{DecoCache, ResizeEdge};
 
 /// Estado do olwm em cada janela.
 #[derive(Default)]
 pub struct WinData {
+    /// Número da janela (usado na árvore do tiling).
+    pub id: u64,
+    /// Workspace onde a janela está (1 a 10).
+    pub workspace: u32,
+    /// Posição e tamanho no modo float (guardados ao entrar no tiling).
+    pub float_rect: Option<Rectangle<i32, Logical>>,
+    /// Onde estava ao sair da tela por troca de workspace (modo float).
+    pub parked_at: Option<Point<i32, Logical>>,
+    /// Bordas da janela no modo tiling (cima, baixo, esquerda, direita).
+    pub tile_borders: [SolidColorBuffer; 4],
     /// Já recebeu a posição inicial (no primeiro quadro com tamanho).
     pub placed: bool,
     /// Maximizada: posição e tamanho do conteúdo para restaurar.

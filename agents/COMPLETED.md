@@ -58,3 +58,13 @@ tratados. Verificação: `tools/check.sh` (fmt, clippy `-D warnings`, testes uni
 com a única janela minimizada; dois Super+Up seguidos). Os bugs de teclado (Super
 "preso") e de popups não têm teste automático ainda: o app de teste não tem teclado nem
 menus — fica para quando o `olwm-testclient` ganhar esses recursos.
+
+## Etapa 4 — Modo tiling estilo i3 (em andamento: faltam 4.5, 4.6 tela cheia, 4.8)
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| 4.1 Árvore de containers | v0.1.5 | 2026-11-16 | 12 testes em `tiling.rs` (inserir depois do foco, remover desfazendo containers de um filho, split, foco pai/filho, pesos que somam o espaço sem sobrar ponto). |
+| 4.2 Layouts splith/splitv/tabbed/stacking | v0.1.5 | 2026-11-16 | Teste `tabbed_and_stacked`; cenário `04-tiling`: abas mostram só a janela focada, rótulos das abas na captura. |
+| 4.3 Foco e movimento por direção, foco pai | v0.1.5 | 2026-11-16 | Testes `focus_by_direction`, `move_swaps_and_leaves_container`, `move_at_root_changes_orientation`; cenário: `focus left` dentro das abas troca de aba e depois sai para a coluna vizinha. |
+| 4.4 Workspaces 1–10 | v0.1.5 | 2026-11-16 | Cenário `04-tiling`: workspace 2 vazio mostra o fundo, voltar ao 1 traz as janelas. (Por monitor: quando houver vários monitores, etapa 2.5.) |
+| 4.7 Float ⇄ tiling sem perder janelas | v0.1.5 | 2026-11-16 | Cenário `05-mode-switch` (janela arrastada no float volta ao mesmo lugar e tamanho depois do tiling); `04-tiling` (as abertas no tiling vão para o float em cascata, 60% da tela); teste `cascade`. |

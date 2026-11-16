@@ -39,7 +39,12 @@ impl Olwm {
             let elems: Vec<WaylandSurfaceRenderElement<GlesRenderer>> =
                 w.render_elements(renderer, phys, Scale::from(scale), 1.0);
             out.extend(elems.into_iter().map(OlwmElement::from));
-            self.decoration_elements(renderer, &w, scale, &mut out);
+            if self.mode == olwm_config::WmMode::Float {
+                self.decoration_elements(renderer, &w, scale, &mut out);
+            }
+        }
+        if self.mode == olwm_config::WmMode::Tiling {
+            self.tiling_elements(renderer, scale, &mut out);
         }
         out
     }

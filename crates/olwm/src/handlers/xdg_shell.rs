@@ -21,7 +21,10 @@ use smithay::{
     },
 };
 
+use olwm_config::WmMode;
+
 use crate::state::Olwm;
+use crate::window_data::with_data;
 
 impl XdgShellHandler for Olwm {
     fn xdg_shell_state(&mut self) -> &mut XdgShellState {
@@ -30,29 +33,49 @@ impl XdgShellHandler for Olwm {
 
     fn new_toplevel(&mut self, surface: ToplevelSurface) {
         let window = Window::new_wayland_window(surface);
-        // Posição provisória: a definitiva vem no primeiro quadro, já com o tamanho.
+        let id = self.next_window_id;
+        self.next_window_id += 1;
+        let workspace = self.active_workspace;
+        with_data(&window, |d| {
+            d.id = id;
+            d.workspace = workspace;
+        });
+        self.windows.push(window.clone());
+        // Posição provisória: a definitiva vem no primeiro quadro (float) ou do
+        // arranjo (tiling).
         let area = self.work_area_at(self.pointer_location);
         self.space.map_element(window.clone(), area.loc, false);
+        if self.mode == WmMode::Tiling {
+            self.tile_new_window(&window);
+        }
         self.focus_window(Some(&window));
     }
 
     fn toplevel_destroyed(&mut self, surface: ToplevelSurface) {
+        let closed = self
+            .windows
+            .iter()
+            .find(|w| w.toplevel() == Some(&surface))
+            .cloned();
+        self.windows.retain(|w| w.toplevel() != Some(&surface));
         self.minimized.retain(|w| w.toplevel() != Some(&surface));
-        if self
-            .focused_window()
-            .is_none_or(|w| w.toplevel() == Some(&surface))
-        {
-            let next = self
-                .space
-                .elements()
-                .rev()
-                .find(|w| w.toplevel() != Some(&surface))
-                .cloned();
-            self.focus_window(next.as_ref());
-        }
         self.hover = None;
         self.pressed = None;
         self.dirty = true;
+        let Some(closed) = closed else { return };
+        self.space.unmap_elem(&closed);
+        if self.mode == WmMode::Tiling {
+            let (id, workspace) = with_data(&closed, |d| (d.id, d.workspace));
+            self.tile_window_closed(id, workspace);
+            return;
+        }
+        let had_focus = match self.focused_window() {
+            Some(w) => w == closed,
+            None => true,
+        };
+        if had_focus {
+            self.focus_topmost();
+        }
     }
 
     fn new_popup(&mut self, surface: PopupSurface, _positioner: PositionerState) {
@@ -134,6 +157,8 @@ impl XdgShellHandler for Olwm {
     }
 
     fn title_changed(&mut self, _surface: ToplevelSurface) {
+        // No tiling, as barras e abas mostram o título: refaz o arranjo.
+        self.arrange();
         self.dirty = true;
     }
 

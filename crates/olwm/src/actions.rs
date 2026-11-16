@@ -7,6 +7,9 @@ use crate::state::Olwm;
 
 impl Olwm {
     pub fn run(&mut self, action: Action) {
+        if self.mode == WmMode::Tiling && self.run_tiling_action(&action) {
+            return;
+        }
         match action {
             Action::Nop => {}
             Action::Exec(cmd) => self.spawn(&cmd),
@@ -41,16 +44,30 @@ impl Olwm {
             }
             Action::SwitchWindow { forward } => self.switch_window(forward),
             Action::LayoutMode(arg) => {
-                self.mode = match (arg, self.mode) {
+                let target = match (arg, self.mode) {
                     (ModeArg::Float, _) => WmMode::Float,
                     (ModeArg::Tiling, _) => WmMode::Tiling,
                     (ModeArg::Toggle, WmMode::Float) => WmMode::Tiling,
                     (ModeArg::Toggle, WmMode::Tiling) => WmMode::Float,
                 };
-                // O arranjo lado a lado chega na etapa 4; por ora só os atalhos mudam.
-                tracing::info!("layout mode: {:?}", self.mode);
                 self.key_mode = KeyMode::Default;
+                match (self.mode, target) {
+                    (WmMode::Float, WmMode::Tiling) => self.enter_tiling(),
+                    (WmMode::Tiling, WmMode::Float) => self.leave_tiling(),
+                    _ => {}
+                }
+                tracing::info!("layout mode: {:?}", self.mode);
             }
+            Action::Workspace(name) => match workspace_number(&name) {
+                Some(n) => self.switch_workspace(n),
+                None => tracing::warn!("workspace '{name}': only numbers 1-10 are supported"),
+            },
+            Action::WorkspaceNext => self.switch_workspace_relative(true),
+            Action::WorkspacePrev => self.switch_workspace_relative(false),
+            Action::MoveToWorkspace(name) => match workspace_number(&name) {
+                Some(n) => self.move_to_workspace(n),
+                None => tracing::warn!("workspace '{name}': only numbers 1-10 are supported"),
+            },
             Action::Mode(mode) => self.key_mode = mode,
             other => tracing::info!("action not implemented yet: {other:?}"),
         }
@@ -96,4 +113,9 @@ impl Olwm {
         self.theme_generation += 1;
         tracing::info!("configuration reloaded");
     }
+}
+
+/// `"3"` → 3. Só números (o i3 aceita nomes; o olwm por enquanto não).
+fn workspace_number(name: &str) -> Option<u32> {
+    name.parse::<u32>().ok().filter(|n| *n >= 1)
 }

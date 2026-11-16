@@ -1,0 +1,70 @@
+# Modo tiling (i3). Tela 1280x800; barras de 24; borda de 2 (azul na janela em foco).
+config return { general = { mode = "tiling" } }
+exec olwm-testclient --title "A" --color AA0000
+sleep 0.6
+exec olwm-testclient --title "B" --color 00AA00
+sleep 0.6
+exec olwm-testclient --title "C" --color 0000AA
+sleep 0.8
+# Três colunas: 0..427, 427..853, 853..1280 (C em foco).
+shot three.png
+expect three.png 200 400 AA0000
+expect three.png 640 400 00AA00
+expect three.png 1060 400 0000AA
+expect three.png 1000 10 000000
+expect three.png 600 10 2B2B2B
+expect three.png 200 10 2B2B2B
+expect three.png 854 400 0078D7
+expect three.png 425 400 2B2B2B
+
+# split v na C e uma janela nova: entra embaixo dela.
+action split v
+exec olwm-testclient --title "D" --color AAAA00
+sleep 0.8
+shot split.png
+expect split.png 1060 300 0000AA
+expect split.png 1060 700 AAAA00
+expect split.png 200 400 AA0000
+
+# Abas no container da direita: só a D aparece; "focus up" troca de aba? Não:
+# nas abas, esquerda/direita trocam de aba.
+action layout tabbed
+sleep 0.6
+shot tabbed.png
+expect tabbed.png 1060 400 AAAA00
+action focus left
+sleep 0.6
+shot tab-left.png
+expect tab-left.png 1060 400 0000AA
+
+# Foco para a coluna do meio pela direção (sai das abas pela esquerda de novo).
+action focus left
+sleep 0.4
+action kill
+sleep 0.8
+shot killed.png
+expect killed.png 900 400 0000AA
+expect killed.png 900 10 000000
+expect killed.png 640 400 0078D7
+expect killed.png 200 400 AA0000
+
+# Workspace 2 vazio, depois de volta ao 1.
+action workspace 2
+sleep 0.4
+shot ws2.png
+expect ws2.png 640 400 0063B1
+action workspace 1
+sleep 0.6
+shot ws1.png
+expect ws1.png 200 400 AA0000
+
+# Volta para o float: as janelas abertas no tiling ganham 60% da tela, em cascata
+# a partir do meio (768x480; a primeira em (256, 175), a seguinte 30 abaixo/à direita).
+action layout_mode toggle
+sleep 0.8
+shot float.png
+expect float.png 30 400 0063B1
+expect float.png 1250 400 0063B1
+expect float.png 270 300 AA0000
+expect float.png 1040 640 0000AA
+expect float.png 300 160 2B2B2B

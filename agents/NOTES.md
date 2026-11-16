@@ -45,3 +45,11 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
 - Para decidir "maximizar ou restaurar", olhar o estado **pendente** (pedido mais
   recente), não o atual (o que o app já confirmou).
 - Teste de mouse na janela: popups primeiro (`WindowSurfaceType::POPUP`), depois a moldura.
+
+## Tiling
+- O xdg-shell não deixa mandar *configure* antes do primeiro commit do app: o tamanho
+  do arranjo fica no estado pendente e vai junto com o configure inicial
+  (`send_if_ready` em `tiling_ops.rs`).
+- O título chega depois do arranjo (o app manda o título após criar a janela): o
+  `title_changed` refaz o arranjo para as barras/abas mostrarem o texto.
+- Janelas atrás de outra aba saem do `Space` (não recebem quadros nem cliques).

@@ -46,6 +46,9 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 | `decorations.rs` | Moldura: barra de título, borda e "o que há sob o mouse". |
 | `float_ops.rs` | Modo float: posicionar, maximizar, minimizar, fechar. |
 | `grabs.rs` | Arrastar (mover) e redimensionar com o mouse. |
+| `tiling.rs` | A árvore de containers do i3 — só lógica, sem Smithay, com muitos testes. |
+| `tiling_ops.rs` | Liga a árvore às janelas: arranjar, trocar float ⇄ tiling, ações do i3, barras do tiling. |
+| `workspaces.rs` | Workspaces 1 a 10 (nos dois modos). |
 | `render.rs` | Monta a lista do que desenhar em cada quadro. |
 | `debug.rs` | Comandos de teste (captura de tela, mover o mouse, clicar). |
 
@@ -106,6 +109,17 @@ tiling ainda está sendo feito), `Mod+Shift+c` relê a configuração.
 Rodar direto no hardware (sessão de verdade, numa TTY) ainda não está pronto (etapa 2.5).
 
 ---
+
+### Modo tiling (i3)
+
+`Mod+Shift+t` alterna float ⇄ tiling a qualquer momento (as janelas do float voltam
+para o mesmo lugar). Para começar já no tiling: `general = { mode = "tiling" }`.
+Atalhos padrão do i3 (`Mod` = Super): `Mod+Enter` terminal, `Mod+Shift+q` fecha,
+`Mod+j/k/l/;` ou setas movem o foco, com `Shift` movem a janela, `Mod+h`/`Mod+v`
+split, `Mod+s`/`Mod+w`/`Mod+e` pilha/abas/alternar split, `Mod+a` foco no container
+pai, `Mod+1..0` workspaces, `Mod+Shift+1..0` manda a janela, `Mod+r` modo de
+redimensionar (setas ou j/k/l/;; `Esc` sai). Ainda não: janelas flutuantes dentro do
+tiling (`Mod+Shift+space`) e tela cheia (`Mod+f`).
 
 ## 3. Configuração
 

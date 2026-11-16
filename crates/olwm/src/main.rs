@@ -10,6 +10,9 @@
 //! - `decorations.rs`: barra de título, borda e "onde o mouse está";
 //! - `float_ops.rs`: mover, maximizar, minimizar... no modo float;
 //! - `grabs.rs`: arrastar e redimensionar com o mouse;
+//! - `tiling.rs`: a árvore de containers do modo tiling (i3), só lógica;
+//! - `tiling_ops.rs`: aplica a árvore às janelas, ações do i3, barras do tiling;
+//! - `workspaces.rs`: workspaces 1 a 10;
 
 //! - `render.rs`: o que desenhar em cada quadro;
 //! - `debug.rs`: comandos para os testes automáticos.
@@ -25,8 +28,11 @@ mod handlers;
 mod input;
 mod render;
 mod state;
+mod tiling;
+mod tiling_ops;
 
 mod window_data;
+mod workspaces;
 
 use std::process::ExitCode;
 
