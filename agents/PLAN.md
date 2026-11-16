@@ -14,10 +14,10 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 0.4 Script de verificação `tools/check.sh` (fmt, clippy, test)
 
 ## Etapa 1 — Configuração em Lua (`olwm-config`)
-- [ ] 1.1 Estrutura `Config` com padrões (geral, tema, janelas, tiling, atalhos, painel, papel de parede, autostart)
-- [ ] 1.2 Carregar `~/.config/olwm/config.lua` (tabela retornada mesclada sobre os padrões; erros não derrubam o WM)
-- [ ] 1.3 Gerar o arquivo padrão comentado quando não existir (`olwm --write-default-config`)
-- [ ] 1.4 Atalhos: parser `Mod4+Shift+q` → combinação; conjuntos `global`, `float`, `tiling` (padrões do i3)
+- [x] 1.1 Estrutura `Config` com padrões (geral, tema, janelas, tiling, atalhos, painel, papel de parede, autostart)
+- [x] 1.2 Carregar `~/.config/olwm/config.lua` (tabela retornada mesclada sobre os padrões; erros não derrubam o WM)
+- [x] 1.3 Gerar o arquivo padrão comentado quando não existir (`olwm --write-default-config`)
+- [x] 1.4 Atalhos: parser `Mod4+Shift+q` → combinação; conjuntos `global`, `float`, `tiling` (padrões do i3)
 - [ ] 1.5 Recarregar ao salvar (inotify) e pelo atalho `Mod4+Shift+c`
 
 ## Etapa 2 — Compositor base (Smithay)
