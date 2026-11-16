@@ -86,6 +86,16 @@ pub struct Colors {
     pub menu: Color,
     pub menu_text: Color,
     pub menu_hover: Color,
+    /// Fundo das janelas dos apps do olwm (Configurações, arquivos...).
+    pub window: Color,
+    pub window_text: Color,
+    /// Texto apagado (descrições, dicas).
+    pub text_dim: Color,
+    /// Botões, campos e trilhos.
+    pub control: Color,
+    pub control_hover: Color,
+    pub control_pressed: Color,
+    pub control_border: Color,
 }
 
 impl Default for Colors {
@@ -111,6 +121,13 @@ impl Default for Colors {
             menu: Color::hex(0x1F1F1F),
             menu_text: Color::hex(0xFFFFFF),
             menu_hover: Color::hex(0x3D3D3D),
+            window: Color::hex(0x000000),
+            window_text: Color::hex(0xFFFFFF),
+            text_dim: Color::hex(0x999999),
+            control: Color::hex(0x333333),
+            control_hover: Color::hex(0x454545),
+            control_pressed: Color::hex(0x666666),
+            control_border: Color::hex(0x999999),
         }
     }
 }

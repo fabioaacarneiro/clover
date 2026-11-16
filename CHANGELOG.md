@@ -2,6 +2,19 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.3.2 — 2026-11-16
+- Etapa 5 (toolkit dos apps, decisão D14): crate `olwm-ui` no modo imediato. Janela
+  Wayland (barra do olwm, teclado com repetição, mouse, rolagem, escala) e widgets no
+  visual do Windows 10 escuro: título, texto, botão e botão de destaque, interruptor
+  (pílula), caixa de seleção, rádio, deslizante, campo de texto, item de lista, item do
+  menu lateral (barra azul), separador, área com rolagem, imagem; layout com `row` e
+  `sidebar`. Exemplo `gallery`.
+- `olwm-draw`: círculos e pílulas. Cores novas no tema para os apps: `window`,
+  `window_text`, `text_dim`, `control`, `control_hover`, `control_pressed`,
+  `control_border`.
+- Testes: 4 de widgets sem Wayland (clique, interruptor, campo de texto, rolagem) e o
+  cenário `15-ui-gallery` (a galeria clicada de verdade dentro do olwm).
+
 ## v0.3.1 — 2026-11-16
 - Etapa 8 (papel de parede, desenhado pelo compositor atrás de tudo): JPEG e PNG,
   modos `fill` (preencher), `fit` (ajustar, com faixas da cor de fundo), `stretch`

@@ -70,7 +70,7 @@ def run_scenario(path: Path) -> list[str]:
         "XDG_RUNTIME_DIR": str(runtime),
         "OLWM_CONFIG": str(runtime / "config.lua"),
         "OLWM_DEBUG_CTL": "1",
-        "PATH": f"{BIN}:{env.get('PATH', '')}",
+        "PATH": f"{BIN}:{BIN / 'examples'}:{env.get('PATH', '')}",
         "RUST_LOG": "olwm=info,smithay=warn",
         "XDG_DATA_HOME": str(share),
         "XDG_DATA_DIRS": str(share),
@@ -155,8 +155,9 @@ def run_scenario(path: Path) -> list[str]:
 
 def main():
     flt = sys.argv[1] if len(sys.argv) > 1 else ""
-    build = subprocess.run(["cargo", "build", "-q", "-p", "olwm", "-p", "olwm-testclient"], cwd=ROOT)
-    if build.returncode != 0:
+    build = subprocess.run(["cargo", "build", "-q", "--workspace"], cwd=ROOT)
+    examples = subprocess.run(["cargo", "build", "-q", "-p", "olwm-ui", "--examples"], cwd=ROOT)
+    if build.returncode != 0 or examples.returncode != 0:
         sys.exit(1)
     if Image is None:
         print("aviso: sem o Pillow (python3-pil), as linhas 'expect' são puladas")

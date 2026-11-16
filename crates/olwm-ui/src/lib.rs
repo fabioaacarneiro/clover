@@ -1,0 +1,27 @@
+//! Toolkit dos apps do olwm (Configurações, arquivos, central de apps, terminal):
+//! janelas Wayland e widgets no visual do Windows 10 escuro, no modo **imediato**
+//! (decisão D14). Um app é um `impl App` com um método `ui` que descreve a tela:
+//!
+//! ```ignore
+//! fn ui(&mut self, ui: &mut Ui) {
+//!     ui.heading("Mouse");
+//!     ui.toggle("Natural scrolling", &mut self.natural);
+//!     if ui.button("Apply").clicked { self.save(); }
+//! }
+//! ```
+//!
+//! Partes:
+//! - `input.rs`: o que aconteceu no teclado e no mouse;
+//! - `ui.rs`: o núcleo (layout, interação, desenho);
+//! - `widgets.rs`: botões, interruptores, campos, listas...;
+//! - `window.rs`: a janela Wayland (smithay-client-toolkit) que roda o app.
+
+pub mod input;
+pub mod ui;
+pub mod widgets;
+pub mod window;
+
+pub use input::{Input, Key};
+pub use olwm_config::{Color, Theme};
+pub use ui::{Memory, Rect, Response, Ui};
+pub use window::{App, run};

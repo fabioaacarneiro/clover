@@ -1,0 +1,449 @@
+//! A janela Wayland que roda um app do olwm (com o smithay-client-toolkit).
+//!
+//! O ciclo: chegam eventos (mouse, teclado, novo tamanho) → guardamos em `Input` →
+//! desenhamos de novo: o `App::ui` descreve a tela num `Pixmap` → copiamos para um
+//! buffer de memória compartilhada (`wl_shm`) e entregamos ao olwm.
+//!
+//! A barra de título é a do olwm (pedimos ao servidor), como nas outras janelas.
+
+use std::time::Duration;
+
+use olwm_config::Config;
+use olwm_draw::Pixmap;
+use olwm_draw::text::Text;
+use smithay_client_toolkit::{
+    compositor::{CompositorHandler, CompositorState},
+    delegate_registry,
+    output::{OutputHandler, OutputState},
+    reexports::{
+        calloop::{EventLoop, LoopHandle},
+        calloop_wayland_source::WaylandSource,
+    },
+    registry::{ProvidesRegistryState, RegistryState},
+    registry_handlers,
+    seat::{
+        Capability, SeatHandler, SeatState,
+        keyboard::{KeyEvent, KeyboardHandler, Keysym, Modifiers, RawModifiers},
+        pointer::{PointerEvent, PointerEventKind, PointerHandler},
+    },
+    shell::{
+        WaylandSurface,
+        xdg::{
+            XdgShell,
+            window::{Window, WindowConfigure, WindowDecorations, WindowHandler},
+        },
+    },
+    shm::{Shm, ShmHandler, slot::SlotPool},
+};
+use wayland_client::{
+    Connection, QueueHandle,
+    globals::registry_queue_init,
+    protocol::{wl_keyboard, wl_output, wl_pointer, wl_seat, wl_shm, wl_surface},
+};
+
+use crate::input::{Input, Key};
+use crate::ui::{Memory, Ui};
+
+/// Um app do olwm: diz o título e descreve a tela a cada desenho.
+pub trait App {
+    fn title(&self) -> String;
+    /// Nome do app para o olwm (o nome do arquivo `.desktop`, ex.: `olwm-settings`).
+    fn app_id(&self) -> String;
+    /// Tamanho inicial da janela (pontos).
+    fn size(&self) -> (u32, u32) {
+        (900, 600)
+    }
+    /// Descreve a tela (chamado a cada desenho).
+    fn ui(&mut self, ui: &mut Ui);
+}
+
+/// Abre a janela e roda o app até ela ser fechada.
+pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
+    let conn = Connection::connect_to_env()?;
+    let (globals, queue) = registry_queue_init(&conn)?;
+    let qh = queue.handle();
+    let mut event_loop: EventLoop<Runner> = EventLoop::try_new()?;
+    WaylandSource::new(conn.clone(), queue)
+        .insert(event_loop.handle())
+        .map_err(|e| e.error)?;
+
+    let compositor = CompositorState::bind(&globals, &qh)?;
+    let xdg_shell = XdgShell::bind(&globals, &qh)?;
+    let shm = Shm::bind(&globals, &qh)?;
+
+    let surface = compositor.create_surface(&qh);
+    let window = xdg_shell.create_window(surface, WindowDecorations::RequestServer, &qh);
+    window.set_title(app.title());
+    window.set_app_id(app.app_id());
+    window.set_min_size(Some((320, 240)));
+    window.commit();
+
+    let (width, height) = app.size();
+    let pool = SlotPool::new((width * height * 4) as usize, &shm)?;
+    let mut runner = Runner {
+        registry_state: RegistryState::new(&globals),
+        seat_state: SeatState::new(&globals, &qh),
+        output_state: OutputState::new(&globals, &qh),
+        shm,
+        pool,
+        window,
+        loop_handle: event_loop.handle(),
+        keyboard: None,
+        pointer: None,
+        width,
+        height,
+        scale: 1,
+        configured: false,
+        needs_redraw: true,
+        exit: false,
+        ctrl_held: false,
+        input: Input::default(),
+        memory: Memory::default(),
+        text: Text::new(),
+        config: Config::load(),
+        app: Box::new(app),
+    };
+    while !runner.exit {
+        event_loop.dispatch(Duration::from_millis(250), &mut runner)?;
+        if runner.needs_redraw && runner.configured {
+            runner.draw();
+        }
+    }
+    Ok(())
+}
+
+/// O estado da janela enquanto o app roda.
+struct Runner {
+    registry_state: RegistryState,
+    seat_state: SeatState,
+    output_state: OutputState,
+    shm: Shm,
+    pool: SlotPool,
+    window: Window,
+    loop_handle: LoopHandle<'static, Runner>,
+    keyboard: Option<wl_keyboard::WlKeyboard>,
+    pointer: Option<wl_pointer::WlPointer>,
+    /// Tamanho em pontos e a escala (inteira) da tela.
+    width: u32,
+    height: u32,
+    scale: i32,
+    configured: bool,
+    needs_redraw: bool,
+    exit: bool,
+    ctrl_held: bool,
+    input: Input,
+    memory: Memory,
+    text: Text,
+    config: Config,
+    app: Box<dyn App>,
+}
+
+impl Runner {
+    /// Desenha a tela inteira e entrega ao olwm.
+    fn draw(&mut self) {
+        self.needs_redraw = false;
+        let scale = self.scale.max(1);
+        let (w, h) = (self.width as i32 * scale, self.height as i32 * scale);
+        let Some(mut pm) = Pixmap::new(w as u32, h as u32) else {
+            return;
+        };
+        let theme = self.config.theme.clone();
+        {
+            let mut ui = Ui::new(
+                &mut pm,
+                &mut self.text,
+                &theme,
+                &self.input,
+                &mut self.memory,
+                scale as f64,
+            );
+            ui.fill_background(theme.colors.window);
+            self.app.ui(&mut ui);
+            ui.finish();
+        }
+        self.input.end_frame();
+        // Um clique mudou algo já desenhado: desenha de novo (sem entrada nova).
+        if std::mem::take(&mut self.memory.repaint) {
+            self.needs_redraw = true;
+        }
+
+        let Ok((buffer, canvas)) = self.pool.create_buffer(w, h, w * 4, wl_shm::Format::Argb8888) else {
+            return;
+        };
+        // tiny-skia: R, G, B, A na memória; Wayland ARGB8888: B, G, R, A.
+        let (dst_pixels, _) = canvas.as_chunks_mut::<4>();
+        let (src_pixels, _) = pm.data().as_chunks::<4>();
+        for (dst, src) in dst_pixels.iter_mut().zip(src_pixels) {
+            *dst = [src[2], src[1], src[0], src[3]];
+        }
+        let surface = self.window.wl_surface();
+        surface.set_buffer_scale(scale);
+        surface.damage_buffer(0, 0, w, h);
+        if buffer.attach_to(surface).is_ok() {
+            self.window.commit();
+        }
+    }
+
+    fn key(&mut self, event: &KeyEvent) {
+        let key = match event.keysym {
+            Keysym::BackSpace => Some(Key::Backspace),
+            Keysym::Delete => Some(Key::Delete),
+            Keysym::Return | Keysym::KP_Enter => Some(Key::Enter),
+            Keysym::Escape => Some(Key::Escape),
+            Keysym::Tab => Some(Key::Tab),
+            Keysym::Left => Some(Key::Left),
+            Keysym::Right => Some(Key::Right),
+            Keysym::Up => Some(Key::Up),
+            Keysym::Down => Some(Key::Down),
+            Keysym::Home => Some(Key::Home),
+            Keysym::End => Some(Key::End),
+            _ => None,
+        };
+        match key {
+            Some(k) => self.input.keys.push(k),
+            None => {
+                // Texto digitado (Ctrl+letra é atalho, não texto).
+                if let Some(text) = &event.utf8
+                    && !self.ctrl_held
+                {
+                    self.input.text.push_str(text);
+                }
+            }
+        }
+        self.needs_redraw = true;
+    }
+}
+
+impl CompositorHandler for Runner {
+    fn scale_factor_changed(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        factor: i32,
+    ) {
+        self.scale = factor.max(1);
+        self.needs_redraw = true;
+    }
+    fn transform_changed(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        _: wl_output::Transform,
+    ) {
+    }
+    fn frame(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: u32) {}
+    fn surface_enter(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        _: &wl_output::WlOutput,
+    ) {
+    }
+    fn surface_leave(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        _: &wl_output::WlOutput,
+    ) {
+    }
+}
+
+impl OutputHandler for Runner {
+    fn output_state(&mut self) -> &mut OutputState {
+        &mut self.output_state
+    }
+    fn new_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+    fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+    fn output_destroyed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+}
+
+impl WindowHandler for Runner {
+    fn request_close(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &Window) {
+        self.exit = true;
+    }
+
+    fn configure(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &Window, cfg: WindowConfigure, _: u32) {
+        if let Some(w) = cfg.new_size.0 {
+            self.width = w.get();
+        }
+        if let Some(h) = cfg.new_size.1 {
+            self.height = h.get();
+        }
+        self.configured = true;
+        self.needs_redraw = true;
+    }
+}
+
+impl SeatHandler for Runner {
+    fn seat_state(&mut self) -> &mut SeatState {
+        &mut self.seat_state
+    }
+    fn new_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
+
+    fn new_capability(
+        &mut self,
+        _: &Connection,
+        qh: &QueueHandle<Self>,
+        seat: wl_seat::WlSeat,
+        capability: Capability,
+    ) {
+        if capability == Capability::Keyboard && self.keyboard.is_none() {
+            // Tecla segurada repete (o mesmo que apertar de novo).
+            let repeat = Box::new(
+                |runner: &mut Runner, _: &wl_keyboard::WlKeyboard, event: KeyEvent| runner.key(&event),
+            );
+            let keyboard =
+                self.seat_state
+                    .get_keyboard_with_repeat(qh, &seat, None, self.loop_handle.clone(), repeat);
+            self.keyboard = keyboard.ok();
+        }
+        if capability == Capability::Pointer && self.pointer.is_none() {
+            self.pointer = self.seat_state.get_pointer(qh, &seat).ok();
+        }
+    }
+
+    fn remove_capability(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: wl_seat::WlSeat,
+        capability: Capability,
+    ) {
+        if capability == Capability::Keyboard
+            && let Some(k) = self.keyboard.take()
+        {
+            k.release();
+        }
+        if capability == Capability::Pointer
+            && let Some(p) = self.pointer.take()
+        {
+            p.release();
+        }
+    }
+
+    fn remove_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
+}
+
+impl KeyboardHandler for Runner {
+    fn enter(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        _: &wl_surface::WlSurface,
+        _: u32,
+        _: &[u32],
+        _: &[Keysym],
+    ) {
+    }
+
+    fn leave(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        _: &wl_surface::WlSurface,
+        _: u32,
+    ) {
+    }
+
+    fn press_key(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        _: u32,
+        event: KeyEvent,
+    ) {
+        self.key(&event);
+    }
+
+    fn repeat_key(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        _: u32,
+        event: KeyEvent,
+    ) {
+        self.key(&event);
+    }
+
+    fn release_key(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        _: u32,
+        _: KeyEvent,
+    ) {
+    }
+
+    fn update_modifiers(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        _: u32,
+        modifiers: Modifiers,
+        _: RawModifiers,
+        _: u32,
+    ) {
+        self.ctrl_held = modifiers.ctrl;
+    }
+}
+
+impl PointerHandler for Runner {
+    fn pointer_frame(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_pointer::WlPointer,
+        events: &[PointerEvent],
+    ) {
+        const BTN_LEFT: u32 = 0x110;
+        for event in events {
+            let pos = (event.position.0 as f32, event.position.1 as f32);
+            match event.kind {
+                PointerEventKind::Enter { .. } | PointerEventKind::Motion { .. } => {
+                    self.input.pointer = Some(pos)
+                }
+                PointerEventKind::Leave { .. } => self.input.pointer = None,
+                PointerEventKind::Press { button: BTN_LEFT, .. } => {
+                    self.input.pointer = Some(pos);
+                    self.input.pressed = true;
+                    self.input.button_down = true;
+                }
+                PointerEventKind::Release { button: BTN_LEFT, .. } => {
+                    self.input.pointer = Some(pos);
+                    self.input.released = true;
+                    self.input.button_down = false;
+                }
+                PointerEventKind::Axis { vertical, .. } => self.input.scroll += vertical.absolute as f32,
+                _ => {}
+            }
+        }
+        self.needs_redraw = true;
+    }
+}
+
+impl ShmHandler for Runner {
+    fn shm_state(&mut self) -> &mut Shm {
+        &mut self.shm
+    }
+}
+
+delegate_registry!(Runner);
+
+impl ProvidesRegistryState for Runner {
+    fn registry(&mut self) -> &mut RegistryState {
+        &mut self.registry_state
+    }
+    registry_handlers![OutputState, SeatState];
+}
+
+smithay_client_toolkit::delegate_dispatch2!(Runner);

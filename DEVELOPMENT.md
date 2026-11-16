@@ -162,6 +162,31 @@ cargo install --locked --git https://github.com/Supreeeme/xwayland-satellite
 Desligar: `general = { xwayland = false }`. O log do olwm mostra
 `X11 apps on DISPLAY=:N` quando funcionou.
 
+### Fazer um app com o `olwm-ui`
+
+```rust
+use olwm_ui::{App, Ui};
+
+#[derive(Default)]
+struct Mouse { natural: bool, speed: f64 }
+
+impl App for Mouse {
+    fn title(&self) -> String { "Mouse".into() }
+    fn app_id(&self) -> String { "olwm-mouse".into() }
+    fn ui(&mut self, ui: &mut Ui) {
+        ui.padding(24.0);
+        ui.heading("Mouse");
+        ui.toggle("Natural scrolling", &mut self.natural);
+        ui.slider("Speed", &mut self.speed, -1.0, 1.0);
+        if ui.accent_button("Apply").clicked { /* salvar */ }
+    }
+}
+
+fn main() { olwm_ui::run(Mouse::default()).unwrap(); }
+```
+
+Todos os widgets: `cargo run -p olwm-ui --example gallery` (dentro do olwm).
+
 ## 3. Configuração
 
 ```sh

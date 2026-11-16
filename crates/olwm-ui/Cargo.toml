@@ -1,0 +1,12 @@
+[package]
+name = "olwm-ui"
+description = "Toolkit dos apps do olwm: janelas Wayland e widgets no visual do Windows 10 (modo imediato)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+olwm-config.workspace = true
+olwm-draw.workspace = true
+smithay-client-toolkit = { version = "0.21", default-features = false, features = ["calloop", "xkbcommon"] }
+wayland-client = "0.31"

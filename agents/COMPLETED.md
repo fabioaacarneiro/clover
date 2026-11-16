@@ -122,3 +122,11 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 |----------|--------|------|-----------|
 | 8.1 Modos de encaixe | v0.3.1 | 2026-11-16 | Testes `placement` (imagem 400×200 em 1280×800 nos 4 modos), `load_and_draw`, `home`. Cenário `14-wallpaper`: preencher corta as laterais; ajustar deixa faixas em cima/embaixo; centralizar em (440,300); esticar cobre tudo; janela fica na frente. |
 | 8.2 Por monitor / panorâmico (parcial) | v0.3.1 | 2026-11-16 | Código feito (`wallpaper_plan`); sem teste automático: o backend headless tem um monitor só. Fica `[~]`. |
+
+## Etapa 5 — continuação
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| 5.2 Cliente Wayland | v0.3.2 | 2026-11-16 | Cenário `15-ui-gallery`: a galeria abre dentro do olwm headless com a barra do servidor; cliques pelo Wayland ligam o interruptor e trocam de página. |
+| 5.3 Widgets (parcial) | v0.3.2 | 2026-11-16 | Testes `button_click_needs_press_and_release_on_it`, `toggle_flips`, `text_input_types_when_focused`, `scroll_area_clips_and_scrolls`; conferência visual da galeria. Faltam árvore, abas e menu suspenso. |
+| 5.4 Tema do config | v0.3.2 | 2026-11-16 | `default_file_matches_defaults` com as cores novas; a galeria usa `theme.colors.window` (preto) e `menu` (#1F1F1F) — conferido no cenário. |

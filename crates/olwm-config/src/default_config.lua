@@ -102,6 +102,14 @@ return {
       menu = "#1F1F1F",
       menu_text = "#FFFFFF",
       menu_hover = "#3D3D3D",
+      -- olwm apps (Settings, Files...).
+      window = "#000000",
+      window_text = "#FFFFFF",
+      text_dim = "#999999",
+      control = "#333333",
+      control_hover = "#454545",
+      control_pressed = "#666666",
+      control_border = "#999999",
     },
   },
 

@@ -41,6 +41,79 @@ pub fn stroke_rect(pm: &mut Pixmap, x: i32, y: i32, w: i32, h: i32, t: i32, c: C
     fill_rect(pm, x + w - t, y + t, t, h - 2 * t, c);
 }
 
+/// Círculo cheio (com antisserrilhado), centro `(cx, cy)` e raio `r` em pixels.
+pub fn fill_circle(pm: &mut Pixmap, cx: f32, cy: f32, r: f32, c: Color) {
+    let Some(path) = tiny_skia::PathBuilder::from_circle(cx, cy, r) else {
+        return;
+    };
+    let mut paint = tiny_skia::Paint {
+        anti_alias: true,
+        ..tiny_skia::Paint::default()
+    };
+    paint.set_color(sk(c));
+    pm.fill_path(
+        &path,
+        &paint,
+        tiny_skia::FillRule::Winding,
+        tiny_skia::Transform::identity(),
+        None,
+    );
+}
+
+/// Contorno de círculo de espessura `t`.
+pub fn stroke_circle(pm: &mut Pixmap, cx: f32, cy: f32, r: f32, t: f32, c: Color) {
+    let Some(path) = tiny_skia::PathBuilder::from_circle(cx, cy, r - t / 2.0) else {
+        return;
+    };
+    let mut paint = tiny_skia::Paint {
+        anti_alias: true,
+        ..tiny_skia::Paint::default()
+    };
+    paint.set_color(sk(c));
+    let stroke = tiny_skia::Stroke {
+        width: t,
+        ..tiny_skia::Stroke::default()
+    };
+    pm.stroke_path(&path, &paint, &stroke, tiny_skia::Transform::identity(), None);
+}
+
+/// Pílula (retângulo com as pontas redondas), cheia ou só o contorno (`t > 0`).
+pub fn pill(pm: &mut Pixmap, x: f32, y: f32, w: f32, h: f32, t: f32, c: Color) {
+    let r = h / 2.0;
+    let inset = t / 2.0;
+    let (x, y, w, h, r) = (x + inset, y + inset, w - t, h - t, r - inset);
+    let mut pb = tiny_skia::PathBuilder::new();
+    pb.move_to(x + r, y);
+    pb.line_to(x + w - r, y);
+    pb.quad_to(x + w, y, x + w, y + r);
+    pb.quad_to(x + w, y + h, x + w - r, y + h);
+    pb.line_to(x + r, y + h);
+    pb.quad_to(x, y + h, x, y + r);
+    pb.quad_to(x, y, x + r, y);
+    pb.close();
+    let Some(path) = pb.finish() else { return };
+    let mut paint = tiny_skia::Paint {
+        anti_alias: true,
+        ..tiny_skia::Paint::default()
+    };
+    paint.set_color(sk(c));
+    if t > 0.0 {
+        let stroke = tiny_skia::Stroke {
+            width: t,
+            ..tiny_skia::Stroke::default()
+        };
+        pm.stroke_path(&path, &paint, &stroke, tiny_skia::Transform::identity(), None);
+    } else {
+        pm.fill_path(
+            &path,
+            &paint,
+            tiny_skia::FillRule::Winding,
+            tiny_skia::Transform::identity(),
+            None,
+        );
+    }
+}
+
 /// Cor de um pixel (para testes e conferências), já sem a pré-multiplicação.
 pub fn pixel(pm: &Pixmap, x: u32, y: u32) -> Option<Color> {
     let p = pm.pixel(x, y)?.demultiply();

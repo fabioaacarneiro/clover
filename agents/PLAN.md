@@ -51,9 +51,9 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 
 ## Etapa 5 — Toolkit próprio (`olwm-draw` + `olwm-ui`)
 - [x] 5.1 Desenho: retângulos, traços de 1 px, texto (`cosmic-text`), ícones dos botões
-- [ ] 5.2 Cliente Wayland (smithay-client-toolkit): janelas e layer-shell
-- [ ] 5.3 Widgets flat Win10: botão, campo de texto, lista, árvore, abas, menu, barra de rolagem, caixa de seleção, deslizante
-- [ ] 5.4 Tema (claro/escuro, cor de destaque) lido do `config.lua`
+- [x] 5.2 Cliente Wayland (smithay-client-toolkit): janelas com a barra do olwm, teclado (com repetição), mouse, rolagem, escala (layer-shell não é preciso: o painel é do compositor, D13)
+- [~] 5.3 Widgets flat Win10 — feitos: título, texto, botão (normal e destaque), interruptor, caixa de seleção, rádio, deslizante, campo de texto, item de lista, item do menu lateral, separador, área com rolagem, imagem; faltam: árvore, abas, menu suspenso
+- [x] 5.4 Tema lido do `config.lua` (cores novas `window`, `control`... e a de destaque)
 
 ## Etapa 6 — Painel (barra de tarefas)
 - [x] 6.1 Botão Iniciar, ícones dos programas (só ícone), clique minimiza/restaura

@@ -1,0 +1,24 @@
+# Toolkit dos apps (olwm-ui): a galeria de widgets numa janela do olwm, clicada de
+# verdade pelo Wayland. Janela 900x600 centralizada: conteúdo em (190, 115).
+config return { panel = { enabled = false } }
+exec gallery
+sleep 1.5
+shot gallery.png
+# Fundo preto da janela, menu lateral #1F1F1F, barra azul no item escolhido.
+expect gallery.png 800 650 000000
+expect gallery.png 300 650 1F1F1F
+expect gallery.png 192 145 0078D7
+# Interruptor do Wi-Fi desligado: só contorno. Clicar liga (pílula azul).
+# Conteúdo da direita começa em (190+240+24, 115+24); o interruptor fica em y≈+76.
+move 470 222
+click
+sleep 0.5
+shot toggled.png
+expect toggled.png 480 222 0078D7
+# Página "Lists": clica no segundo item do menu lateral.
+move 300 197
+click
+sleep 0.5
+shot lists.png
+expect lists.png 192 197 0078D7
+expect lists.png 192 145 1F1F1F
