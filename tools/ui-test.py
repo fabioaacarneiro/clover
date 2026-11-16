@@ -22,6 +22,8 @@ Linhas do cenário:
   png NOME L A RRGGBB RRGGBB      (só no começo) cria NOME.png (metade esquerda de uma
                                   cor, direita de outra); no config, use $RUNTIME/NOME.png
   mkdir CAMINHO / touch CAMINHO   (só no começo) cria pasta/arquivo no HOME de teste
+  write CAMINHO TEXTO             (só no começo) escreve TEXTO num arquivo da pasta
+                                  temporária do teste (ex.: terminal.lua, home/x.sh)
                                   (os apps de teste nunca veem o seu HOME de verdade)
   app ID|Nome|Comando             (só no começo) um app instalado de teste (.desktop);
                                   o olwm só enxerga os apps de teste, nunca os do sistema
@@ -69,6 +71,13 @@ def run_scenario(path: Path) -> list[str]:
             target = home / l[6:].strip()
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text("test\n")
+
+    for l in lines:
+        if l.startswith("write "):
+            name, _, text = l[6:].partition(" ")
+            target = runtime / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text + "\n")
 
     # Apps de teste: o olwm não vê os apps instalados no computador.
     share = runtime / "share"
@@ -133,7 +142,7 @@ def run_scenario(path: Path) -> list[str]:
 
         for n, line in enumerate(lines, 1):
             line = line.strip()
-            if not line or line.startswith("#") or line.startswith(("config ", "env ", "app ", "png ", "mkdir ", "touch ", "args ")):
+            if not line or line.startswith("#") or line.startswith(("config ", "env ", "app ", "png ", "mkdir ", "touch ", "args ", "write ")):
                 continue
             word, _, rest = line.partition(" ")
             if word == "sleep":

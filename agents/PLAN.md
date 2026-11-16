@@ -102,8 +102,8 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [ ] 13.4 CI que gera pacotes prontos (.deb/.rpm/PKGBUILD) — combinado para o final
 
 ## Etapa 14 — Terminal próprio (`olwm-terminal`, regra 16)
-- [ ] 14.1 Decidir com o usuário: núcleo do terminal (parser VT/xterm) escrito do zero ou com crate pronto
-- [ ] 14.2 Emulação completa para o nvim: cores 24 bits, tela alternativa, mouse, bracketed paste, cursor em formas, títulos, OSC 52 (área de transferência)
+- [x] 14.1 Decidir com o usuário: núcleo do terminal (parser VT/xterm) escrito do zero ou com crate pronto (do zero, D19)
+- [~] 14.2 Emulação completa para o nvim: cores 24 bits, tela alternativa, mouse, bracketed paste, cursor em formas, títulos, OSC 52 (área de transferência) — falta levar o OSC 52 à área de transferência (14.5)
 - [ ] 14.3 Nerd Font (glifos largos e ícones), ligaduras opcionais, fallback de fontes
-- [ ] 14.4 Configuração em `~/.config/olwm/terminal.lua` (fonte, cores, atalhos, rolagem, opacidade não: visual flat)
+- [x] 14.4 Configuração em `~/.config/olwm/terminal.lua` (fonte, cores, atalhos, rolagem, opacidade não: visual flat)
 - [ ] 14.5 Rolagem, seleção, copiar/colar, abas ou janelas, desempenho (leve)

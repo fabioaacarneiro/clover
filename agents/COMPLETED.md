@@ -172,3 +172,10 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 |----------|--------|------|-----------|
 | 13.1–13.3 | v0.3.10 | 2026-11-16 | `tools/test-install.sh` (no `check.sh`): instala com `--destdir` numa pasta temporária, confere os 9 arquivos, o executável, o `/etc/greetd/config.toml` com `olwm --greeter`; desinstala e confere que saiu. `--deps` e a instalação de verdade (com sudo) não rodam aqui de propósito. |
 | 12.4 Bloqueio de tela | v0.3.11 | 2026-11-16 | Teste `unknown_user_is_refused` (PAM de verdade recusa conta inexistente), `lock_pixels`, `hits` (Lock no menu de energia). Cenário `21-lock` (sistema falso, senha `test`): a janela some ao bloquear, o clique onde ela estava não faz nada, senha errada mantém bloqueado com aviso, a certa desbloqueia e a janela volta. Conferência visual. |
+
+## Etapa 14 — Terminal (em andamento: faltam área de transferência, seleção e Nerd Font/desenho de quadros)
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| 14.1 Decisão | v0.3.12 | 2026-11-16 | Usuário: "pode se inspirar" no terminal dele, "reescrito do zero". O do glove usa `alacritty_terminal`; a inspiração veio do terminal do mide (do zero). Registrado em D19. |
+| 14.2 Emulação (parcial) e 14.4 terminal.lua | v0.3.12 | 2026-11-16 | 38 testes do núcleo (`parser`: UTF-8 partido, CSI com subparâmetros, OSC com BEL/ST, strings ignoradas; `grid`: rolagem, histórico, inserir/apagar, mudar tamanho; `terminal`/`csi`: quebra na última coluna, largos, tabulação, VT100, título/OSC 52/perguntas de cor, tela alternativa, região de rolagem do vim, modos do nvim, respostas DSR/DA/DECRQM; `sgr`; `keys`: teclas do xterm, colar, mouse SGR e antigo; `pty`: `stty size` e `tty` num PTY de verdade). 3 testes de atalhos, 4 do `terminal.lua` (o modelo é igual aos padrões). Cenário `22-terminal`: vermelho da paleta e `#123456` exato, cursor em bloco, `echo typed > typed.txt` digitado chega ao shell, tela alternativa com cursor em barra, volta da tela normal intacta, `exit` fecha a janela. Conferência visual. nvim de verdade não roda nos testes (fica para o usuário). |

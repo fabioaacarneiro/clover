@@ -19,9 +19,15 @@ olwm/
 │   ├── olwm/               o compositor (o "window manager")
 │   ├── olwm-appcenter/     central de apps (gerenciador de pacotes da distro)
 │   ├── olwm-apps/          apps instalados (.desktop) e ícones dos temas
-│   ├── olwm-config/        leitura do ~/.config/olwm/config.lua
+│   ├── olwm-config/        leitura do config.lua, settings.lua e terminal.lua
 │   ├── olwm-draw/          desenho: retângulos, texto, ícones, barra de título
-│   └── olwm-testclient/    app mínimo usado nos testes (uma janela de cor sólida)
+│   ├── olwm-files/         gerenciador de arquivos
+│   ├── olwm-greeter/       tela de login (fala com o greetd)
+│   ├── olwm-settings/      Configurações
+│   ├── olwm-system/        rede, Bluetooth, som, bateria, contas, PAM (pelas ferramentas do sistema)
+│   ├── olwm-terminal/      terminal (núcleo escrito do zero + a janela)
+│   ├── olwm-testclient/    app mínimo usado nos testes (uma janela de cor sólida)
+│   └── olwm-ui/            toolkit dos apps (modo imediato, como o egui)
 ├── tests/ui/               cenários dos testes de interface (*.scn)
 ├── tools/
 │   ├── check.sh            verificação completa (rodar antes de cada commit)
@@ -176,6 +182,24 @@ cargo install --locked --git https://github.com/Supreeeme/xwayland-satellite
 Desligar: `general = { xwayland = false }`. O log do olwm mostra
 `X11 apps on DISPLAY=:N` quando funcionou.
 
+### Terminal (`olwm-terminal`)
+
+Terminal próprio (regra 16, decisão D19), com o núcleo escrito do zero em
+`crates/olwm-terminal/src/`: `parser.rs` (bytes → ações), `terminal.rs` e `csi.rs`
+(o que cada sequência faz), `grid.rs` (linhas e histórico), `keys.rs` (teclas e mouse →
+bytes), `pty.rs` (o shell). A janela é `main.rs` + `view.rs` (desenho célula por
+célula, com cache dos caracteres). Configuração em `~/.config/olwm/terminal.lua`
+(`olwm-terminal --write-default-config` cria o arquivo comentado).
+
+```sh
+cargo run -p olwm -- --winit -c olwm-terminal        # ver dentro do olwm
+cargo test -p olwm-terminal                           # núcleo (sem janela)
+tools/ui-test.py terminal                             # cenário sem tela
+```
+
+Para entender uma sequência que um programa manda, procure o nome dela (CUP, ED,
+DECSET...) nos comentários de `csi.rs`.
+
 ### Fazer um app com o `olwm-ui`
 
 ```rust
@@ -220,10 +244,10 @@ avisa no log e segue com os padrões). O arquivo é Lua e **retorna uma tabela**
 
 ```lua
 return {
-  general = { mode = "tiling", terminal = "konsole" },
+  general = { mode = "tiling", terminal = "olwm-terminal" },
   theme = { colors = { titlebar_active = "#101010" } },
   keys = {
-    tiling = { ["Mod+Return"] = "exec konsole", ["Mod+h"] = false }, -- false desliga
+    tiling = { ["Mod+Return"] = "exec olwm-terminal", ["Mod+h"] = false }, -- false desliga
   },
 }
 ```
@@ -290,6 +314,7 @@ app atom|Atom|olwm-testclient --title Atom          # (opcional) app de teste no
 args --greeter                                      # (opcional) opções a mais para o olwm
 mkdir Documents                                     # (opcional) pasta no HOME de teste
 touch notes.txt                                     # (opcional) arquivo no HOME de teste
+write terminal.lua return { font_size = 15 }        # (opcional) arquivo com conteúdo na pasta do teste
 png wall.png 400 200 AA0000 0000AA                  # (opcional) imagem de teste; no config: "$RUNTIME/wall.png"
 
 exec olwm-testclient --title "A" --color 336699 --size 400x300

@@ -67,3 +67,13 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   perder o comando (teste intermitente).
 - **Commit só com tudo verde**: `tools/check.sh && git commit ...` (encadeado com
   `&&`). Em v0.3.8 um teste falhou e o commit entrou porque a linha não parou na falha.
+
+## Terminal
+- Entrar na tela alternativa (`?1049h`) **não** move o cursor: o programa manda
+  `ESC[H` depois. Teste que escreve logo após entrar sai na coluna antiga.
+- Escrever na última coluna não pula de linha na hora (`pending_wrap`): só quando o
+  próximo caractere chegar. Um CR antes disso volta ao começo da mesma linha.
+- O PTY acorda a janela pelo `Waker` (ping do calloop); sem ele a saída só apareceria
+  no próximo ciclo (até 100 ms), e digitar ficaria lento.
+- Nos cenários, checar fundo de célula num pixel fora da letra (o canto de cima da
+  célula), senão o antisserrilhado da letra muda a cor.

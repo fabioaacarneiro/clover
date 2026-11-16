@@ -64,7 +64,8 @@ return {
     mode = "float",
     -- Main modifier, used as "Mod" in key bindings.
     mod = mod,
-    -- Terminal used by "$terminal" ("auto" picks the first one installed).
+    -- Terminal used by "$terminal" ("auto" picks the first one installed,
+    -- olwm-terminal first; its own settings are in terminal.lua).
     terminal = "auto",
     file_manager = "olwm-files",
     -- Run X11 apps through xwayland-satellite (when it is installed).
@@ -192,7 +193,7 @@ return {
 
   start_menu = {
     -- Apps pinned as tiles (by .desktop file name); missing ones are skipped.
-    pinned = { "org.kde.konsole", "firefox-esr", "firefox", "org.kde.dolphin", "org.gnome.Nautilus" },
+    pinned = { "olwm-terminal", "firefox-esr", "firefox", "olwm-files", "olwm-settings" },
     -- Maximum height (never taller than the screen above the panel).
     height = 640,
   },

@@ -1,6 +1,6 @@
 [package]
 name = "olwm-terminal"
-description = "Terminal do olwm: núcleo escrito do zero (parser, tela, teclas, pty) e a janela"
+description = "Terminal do olwm (regra 16): núcleo escrito do zero (parser, tela, teclas, pty) e a janela"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,5 +8,12 @@ license.workspace = true
 [lib]
 path = "src/lib.rs"
 
+[[bin]]
+name = "olwm-terminal"
+path = "src/main.rs"
+
 [dependencies]
-libc = "0.2"
+olwm-config.workspace = true
+olwm-draw.workspace = true
+olwm-ui.workspace = true
+rustix = { version = "1", features = ["pty", "termios", "process", "fs"] }

@@ -167,6 +167,22 @@ impl<'a> Ui<'a> {
         }
     }
 
+    /// A entrada deste quadro (teclas, mouse).
+    pub fn input(&self) -> &Input {
+        self.input
+    }
+
+    /// A escala da tela (2.0 = HiDPI): pixels por ponto.
+    pub fn scale(&self) -> f64 {
+        self.scale
+    }
+
+    /// Acesso direto aos pixels e ao texto, para quem desenha sozinho (o terminal
+    /// desenha a grade de caracteres célula por célula).
+    pub fn canvas(&mut self) -> (&mut Pixmap, &mut Text) {
+        (self.pm, self.text)
+    }
+
     pub fn theme(&self) -> &Theme {
         self.theme
     }

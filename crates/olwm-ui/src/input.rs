@@ -18,6 +18,35 @@ pub enum Key {
     F2,
 }
 
+/// Uma tecla apertada, com tudo o que ela traz. Os widgets usam `Key` e `text`; o
+/// terminal precisa disto (qualquer tecla, com os modificadores).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct KeyPress {
+    /// O símbolo da tecla no xkb (ex.: `0xff52` = seta para cima, `'a' as u32` = a).
+    pub keysym: u32,
+    /// O texto que a tecla produz no layout atual (se produz algum).
+    pub text: Option<String>,
+    pub ctrl: bool,
+    pub shift: bool,
+    pub alt: bool,
+    pub logo: bool,
+}
+
+/// Botões do mouse.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MouseButton {
+    Left,
+    Middle,
+    Right,
+}
+
+/// Um botão do mouse apertado (`pressed = true`) ou solto.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ButtonEvent {
+    pub button: MouseButton,
+    pub pressed: bool,
+}
+
 /// A entrada de um quadro. A janela preenche; os widgets leem.
 #[derive(Clone, Debug, Default)]
 pub struct Input {
@@ -34,6 +63,18 @@ pub struct Input {
     /// Texto digitado (já com o layout do teclado).
     pub text: String,
     pub keys: Vec<Key>,
+    /// Todas as teclas apertadas neste quadro (inclusive as de `keys`).
+    pub key_presses: Vec<KeyPress>,
+    /// Todos os botões apertados e soltos neste quadro (inclusive o esquerdo).
+    pub buttons: Vec<ButtonEvent>,
+    /// Modificadores segurados agora.
+    pub shift: bool,
+    pub ctrl: bool,
+    pub alt: bool,
+    /// A janela tem o foco do teclado.
+    pub focused: bool,
+    /// O foco mudou neste quadro.
+    pub focus_changed: bool,
 }
 
 impl Input {
@@ -45,5 +86,8 @@ impl Input {
         self.scroll = 0.0;
         self.text.clear();
         self.keys.clear();
+        self.key_presses.clear();
+        self.buttons.clear();
+        self.focus_changed = false;
     }
 }

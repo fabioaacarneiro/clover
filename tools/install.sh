@@ -41,7 +41,7 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-BINARIES=(olwm olwm-settings olwm-files olwm-appcenter olwm-greeter)
+BINARIES=(olwm olwm-settings olwm-files olwm-appcenter olwm-greeter olwm-terminal)
 ROOT="$DESTDIR$PREFIX"
 # Instalar fora da pasta do usuário precisa de sudo (no DESTDIR de teste, não).
 SUDO=""

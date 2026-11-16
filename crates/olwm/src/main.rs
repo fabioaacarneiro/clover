@@ -253,6 +253,12 @@ fn write_default_config() -> ExitCode {
         eprintln!("olwm: cannot find the configuration directory (HOME is not set)");
         return ExitCode::FAILURE;
     };
+    // O terminal.lua vai junto (se ainda não existir).
+    if let Ok(true) =
+        olwm_config::terminal::TerminalConfig::write_default(&path.with_file_name("terminal.lua"))
+    {
+        println!("Wrote {}", path.with_file_name("terminal.lua").display());
+    }
     match Config::write_default(&path) {
         Ok(true) => println!(
             "Wrote {} (all options: config-reference.lua next to it)",

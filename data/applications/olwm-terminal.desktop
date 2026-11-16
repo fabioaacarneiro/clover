@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Comment=Use the command line
+Exec=olwm-terminal
+Icon=utilities-terminal
+Categories=System;TerminalEmulator;

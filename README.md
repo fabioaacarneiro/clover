@@ -12,8 +12,9 @@ Everything is configurable in Lua: `~/.config/olwm/config.lua`.
 
 **Status: early development, not yet tested as a real session.** Float mode (with
 Aero Snap and Alt+Tab), tiling, the taskbar with indicators and calendar, the Start
-menu, wallpapers, Settings, File Explorer, App Center and the login screen (for greetd)
-are in place. See [CHANGELOG.md](CHANGELOG.md).
+menu, wallpapers, Settings, File Explorer, App Center, the terminal (`olwm-terminal`,
+configured in `~/.config/olwm/terminal.lua`), screen lock and the login screen (for
+greetd) are in place. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 

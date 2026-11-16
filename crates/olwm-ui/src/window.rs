@@ -16,7 +16,7 @@ use smithay_client_toolkit::{
     delegate_registry,
     output::{OutputHandler, OutputState},
     reexports::{
-        calloop::{EventLoop, LoopHandle},
+        calloop::{EventLoop, LoopHandle, ping::Ping},
         calloop_wayland_source::WaylandSource,
     },
     registry::{ProvidesRegistryState, RegistryState},
@@ -41,7 +41,7 @@ use wayland_client::{
     protocol::{wl_keyboard, wl_output, wl_pointer, wl_seat, wl_shm, wl_surface},
 };
 
-use crate::input::{Input, Key};
+use crate::input::{ButtonEvent, Input, Key, KeyPress, MouseButton};
 use crate::ui::{Memory, Ui};
 
 /// Um app do olwm: diz o título e descreve a tela a cada desenho.
@@ -59,6 +59,19 @@ pub trait App {
     /// trabalho em segundo plano terminou) e a tela precisa ser desenhada de novo.
     fn tick(&mut self) -> bool {
         false
+    }
+    /// Recebe, uma vez, o [`Waker`] da janela (para quem trabalha em outra thread).
+    fn set_waker(&mut self, _waker: Waker) {}
+}
+
+/// Acorda a janela de outra thread (ex.: chegou a saída do programa no terminal):
+/// o `App::tick` roda logo em seguida, sem esperar o próximo ciclo (até 100 ms).
+#[derive(Clone)]
+pub struct Waker(Ping);
+
+impl Waker {
+    pub fn wake(&self) {
+        self.0.ping();
     }
 }
 
@@ -84,6 +97,7 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
     window.commit();
 
     let (width, height) = app.size();
+    let title = app.title();
     let pool = SlotPool::new((width * height * 4) as usize, &shm)?;
     let mut runner = Runner {
         registry_state: RegistryState::new(&globals),
@@ -101,7 +115,8 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
         configured: false,
         needs_redraw: true,
         exit: false,
-        ctrl_held: false,
+        title,
+        logo_held: false,
         input: Input::default(),
         memory: Memory::default(),
         text: Text::new(),
@@ -109,6 +124,13 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
         app: Box::new(app),
     };
     watch_theme(&event_loop);
+    // O acordador: o `ping` só faz o `dispatch` voltar; quem trabalha é o `tick`.
+    let (ping, ping_source) = smithay_client_toolkit::reexports::calloop::ping::make_ping()?;
+    event_loop
+        .handle()
+        .insert_source(ping_source, |_, _, _| {})
+        .map_err(|e| e.error)?;
+    runner.app.set_waker(Waker(ping));
     while !runner.exit {
         event_loop.dispatch(Duration::from_millis(100), &mut runner)?;
         if runner.app.tick() {
@@ -117,6 +139,7 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
         if runner.needs_redraw && runner.configured {
             runner.draw();
         }
+        runner.update_title();
     }
     Ok(())
 }
@@ -169,7 +192,9 @@ struct Runner {
     configured: bool,
     needs_redraw: bool,
     exit: bool,
-    ctrl_held: bool,
+    /// O título que a janela tem agora (o app pode mudar, como o terminal).
+    title: String,
+    logo_held: bool,
     input: Input,
     memory: Memory,
     text: Text,
@@ -223,7 +248,23 @@ impl Runner {
         }
     }
 
+    fn update_title(&mut self) {
+        let title = self.app.title();
+        if title != self.title {
+            self.window.set_title(title.clone());
+            self.title = title;
+        }
+    }
+
     fn key(&mut self, event: &KeyEvent) {
+        self.input.key_presses.push(KeyPress {
+            keysym: event.keysym.raw(),
+            text: event.utf8.clone(),
+            ctrl: self.input.ctrl,
+            shift: self.input.shift,
+            alt: self.input.alt,
+            logo: self.logo_held,
+        });
         let key = match event.keysym {
             Keysym::BackSpace => Some(Key::Backspace),
             Keysym::Delete => Some(Key::Delete),
@@ -244,7 +285,7 @@ impl Runner {
             None => {
                 // Texto digitado (Ctrl+letra é atalho, não texto).
                 if let Some(text) = &event.utf8
-                    && !self.ctrl_held
+                    && !self.input.ctrl
                 {
                     self.input.text.push_str(text);
                 }
@@ -379,6 +420,9 @@ impl KeyboardHandler for Runner {
         _: &[u32],
         _: &[Keysym],
     ) {
+        self.input.focused = true;
+        self.input.focus_changed = true;
+        self.needs_redraw = true;
     }
 
     fn leave(
@@ -389,6 +433,9 @@ impl KeyboardHandler for Runner {
         _: &wl_surface::WlSurface,
         _: u32,
     ) {
+        self.input.focused = false;
+        self.input.focus_changed = true;
+        self.needs_redraw = true;
     }
 
     fn press_key(
@@ -433,7 +480,10 @@ impl KeyboardHandler for Runner {
         _: RawModifiers,
         _: u32,
     ) {
-        self.ctrl_held = modifiers.ctrl;
+        self.input.ctrl = modifiers.ctrl;
+        self.input.shift = modifiers.shift;
+        self.input.alt = modifiers.alt;
+        self.logo_held = modifiers.logo;
     }
 }
 
@@ -447,6 +497,7 @@ impl PointerHandler for Runner {
     ) {
         const BTN_LEFT: u32 = 0x110;
         for event in events {
+            self.button_event(&event.kind);
             let pos = (event.position.0 as f32, event.position.1 as f32);
             match event.kind {
                 PointerEventKind::Enter { .. } | PointerEventKind::Motion { .. } => {
@@ -468,6 +519,25 @@ impl PointerHandler for Runner {
             }
         }
         self.needs_redraw = true;
+    }
+}
+
+impl Runner {
+    /// Guarda os botões apertados e soltos (todos: o terminal usa o do meio e o direito).
+    fn button_event(&mut self, kind: &PointerEventKind) {
+        let (button, pressed) = match kind {
+            PointerEventKind::Press { button, .. } => (*button, true),
+            PointerEventKind::Release { button, .. } => (*button, false),
+            _ => return,
+        };
+        // Códigos do Linux (`linux/input-event-codes.h`).
+        let button = match button {
+            0x110 => MouseButton::Left,
+            0x111 => MouseButton::Right,
+            0x112 => MouseButton::Middle,
+            _ => return,
+        };
+        self.input.buttons.push(ButtonEvent { button, pressed });
     }
 }
 

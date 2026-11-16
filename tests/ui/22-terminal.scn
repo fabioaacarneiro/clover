@@ -1,0 +1,43 @@
+# Terminal do olwm: cores (básicas e 24 bits) e o teclado chegando ao shell.
+config return { panel = { enabled = false } }
+write terminal.lua return { font_size = 15, colors = { background = "#000000" } }
+write home/colors.sh printf '\033[41m          \033[0m\n\033[48;2;18;52;86m          \033[0m\n'; exec sh
+exec olwm-terminal -e sh colors.sh
+sleep 2
+shot colors.png
+# Linha 1 (y 145–162) vermelha, linha 2 com a cor exata #123456, cursor (bloco) na 3.
+expect colors.png 230 153 D73A3A
+expect colors.png 230 171 123456
+expect colors.png 212 189 CCCCCC
+expect colors.png 300 153 000000
+
+# O teclado chega ao shell.
+send-text echo typed > typed.txt
+send-key Return
+sleep 0.5
+expect-file home/typed.txt typed
+
+# Tela alternativa e cursor em barra (o que o nvim faz no modo de inserção).
+send-text printf '\033[?1049h\033[6 q\033[H\033[42mAB'
+send-key Return
+sleep 0.5
+shot alt.png
+expect alt.png 190 146 3FB950
+expect alt.png 195 171 000000
+# "AB$ ": o cursor (barra de 2 px) fica na coluna 4 (x 226).
+expect alt.png 226 154 CCCCCC
+expect alt.png 230 154 000000
+
+# Saindo da tela alternativa, a tela do shell volta como estava.
+send-text printf '\033[0m\033[?1049l\033[0 q'
+send-key Return
+sleep 0.5
+shot back.png
+expect back.png 230 153 D73A3A
+
+# exit: o shell termina e a janela fecha.
+send-text exit
+send-key Return
+sleep 1
+shot closed.png
+expect closed.png 640 400 0063B1

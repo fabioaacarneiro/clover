@@ -7,6 +7,7 @@ trap 'rm -rf "$DEST"' EXIT
 tools/install.sh --destdir "$DEST" --prefix /usr/local --profile debug --no-build --greetd >/dev/null
 for f in usr/local/bin/olwm usr/local/bin/olwm-session usr/local/bin/olwm-settings usr/local/bin/olwm-files \
          usr/local/bin/olwm-appcenter usr/local/bin/olwm-greeter usr/share/wayland-sessions/olwm.desktop \
+         usr/local/bin/olwm-terminal usr/local/share/applications/olwm-terminal.desktop \
          usr/local/share/applications/olwm-settings.desktop etc/greetd/config.toml etc/pam.d/olwm; do
     [ -e "$DEST/$f" ] || { echo "missing after install: $f" >&2; exit 1; }
 done

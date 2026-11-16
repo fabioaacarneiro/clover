@@ -1,7 +1,8 @@
 //! Texto com `cosmic-text` (formatação de texto complexo, fontes do sistema via fontconfig).
 
 use cosmic_text::{
-    Attrs, Buffer, Ellipsize, EllipsizeHeightLimit, Family, FontSystem, Metrics, Shaping, SwashCache, Wrap,
+    Attrs, Buffer, Ellipsize, EllipsizeHeightLimit, Family, FontSystem, Metrics, Shaping, SwashCache, Weight,
+    Wrap,
 };
 use tiny_skia::Pixmap;
 
@@ -44,13 +45,12 @@ impl Text {
         buf.set_wrap(Wrap::None);
         buf.set_ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1)));
         buf.set_size(max_w, Some(line_h));
-        let family = match style.family {
-            "sans-serif" | "sans" => Family::SansSerif,
-            "serif" => Family::Serif,
-            "monospace" | "mono" => Family::Monospace,
-            name => Family::Name(name),
-        };
-        buf.set_text(text, &Attrs::new().family(family), Shaping::Advanced, None);
+        buf.set_text(
+            text,
+            &Attrs::new().family(family(style.family)),
+            Shaping::Advanced,
+            None,
+        );
         buf.shape_until_scroll(&mut self.fonts, false);
         buf
     }
@@ -103,8 +103,118 @@ impl Text {
     }
 }
 
+/// Fonte dos caracteres de uma grade (o terminal).
+#[derive(Clone, Copy, Debug)]
+pub struct CellFont<'a> {
+    pub family: &'a str,
+    /// Tamanho em pixels (já com a escala da tela).
+    pub size: f32,
+    /// Altura da célula em pixels.
+    pub line_height: f32,
+    pub bold: bool,
+    pub italic: bool,
+}
+
+/// Um caractere desenhado sozinho, como máscara de cobertura (0 = nada, 255 =
+/// cheio). O terminal guarda uma por caractere e pinta com a cor de cada célula.
+#[derive(Clone, Debug, Default)]
+pub struct GlyphMask {
+    /// Onde a máscara começa, em relação ao canto de cima à esquerda da célula.
+    pub left: i32,
+    pub top: i32,
+    pub width: usize,
+    pub height: usize,
+    /// Uma cobertura por pixel, linha por linha.
+    pub coverage: Vec<u8>,
+}
+
+impl Text {
+    fn cell_buffer(&mut self, text: &str, font: &CellFont) -> Buffer {
+        let mut buf = Buffer::new(&mut self.fonts, Metrics::new(font.size, font.line_height));
+        buf.set_wrap(Wrap::None);
+        buf.set_size(None, Some(font.line_height));
+        let weight = if font.bold { Weight::BOLD } else { Weight::NORMAL };
+        let style = if font.italic {
+            cosmic_text::Style::Italic
+        } else {
+            cosmic_text::Style::Normal
+        };
+        let attrs = Attrs::new()
+            .family(family(font.family))
+            .weight(weight)
+            .style(style);
+        buf.set_text(text, &attrs, Shaping::Advanced, None);
+        buf.shape_until_scroll(&mut self.fonts, false);
+        buf
+    }
+
+    /// Largura de uma célula (o avanço do "M" na fonte monoespaçada), em pixels.
+    pub fn cell_width(&mut self, font: &CellFont) -> f32 {
+        let buf = self.cell_buffer("M", font);
+        let advance = buf
+            .layout_runs()
+            .find_map(|run| run.glyphs.first().map(|g| g.w))
+            .unwrap_or(font.size * 0.6);
+        advance.max(1.0)
+    }
+
+    /// Desenha um caractere numa máscara (posições relativas à célula).
+    pub fn glyph_mask(&mut self, c: char, font: &CellFont) -> GlyphMask {
+        let mut buf = self.cell_buffer(c.encode_utf8(&mut [0; 4]), font);
+        // Junta os pixels que o cosmic-text entrega (cada um com a sua cobertura).
+        let mut points = Vec::new();
+        let white = cosmic_text::Color::rgb(255, 255, 255);
+        buf.draw(&mut self.fonts, &mut self.cache, white, |x, y, w, h, color| {
+            if color.a() == 0 {
+                return;
+            }
+            for yy in 0..h as i32 {
+                for xx in 0..w as i32 {
+                    points.push((x + xx, y + yy, color.a()));
+                }
+            }
+        });
+        mask_from_points(&points)
+    }
+}
+
+/// Monta a máscara a partir de pixels soltos `(x, y, cobertura)`.
+fn mask_from_points(points: &[(i32, i32, u8)]) -> GlyphMask {
+    if points.is_empty() {
+        return GlyphMask::default();
+    }
+    let left = points.iter().map(|p| p.0).min().unwrap_or(0);
+    let top = points.iter().map(|p| p.1).min().unwrap_or(0);
+    let right = points.iter().map(|p| p.0).max().unwrap_or(0);
+    let bottom = points.iter().map(|p| p.1).max().unwrap_or(0);
+    let width = (right - left + 1) as usize;
+    let height = (bottom - top + 1) as usize;
+    let mut coverage = vec![0u8; width * height];
+    for &(x, y, alpha) in points {
+        let i = (y - top) as usize * width + (x - left) as usize;
+        coverage[i] = coverage[i].max(alpha);
+    }
+    GlyphMask {
+        left,
+        top,
+        width,
+        height,
+        coverage,
+    }
+}
+
+/// O nome da família no `config.lua` → a família do cosmic-text.
+fn family(name: &str) -> Family<'_> {
+    match name {
+        "sans-serif" | "sans" => Family::SansSerif,
+        "serif" => Family::Serif,
+        "monospace" | "mono" => Family::Monospace,
+        name => Family::Name(name),
+    }
+}
+
 /// Mistura uma cor (não pré-multiplicada, alfa `a`) num pixel RGBA pré-multiplicado.
-fn blend(data: &mut [u8], i: usize, r: u8, g: u8, b: u8, a: u32) {
+pub fn blend(data: &mut [u8], i: usize, r: u8, g: u8, b: u8, a: u32) {
     let inv = 255 - a;
     let mix = |src: u8, dst: u8| ((src as u32 * a + dst as u32 * inv + 127) / 255) as u8;
     data[i] = mix(r, data[i]);
@@ -126,6 +236,28 @@ mod tests {
         blend(&mut d, 0, 255, 0, 0, 128);
         assert_eq!(d[3], 255);
         assert!((127..=129).contains(&d[0]));
+    }
+
+    #[test]
+    fn mascara_de_um_caractere() {
+        let mut t = Text::new();
+        let font = CellFont {
+            family: "monospace",
+            size: 16.0,
+            line_height: 20.0,
+            bold: false,
+            italic: false,
+        };
+        let width = t.cell_width(&font);
+        let mask = t.glyph_mask('M', &font);
+        // Sem fontes instaladas não há o que desenhar.
+        if mask.coverage.is_empty() {
+            return;
+        }
+        assert!((6.0..14.0).contains(&width), "{width}");
+        assert!(mask.top >= 0 && mask.top + (mask.height as i32) <= 20, "{mask:?}");
+        assert!(mask.coverage.iter().any(|&a| a > 200));
+        assert!(t.glyph_mask(' ', &font).coverage.is_empty());
     }
 
     #[test]

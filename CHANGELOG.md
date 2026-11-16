@@ -2,6 +2,27 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.3.12 — 2026-11-16
+- Etapa 14 (terminal, regra 16, decisão D19): `olwm-terminal`, com o núcleo escrito do
+  zero (inspirado no terminal do mide): parser VT500 (UTF-8, CSI, OSC), telas normal e
+  alternativa, histórico, região de rolagem, cores de 16/256/24 bits, negrito, itálico,
+  sublinhado (inclusive o curvo do nvim), caracteres largos, desenho de linhas do VT100,
+  formatos do cursor, mouse (1000/1002/1003, SGR 1006), bracketed paste, foco (1004),
+  títulos (OSC 0/2), OSC 52 lido, respostas (DA, DSR, DECRQM, cores OSC 10/11/12/4).
+- Janela com desenho célula por célula e cache de caracteres; rodinha rola o histórico
+  (ou manda ao programa / setas na tela alternativa); atalhos: fonte maior/menor,
+  rolar página, nova janela na mesma pasta. Fecha quando o shell termina.
+- `~/.config/olwm/terminal.lua` (`olwm_config::terminal`): fonte, tamanho, altura da
+  linha, margem, tamanho inicial, histórico, shell, cursor, cores e atalhos;
+  `olwm-terminal --write-default-config` e `olwm --write-default-config` criam o arquivo.
+- `olwm-terminal` é o primeiro terminal do `terminal = "auto"`, vem fixado no menu
+  Iniciar (com Explorer e Settings) e é instalado pelo `tools/install.sh`.
+- `olwm-ui`: `Waker` (acordar a janela de outra thread), teclas completas
+  (`KeyPress`), todos os botões do mouse, foco da janela e título que muda.
+- `olwm-draw`: máscara de um caractere (`glyph_mask`) e largura de célula.
+- `tools/ui-test.py`: linha `write CAMINHO TEXTO`. Cenário novo `22-terminal`.
+- `04-tiling` espera mais pelas janelas (falhava com a máquina ocupada).
+
 ## v0.3.11 — 2026-11-16
 - Etapa 12.4 (bloqueio de tela): o compositor esconde as janelas e mostra o papel de
   parede, o relógio grande e o campo da senha (Windows 10); nenhum app recebe teclado

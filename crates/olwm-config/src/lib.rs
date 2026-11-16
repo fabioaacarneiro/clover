@@ -9,6 +9,7 @@ mod keymap;
 mod keys;
 pub mod outputs_info;
 pub mod settings;
+pub mod terminal;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -433,6 +434,7 @@ pub fn resolve_terminal(configured: &str) -> String {
         return configured.to_string();
     }
     const CANDIDATES: &[&str] = &[
+        "olwm-terminal",
         "foot",
         "alacritty",
         "kitty",
@@ -491,11 +493,11 @@ impl Default for StartMenu {
         let v = |items: &[&str]| items.iter().map(|s| s.to_string()).collect();
         Self {
             pinned: v(&[
-                "org.kde.konsole",
+                "olwm-terminal",
                 "firefox-esr",
                 "firefox",
-                "org.kde.dolphin",
-                "org.gnome.Nautilus",
+                "olwm-files",
+                "olwm-settings",
             ]),
             height: 640,
         }

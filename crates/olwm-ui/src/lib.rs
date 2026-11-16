@@ -21,7 +21,7 @@ pub mod ui;
 pub mod widgets;
 pub mod window;
 
-pub use input::{Input, Key};
+pub use input::{ButtonEvent, Input, Key, KeyPress, MouseButton};
 pub use olwm_config::{Color, Theme};
 pub use ui::{Memory, Rect, Response, Ui};
-pub use window::{App, run};
+pub use window::{App, Waker, run};
