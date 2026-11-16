@@ -1,6 +1,15 @@
 # Changelog
 
-Formato: uma seção por versão (`0.ETAPA.MUDANÇA`, decisão D6), mais nova em cima.
+Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
+
+## v0.1.2 — 2026-11-16
+- Etapa 5.1 (toolkit próprio, desenho): crate `olwm-draw` com `tiny-skia` + `cosmic-text`.
+  Retângulos de borda viva, texto com "…" quando não cabe, ícones dos botões da barra
+  de título (minimizar, maximizar, restaurar, fechar) desenhados por código em traços de
+  1 px, e a barra de título completa do modo float (preta, botões de 46 px, fechar
+  vermelho `#E81123` no hover), com teste de acerto do mouse nos botões e HiDPI.
+- Exemplo `cargo run -p olwm-draw --example titlebars -- saida.png`.
+- Versionamento corrigido (D6): `0.<etapas concluídas>.<mudança>`.
 
 ## v0.1.1 — 2026-11-16
 - Etapa 1 (configuração em Lua): crate `olwm-config` com Lua 5.4 embutido (`mlua`,

@@ -22,3 +22,9 @@ Colunas: subetapa · versão · data · verificação (auditoria).
 | 1.2 Carregar `config.lua` | v0.1.1 | 2026-11-16 | Testes `partial_table_keeps_defaults`, `lua_code_works` (laços e variáveis Lua), `errors_fall_back_to_defaults` (sintaxe, tipo errado, enum inválido, cor inválida), `wallpaper_and_outputs`. |
 | 1.3 Arquivo padrão comentado | v0.1.1 | 2026-11-16 | Teste `default_file_matches_defaults`: o `default_config.lua` carregado é igual a `Config::default()`. Manual: `OLWM_CONFIG=/tmp/x olwm --write-default-config` escreve uma vez e não sobrescreve na segunda; `--check-config` → OK. |
 | 1.4 Parser de atalhos e conjuntos | v0.1.1 | 2026-11-16 | Testes `combo_parse`, `combo_display`, `action_parse`, `bad_bindings_reported`; `--check-config` num arquivo com ação inválida sai com código 1 e mostra a mensagem. |
+
+## Etapa 5 — Toolkit próprio (em andamento)
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| 5.1 Desenho: formas, texto, ícones, barra de título | v0.1.2 | 2026-11-16 | Testes de pixel: `rects_are_crisp`, `shapes` (minimizar = 10 px, maximizar = contorno 10×10 com 36 px), `colors` (preto normal, `#E81123` no hover do fechar, `#1A1A1A` no hover do maximizar, `#2B2B2B` inativa), `hidpi` (escala 2), `draws_and_measures` (texto cortado não passa do limite). Conferência visual do PNG do exemplo `titlebars`. |

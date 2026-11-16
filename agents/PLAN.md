@@ -1,6 +1,6 @@
 # Plano do olwm — etapas e subetapas
 
-Ordem de construção. Cada etapa vira a versão `0.ETAPA.x` (decisão D6). Uma subetapa só
+Ordem de construção. A versão é `0.<etapas concluídas>.<mudança>` (decisão D6). Uma subetapa só
 é marcada como feita no `COMPLETED.md` depois de auditada (testes do passo passando +
 verificação descrita lá). Antes de começar qualquer etapa: **reler todos os arquivos de
 `agents/`** (regra 13).
@@ -50,7 +50,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [ ] 4.8 Tela "Keyboard shortcuts" nas Configurações (editar atalhos)
 
 ## Etapa 5 — Toolkit próprio (`olwm-draw` + `olwm-ui`)
-- [ ] 5.1 Desenho: retângulos, traços de 1 px, texto (`cosmic-text`), ícones dos botões
+- [x] 5.1 Desenho: retângulos, traços de 1 px, texto (`cosmic-text`), ícones dos botões
 - [ ] 5.2 Cliente Wayland (smithay-client-toolkit): janelas e layer-shell
 - [ ] 5.3 Widgets flat Win10: botão, campo de texto, lista, árvore, abas, menu, barra de rolagem, caixa de seleção, deslizante
 - [ ] 5.4 Tema (claro/escuro, cor de destaque) lido do `config.lua`
