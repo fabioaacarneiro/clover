@@ -2,6 +2,14 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.3.0 — 2026-11-16
+- **Etapa 3 concluída** (modo float estilo Windows 10; MINOR = 3 etapas fechadas).
+- 3.6: `Alt+Tab` com a lista na tela (sem miniaturas animadas): ícone e título de
+  cada janela numa caixa no meio, a escolhida com contorno branco; `Tab`/`Shift+Tab`
+  andam enquanto o `Alt` está apertado; soltar troca; `Esc` cancela. Sem modificador
+  apertado, a troca é na hora.
+- Cenário novo `13-alt-tab` (comandos de teste `hold-mod`/`release-mod`).
+
 ## v0.2.6 — 2026-11-16
 - Etapa 6.5: calendário do relógio do Windows 10 — clique no relógio abre acima dele:
   hora com segundos, data por extenso, mês com setas (anterior/seguinte), grade de 6

@@ -118,6 +118,12 @@ pub struct Olwm {
     /// Aero Snap: onde a janela arrastada vai encaixar (contorno azul).
     pub snap_preview: Option<Rectangle<i32, Logical>>,
     pub snap_preview_buffers: [smithay::backend::renderer::element::solid::SolidColorBuffer; 4],
+    /// A lista do `Alt+Tab` (aberta enquanto o `Alt` está apertado).
+    pub switcher: Option<crate::switcher::Switcher>,
+    /// Soltou o modificador do `Alt+Tab`: troca depois de entregar a tecla.
+    pub switch_commit_pending: bool,
+    /// Testes: finge um modificador apertado (ver `debug.rs`, `hold-mod`).
+    pub debug_modifier_held: bool,
     /// O calendário do relógio (aberto).
     pub calendar: Option<crate::calendar::Calendar>,
     /// O menu Iniciar.
@@ -241,6 +247,9 @@ impl Olwm {
             desktop_hidden: Vec::new(),
             start_menu: Default::default(),
             calendar: None,
+            switcher: None,
+            switch_commit_pending: false,
+            debug_modifier_held: false,
             snap_preview: None,
             snap_preview_buffers: Default::default(),
             screenshot_request: None,

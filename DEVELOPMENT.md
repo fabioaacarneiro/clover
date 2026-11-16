@@ -250,6 +250,7 @@ click                   # aperta e solta
 action maximize toggle  # roda uma ação de atalho (mesmo texto do config.lua)
 rewrite-config return { ... }   # troca o config.lua no meio (testa a recarga)
 type ble                # digita no menu Iniciar aberto
+hold-mod / release-mod  # finge segurar/soltar o Alt (Alt+Tab com a lista)
 key Return              # tecla pelo nome do xkb (no menu Iniciar)
 shot nome.png           # captura a tela
 expect nome.png 836 238 E81123   # pixel (x, y) em pixels físicos tem esta cor

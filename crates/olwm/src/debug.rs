@@ -8,7 +8,8 @@
 //! - `click`: aperta e solta;
 //! - `action TEXTO`: roda uma ação de atalho (`maximize toggle`, `kill`...);
 //! - `exec COMANDO`: abre um programa;
-//! - `type TEXTO` / `key NOME`: digita no menu Iniciar aberto (ex.: `key Return`).
+//! - `type TEXTO` / `key NOME`: digita no menu Iniciar aberto (ex.: `key Return`);
+//! - `hold-mod` / `release-mod`: finge segurar e soltar o Alt (para o `Alt+Tab`).
 //!
 //! Desligado por padrão: sem a variável, nada disso existe.
 
@@ -79,6 +80,11 @@ impl Olwm {
                 Err(e) => tracing::warn!("debug: {e}"),
             },
             "exec" => self.spawn(arg),
+            "hold-mod" => self.debug_modifier_held = true,
+            "release-mod" => {
+                self.debug_modifier_held = false;
+                self.finish_switch();
+            }
             "type" => {
                 for c in arg.chars() {
                     self.start_menu_key(Keysym::from_char(c), Some(c));

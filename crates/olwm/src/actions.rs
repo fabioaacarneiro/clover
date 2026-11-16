@@ -95,32 +95,6 @@ impl Olwm {
         self.dirty = true;
     }
 
-    /// Alt+Tab simples (sem a tela de miniaturas ainda): passa o foco para a janela
-    /// seguinte (ou a anterior), contando também as minimizadas, e dá a volta no fim.
-    fn switch_window(&mut self, forward: bool) {
-        // De cima para baixo, como o Alt+Tab do Windows lista; minimizadas no fim.
-        let mut order: Vec<_> = self.space.elements().rev().cloned().collect();
-        order.extend(self.minimized.iter().cloned());
-        if order.is_empty() {
-            return;
-        }
-        let current = self
-            .focused_window()
-            .and_then(|f| order.iter().position(|w| *w == f));
-        let target = match current {
-            // Sem janela em foco: a primeira da lista (ou a única minimizada).
-            None => 0,
-            Some(i) if forward => (i + 1) % order.len(),
-            Some(i) => (i + order.len() - 1) % order.len(),
-        };
-        let window = order[target].clone();
-        if self.minimized.contains(&window) {
-            self.unminimize(&window);
-        } else {
-            self.focus_window(Some(&window));
-        }
-    }
-
     /// Relê o `config.lua` (atalho `Mod+Shift+c` e, na etapa 1.5, ao salvar o arquivo).
     pub fn reload_config(&mut self) {
         // Relê o mesmo arquivo de antes (mesmo que o OLWM_CONFIG tenha mudado depois).

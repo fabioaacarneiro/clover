@@ -34,6 +34,7 @@ impl Olwm {
     pub fn build_elements(&mut self, renderer: &mut GlesRenderer, scale: f64) -> Vec<OlwmElement> {
         let mut out = Vec::new();
         // Na frente: o menu Iniciar, depois o painel, depois as janelas.
+        self.switcher_elements(renderer, scale, &mut out);
         self.start_menu_elements(renderer, scale, &mut out);
         self.calendar_elements(renderer, scale, &mut out);
         self.panel_elements(renderer, scale, &mut out);

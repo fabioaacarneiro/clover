@@ -255,7 +255,7 @@ impl Olwm {
     }
 
     /// O ícone de uma janela (pelo `app_id` → arquivo `.desktop` → nome do ícone).
-    fn task_icon(&mut self, app_id: &str, size: u32) -> Option<Pixmap> {
+    pub fn task_icon(&mut self, app_id: &str, size: u32) -> Option<Pixmap> {
         let icon_name = match entry_for_app_id(&self.desktop_entries, app_id) {
             Some(entry) if !entry.icon.is_empty() => entry.icon.clone(),
             _ => app_id.to_string(),

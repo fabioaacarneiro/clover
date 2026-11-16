@@ -30,13 +30,13 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [ ] 2.7 layer-shell (para painel, papel de parede e menus do próprio olwm)
 - [x] 2.8 Testes automáticos **sem tela** (regra 17): backend `--headless` (GPU pelo render node), comandos de depuração (`OLWM_DEBUG_CTL`), `tools/ui-test.py` + cenários `tests/ui/*.scn`, app `olwm-testclient`
 
-## Etapa 3 — Modo float estilo Windows 10
+## Etapa 3 — Modo float estilo Windows 10 ✅
 - [x] 3.1 Decorações do servidor: barra de título preta, título, botões minimizar/maximizar/fechar (ícones de traço fino), fechar vermelho no hover
 - [x] 3.2 Mover pela barra de título; redimensionar pelas bordas
 - [x] 3.3 Maximizar/restaurar (botão e duplo clique na barra)
 - [x] 3.4 Minimizar (botão, `Super+Down`; volta pelo `Alt+Tab` e pelo painel)
 - [x] 3.5 Aero Snap sem efeitos: arrastar para as bordas/cantos, `Super+setas`
-- [~] 3.6 `Alt+Tab` (feito: troca de foco e traz minimizadas, `Alt+F4`, `Super+D`; falta a lista na tela) (lista simples, sem miniaturas animadas), `Alt+F4`, `Super+D`
+- [x] 3.6 `Alt+Tab` com a lista na tela (ícone e título, sem miniaturas animadas), `Alt+F4`, `Super+D`
 - [x] 3.7 Janela ativa x inativa (cores), borda de 1 px
 
 ## Etapa 4 — Modo tiling estilo i3

@@ -40,7 +40,7 @@ Colunas: subetapa · versão · data · verificação (auditoria).
 | 2.4 Teclado, mouse, foco, atalhos | v0.1.3 | 2026-11-16 | Testes `find_bindings` (i3 no tiling, Windows 10 no float, globais, modo resize, "tocar e soltar" Super), `unknown_key_reported`. Mouse: cenário `01-float-window`. |
 | 2.8 Testes sem tela | v0.1.3 | 2026-11-16 | Backend `--headless` desenha na GPU pelo `/dev/dri/renderD128` sem janela; os 2 cenários passam pelo `tools/check.sh`; nenhum processo/janela no desktop do usuário. |
 
-## Etapa 3 — Modo float estilo Windows 10 (em andamento)
+## Etapa 3 — Modo float estilo Windows 10 ✅ (fechada em v0.3.0)
 
 | Subetapa | Versão | Data | Auditoria |
 |----------|--------|------|-----------|
@@ -112,3 +112,6 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 |----------|--------|------|-----------|
 | 6.5 Calendário do relógio | v0.2.6 | 2026-11-16 | Testes `november_2026`, `labels_and_months` (grade com semana começando no domingo ou na segunda), `calendar_pixels`. Cenário `12-calendar`: abre em (920,276), hover na seta, clique fora fecha. Conferência visual da captura. |
 | 3.7 Ativa x inativa, borda 1 px | v0.2.6 | 2026-11-16 | Já coberta: cenário `01-float-window` (borda `#474747` na ativa) e teste `colors` (barra `#2B2B2B` na inativa); `11-…` (barra cinza ao perder o foco). |
+| 3.6 `Alt+Tab` com lista | v0.3.0 | 2026-11-16 | Testes `sizes_and_selection` (olwm-draw), `stepping`. Cenário `13-alt-tab`: segurando o Alt, o contorno branco anda de B para A; ao soltar, a A vem para a frente e a lista some. O `Esc` (cancelar) não tem teste automático: não há comando de teste para teclas fora do menu Iniciar. |
+
+**Etapa 3 fechada em v0.3.0**: 3.1–3.7 auditadas (tabelas acima).

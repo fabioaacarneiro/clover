@@ -52,6 +52,20 @@ fn console_number(sym: Keysym) -> Option<i32> {
     }
 }
 
+/// Uma das teclas modificadoras (Alt, Ctrl, Super).
+fn is_modifier_key(syms: &[Keysym]) -> bool {
+    let modifiers = [
+        Keysym::Alt_L,
+        Keysym::Alt_R,
+        Keysym::Control_L,
+        Keysym::Control_R,
+        Keysym::Super_L,
+        Keysym::Super_R,
+        Keysym::ISO_Level3_Shift,
+    ];
+    syms.iter().any(|s| modifiers.contains(s))
+}
+
 fn is_logo_key(syms: &[Keysym]) -> bool {
     syms.contains(&Keysym::Super_L) || syms.contains(&Keysym::Super_R)
 }
@@ -114,6 +128,10 @@ impl Olwm {
         if let Some(action) = self.logo_tap_action.take() {
             self.run(action);
         }
+        // Soltou o Alt do Alt+Tab: troca de janela agora (fora do filtro do teclado).
+        if std::mem::take(&mut self.switch_commit_pending) {
+            self.finish_switch();
+        }
     }
 
     fn filter_key(
@@ -139,6 +157,12 @@ impl Olwm {
                     return FilterResult::Forward;
                 }
                 self.logo_tap = false;
+                // Alt+Tab aberto: Esc cancela.
+                if self.switcher.is_some() && syms.contains(&Keysym::Escape) {
+                    self.cancel_switch();
+                    self.suppressed_keys.insert(code);
+                    return FilterResult::Intercept(Action::Nop);
+                }
                 // Menu Iniciar aberto: as teclas são dele (digitar busca).
                 if self.start_menu.open {
                     let character = handle.modified_sym().key_char();
@@ -160,6 +184,10 @@ impl Olwm {
             KeyState::Released => {
                 if self.suppressed_keys.remove(&code) {
                     return FilterResult::Intercept(Action::Nop);
+                }
+                // Alt+Tab aberto e soltou o modificador: troca (a soltura vai para o app).
+                if self.switcher.is_some() && is_modifier_key(syms) {
+                    self.switch_commit_pending = true;
                 }
                 let tapped = is_logo_key(syms) && std::mem::take(&mut self.logo_tap);
                 if tapped {

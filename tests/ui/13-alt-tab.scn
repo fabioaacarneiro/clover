@@ -1,0 +1,31 @@
+# Alt+Tab com a lista (sem efeitos). Três janelas centralizadas, uma sobre a outra:
+# A (600x400, vermelha), B (400x300, verde), C (200x150, azul, por cima).
+config return { panel = { enabled = false } }
+exec olwm-testclient --title "A" --color AA0000 --size 600x400
+sleep 0.6
+exec olwm-testclient --title "B" --color 00AA00 --size 400x300
+sleep 0.6
+exec olwm-testclient --title "C" --color 0000AA --size 200x150
+sleep 0.8
+
+# Segura o Alt e aperta Tab: lista no meio (512x152 em 384,324); escolhida = B.
+hold-mod
+action switch_window next
+sleep 0.3
+shot list1.png
+expect list1.png 390 330 1F1F1F
+expect list1.png 564 400 FFFFFF
+expect list1.png 404 400 1F1F1F
+# Tab de novo: escolhida = A.
+action switch_window next
+sleep 0.3
+shot list2.png
+expect list2.png 724 400 FFFFFF
+expect list2.png 564 400 1F1F1F
+# Solta o Alt: a A vem para a frente e a lista some.
+release-mod
+sleep 0.4
+shot switched.png
+expect switched.png 640 400 AA0000
+expect switched.png 390 330 AA0000
+
