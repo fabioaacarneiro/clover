@@ -1,0 +1,59 @@
+# Aero Snap sem efeitos. Sem painel: área 1280x800. Janela 400x300 → conteúdo (440,265).
+config return { panel = { enabled = false } }
+exec olwm-testclient --title "Snap" --color 336699 --size 400x300
+sleep 1.0
+
+# Arrasta a barra até a borda esquerda: contorno azul de 2 px na metade esquerda.
+move 500 250
+down
+move 300 300
+move 0 400
+sleep 0.2
+shot preview.png
+expect preview.png 1 400 0078D7
+expect preview.png 639 400 0078D7
+expect preview.png 300 100 0063B1
+up
+sleep 0.6
+# Encaixada: conteúdo (1,31) 638x768, barra no topo.
+shot left.png
+expect left.png 300 400 336699
+expect left.png 300 15 000000
+expect left.png 700 400 0063B1
+expect left.png 639 400 474747
+
+# Arrastar de novo tira do encaixe (volta a 400x300).
+move 300 15
+down
+move 350 60
+move 640 300
+up
+sleep 0.6
+shot unsnapped.png
+expect unsnapped.png 640 450 336699
+expect unsnapped.png 100 400 0063B1
+expect unsnapped.png 1000 450 0063B1
+
+# Super+→ encaixa à direita; Super+← (o lado oposto) volta ao normal.
+action snap right
+sleep 0.6
+shot right.png
+expect right.png 1000 400 336699
+expect right.png 300 400 0063B1
+action snap left
+sleep 0.6
+shot back.png
+expect back.png 640 450 336699
+expect back.png 1000 200 0063B1
+
+# Canto de cima à direita: um quarto da tela.
+move 640 300
+down
+move 700 280
+move 1279 0
+up
+sleep 0.6
+shot corner.png
+expect corner.png 1000 200 336699
+expect corner.png 1000 600 0063B1
+expect corner.png 300 200 0063B1

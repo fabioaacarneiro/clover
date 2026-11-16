@@ -39,6 +39,10 @@ pub struct WinData {
     pub placed: bool,
     /// Maximizada: posição e tamanho do conteúdo para restaurar.
     pub restore: Option<Rectangle<i32, Logical>>,
+    /// Encaixada (Aero Snap) nesta zona.
+    pub snapped: Option<crate::snap::SnapZone>,
+    /// Posição e tamanho antes do encaixe (para voltar).
+    pub snap_restore: Option<Rectangle<i32, Logical>>,
     /// Onde estava ao ser minimizada (volta para o mesmo lugar).
     pub minimized_at: Option<Point<i32, Logical>>,
     /// Redimensionando por cima/esquerda: a posição acompanha o novo tamanho.

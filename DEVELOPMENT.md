@@ -47,6 +47,7 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 | `decorations.rs` | Moldura: barra de título, borda e "o que há sob o mouse". |
 | `float_ops.rs` | Modo float: posicionar, maximizar, minimizar, fechar. |
 | `grabs.rs` | Arrastar (mover) e redimensionar com o mouse. |
+| `snap.rs` | Aero Snap: encaixar nas metades/quartos da tela (arrastando ou `Super+←/→`). |
 | `tiling.rs` | A árvore de containers do i3 — só lógica, sem Smithay, com muitos testes. |
 | `tiling_ops.rs` | Liga a árvore às janelas: arranjar, trocar float ⇄ tiling, ações do i3, barras do tiling. |
 | `workspaces.rs` | Workspaces 1 a 10 (nos dois modos). |

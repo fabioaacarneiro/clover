@@ -115,6 +115,9 @@ pub struct Olwm {
     pub icon_cache: crate::panel::IconCache,
     /// Painel já desenhado, por monitor.
     pub panel_cache: std::collections::HashMap<String, crate::panel::PanelCache>,
+    /// Aero Snap: onde a janela arrastada vai encaixar (contorno azul).
+    pub snap_preview: Option<Rectangle<i32, Logical>>,
+    pub snap_preview_buffers: [smithay::backend::renderer::element::solid::SolidColorBuffer; 4],
     /// O menu Iniciar.
     pub start_menu: crate::start_menu::StartMenu,
     /// Janelas minimizadas pelo "mostrar área de trabalho" (voltam no próximo clique).
@@ -235,6 +238,8 @@ impl Olwm {
             panel_cache: Default::default(),
             desktop_hidden: Vec::new(),
             start_menu: Default::default(),
+            snap_preview: None,
+            snap_preview_buffers: Default::default(),
             screenshot_request: None,
         }
     }

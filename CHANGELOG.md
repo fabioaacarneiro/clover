@@ -2,6 +2,15 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.2.4 — 2026-11-16
+- Etapa 3.5 (Aero Snap sem efeitos): arrastar a janela até a borda esquerda/direita
+  encaixa na metade, até um canto num quarto, até o topo maximiza; durante o arrasto,
+  um contorno azul de 2 px mostra onde vai ficar (sem transparência). Arrastar de novo
+  volta ao tamanho de antes. `Super+←`/`Super+→` encaixam; o lado oposto ou
+  `Super+↓` desfaz. Maximizar uma janela encaixada lembra o tamanho original.
+  Desliga com `float.snap = false`.
+- Cenário novo `10-snap`.
+
 ## v0.2.3 — 2026-11-16
 - Etapa 7 (menu Iniciar do Windows 10, desenhado pelo compositor): abre com a tecla
   Windows sozinha ou o botão Iniciar; coluna da esquerda (usuário, Documentos,

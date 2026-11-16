@@ -3,6 +3,7 @@
 use smithay::{
     backend::renderer::{
         damage::OutputDamageTracker,
+        element::Kind,
         element::{
             AsRenderElements,
             memory::MemoryRenderBufferRenderElement,
@@ -35,6 +36,7 @@ impl Olwm {
         // Na frente: o menu Iniciar, depois o painel, depois as janelas.
         self.start_menu_elements(renderer, scale, &mut out);
         self.panel_elements(renderer, scale, &mut out);
+        self.snap_preview_elements(scale, &mut out);
         let windows: Vec<_> = self.space.elements().rev().cloned().collect();
         for w in windows {
             let Some(loc) = self.space.element_location(&w) else {
@@ -68,6 +70,20 @@ pub struct Target<'a, 'b> {
     pub flipped: bool,
     /// Desenhar a seta do mouse.
     pub with_cursor: bool,
+}
+
+impl Olwm {
+    /// O contorno azul de 2 px do Aero Snap (sem transparência: só a borda).
+    fn snap_preview_elements(&mut self, scale: f64, out: &mut Vec<OlwmElement>) {
+        let Some(rect) = self.snap_preview else { return };
+        let color = self.config.theme.colors.accent.to_f32();
+        let rects = crate::decorations::border_rects(rect, 2);
+        for (buffer, r) in self.snap_preview_buffers.iter_mut().zip(rects) {
+            buffer.update(r.size, color);
+            let pos = r.loc.to_physical_precise_round(Scale::from(scale));
+            out.push(SolidColorRenderElement::from_buffer(buffer, pos, scale, 1.0, Kind::Unspecified).into());
+        }
+    }
 }
 
 /// Elemento movido para as coordenadas de um monitor (o canto dele vira 0,0).

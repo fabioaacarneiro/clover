@@ -91,3 +91,10 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 |----------|--------|------|-----------|
 | 7.1 Lista A–Z e busca | v0.2.3 | 2026-11-16 | Testes `rows_with_letters`, `search_filters`, `hits`, `scrolling`, `launch`. Cenário `09-start-menu`: clicar no Atom abre o app; digitar "ble" escolhe o Blender e Enter o abre; Esc e clique fora fecham. |
 | 7.3 Blocos fixados | v0.2.3 | 2026-11-16 | Cenário: o bloco do Blender (fixado no config) aparece em azul em (376,128). Teste `menu_pixels` (olwm-draw). |
+
+## Etapa 3 — continuação
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| 3.4 Minimizar (volta pelo painel) | v0.2.2 | 2026-11-16 | Cenário `08-panel`: clicar no botão da janela ativa minimiza e de novo restaura. |
+| 3.5 Aero Snap | v0.2.4 | 2026-11-16 | Testes `zones`, `rects` (`snap.rs`). Cenário `10-snap`: contorno de 2 px na metade esquerda durante o arrasto; encaixe em (1,31) 638×768; arrastar volta a 400×300; `Super+→`/`Super+←`; canto de cima à direita = um quarto. |

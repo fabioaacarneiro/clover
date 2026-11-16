@@ -97,20 +97,20 @@ impl Olwm {
         pointer.set_grab(self, grab, serial, Focus::Clear);
     }
 
-    /// Começou a arrastar uma janela maximizada (o mouse estava em `grab`): restaura o
-    /// tamanho e devolve a nova posição do conteúdo.
-    pub fn unmaximize_for_drag(
-        &mut self,
-        w: &Window,
-        grab: Point<f64, Logical>,
-    ) -> Option<Point<i32, Logical>> {
-        if !is_maximized(w) {
-            return None;
-        }
-        let restore = with_data(w, |d| d.restore)?;
+    /// Começou a arrastar uma janela maximizada ou encaixada (o mouse estava em
+    /// `grab`): ela volta ao tamanho de antes. Devolve a nova posição do conteúdo.
+    pub fn restore_for_drag(&mut self, w: &Window, grab: Point<f64, Logical>) -> Option<Point<i32, Logical>> {
         let loc = self.space.element_location(w)?;
-        let new_loc = restored_grab_loc(loc, w.geometry().size, restore.size, grab);
-        self.set_maximized(w, false, Some(new_loc));
+        let size = w.geometry().size;
+        if is_maximized(w) {
+            let restore = with_data(w, |d| d.restore)?;
+            let new_loc = restored_grab_loc(loc, size, restore.size, grab);
+            self.set_maximized(w, false, Some(new_loc));
+            return Some(new_loc);
+        }
+        let before = with_data(w, |d| d.snapped.and(d.snap_restore))?;
+        let new_loc = restored_grab_loc(loc, size, before.size, grab);
+        self.unsnap_window(w, Some(new_loc));
         Some(new_loc)
     }
 
@@ -135,7 +135,12 @@ impl Olwm {
         };
         if maximize {
             let area = self.work_area_at(Point::from((loc.x as f64 + 1.0, loc.y as f64 + 1.0)));
-            let current = Rectangle::new(loc, w.geometry().size);
+            // Encaixada (Aero Snap): o "de antes" é o tamanho antes do encaixe.
+            let before_snap = with_data(w, |d| {
+                d.snapped = None;
+                d.snap_restore.take()
+            });
+            let current = before_snap.unwrap_or(Rectangle::new(loc, w.geometry().size));
             // Guarda onde estava só na primeira vez (dois pedidos seguidos não perdem
             // a posição de antes).
             with_data(w, |d| {

@@ -1,8 +1,9 @@
 //! Execução das ações dos atalhos.
 
-use olwm_config::{Action, Config, KeyMode, ModeArg, WmMode};
+use olwm_config::{Action, Config, Dir, KeyMode, ModeArg, WmMode};
 
 use crate::bindings::Bindings;
+use crate::snap::SnapZone;
 use crate::state::Olwm;
 
 impl Olwm {
@@ -33,9 +34,21 @@ impl Olwm {
                     self.minimize(&w);
                 }
             }
+            Action::Snap(dir) => {
+                if let Some(w) = self.focused_window() {
+                    match dir {
+                        Dir::Left => self.snap_by_key(&w, SnapZone::Left),
+                        Dir::Right => self.snap_by_key(&w, SnapZone::Right),
+                        Dir::Up => self.set_maximized(&w, true, None),
+                        Dir::Down => self.run(Action::MinimizeOrRestore),
+                    }
+                }
+            }
             Action::MinimizeOrRestore => {
                 if let Some(w) = self.focused_window() {
-                    if crate::window_data::is_maximized(&w) {
+                    if self.unsnap_window(&w, None) {
+                        // Estava encaixada: voltou ao tamanho de antes.
+                    } else if crate::window_data::is_maximized(&w) {
                         self.set_maximized(&w, false, None);
                     } else {
                         self.minimize(&w);

@@ -20,6 +20,7 @@ use smithay::{
 };
 
 use crate::decorations::{ResizeEdge, frame_sizes};
+use crate::snap::{SnapZone, zone_at, zone_rect};
 use crate::state::Olwm;
 use crate::window_data::{ResizeState, is_maximized, with_data};
 
@@ -33,6 +34,10 @@ pub enum GrabKind {
         initial_loc: Point<i32, Logical>,
         /// Já andou o suficiente (um clique parado não move nem restaura).
         started: bool,
+        /// Posição e tamanho quando o arrasto começou de verdade (para o encaixe).
+        before: Option<Rectangle<i32, Logical>>,
+        /// Zona de encaixe com o mouse em cima agora (Aero Snap).
+        zone: Option<SnapZone>,
     },
     Resize {
         edges: ResizeEdge,
@@ -55,6 +60,8 @@ impl WindowGrab {
         let kind = GrabKind::Move {
             initial_loc,
             started: false,
+            before: None,
+            zone: None,
         };
         Self {
             start_data,
@@ -90,7 +97,13 @@ impl WindowGrab {
 
     /// Mouse andou durante "mover".
     fn on_move(&mut self, data: &mut Olwm, location: Point<f64, Logical>) {
-        let GrabKind::Move { initial_loc, started } = &mut self.kind else {
+        let GrabKind::Move {
+            initial_loc,
+            started,
+            before,
+            zone,
+        } = &mut self.kind
+        else {
             return;
         };
         let delta = location - self.start_data.location;
@@ -99,10 +112,11 @@ impl WindowGrab {
                 return;
             }
             *started = true;
-            // Arrastar uma janela maximizada: ela volta ao tamanho de antes (Windows 10).
-            if let Some(loc) = data.unmaximize_for_drag(&self.window, self.start_data.location) {
+            // Arrastar uma janela maximizada ou encaixada: ela volta ao tamanho de antes.
+            if let Some(loc) = data.restore_for_drag(&self.window, self.start_data.location) {
                 *initial_loc = loc;
             }
+            *before = Some(Rectangle::new(*initial_loc, self.window.geometry().size));
         }
         let mut loc = (initial_loc.to_f64() + delta).to_i32_round::<i32>();
         // A barra de título nunca sai pelo topo da tela (senão não dá para pegar de volta).
@@ -110,6 +124,13 @@ impl WindowGrab {
         let title = frame_sizes(&self.window, &data.config.theme).title;
         loc.y = loc.y.max(area.loc.y + title);
         data.space.map_element(self.window.clone(), loc, true);
+        // Aero Snap: o contorno mostra onde a janela vai encaixar ao soltar.
+        *zone = if data.config.float.snap {
+            zone_at(location, area)
+        } else {
+            None
+        };
+        data.snap_preview = zone.map(|z| zone_rect(z, area));
         data.dirty = true;
     }
 
@@ -142,25 +163,32 @@ impl WindowGrab {
     }
 
     /// O grab acabou (botão solto ou janela saiu da tela).
-    fn finish(&mut self) {
-        let GrabKind::Resize {
-            edges,
-            initial,
-            last_size,
-        } = self.kind
-        else {
-            return;
-        };
-        if let Some(toplevel) = self.window.toplevel() {
-            toplevel.with_pending_state(|s| {
-                s.states.unset(xdg_toplevel::State::Resizing);
-                s.size = Some(last_size);
-            });
-            toplevel.send_pending_configure();
+    fn finish(&mut self, data: &mut Olwm) {
+        match self.kind {
+            GrabKind::Move { zone, before, .. } => {
+                data.snap_preview = None;
+                data.dirty = true;
+                if let (Some(zone), Some(before)) = (zone, before) {
+                    data.snap_window(&self.window, zone, before);
+                }
+            }
+            GrabKind::Resize {
+                edges,
+                initial,
+                last_size,
+            } => {
+                if let Some(toplevel) = self.window.toplevel() {
+                    toplevel.with_pending_state(|s| {
+                        s.states.unset(xdg_toplevel::State::Resizing);
+                        s.size = Some(last_size);
+                    });
+                    toplevel.send_pending_configure();
+                }
+                with_data(&self.window, |d| {
+                    d.resize = ResizeState::WaitingLastCommit { edges, initial }
+                });
+            }
         }
-        with_data(&self.window, |d| {
-            d.resize = ResizeState::WaitingLastCommit { edges, initial }
-        });
     }
 
     /// A janela foi minimizada, fechada ou maximizada no meio do arrasto (ex.: um
@@ -222,7 +250,11 @@ impl PointerGrab<Olwm> for WindowGrab {
         handle.motion(data, None, event);
         data.pointer_location = event.location;
         if self.window_gone(data) {
-            self.finish();
+            // Saiu da tela no meio do arrasto: nada de encaixar.
+            if let GrabKind::Move { zone, .. } = &mut self.kind {
+                *zone = None;
+            }
+            self.finish(data);
             handle.unset_grab(self, data, event.serial, event.time, true);
             return;
         }
@@ -237,7 +269,7 @@ impl PointerGrab<Olwm> for WindowGrab {
         handle.button(data, event);
         // Soltou todos os botões: fim do arrasto.
         if handle.current_pressed().is_empty() {
-            self.finish();
+            self.finish(data);
             handle.unset_grab(self, data, event.serial, event.time, true);
         }
     }

@@ -35,7 +35,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 3.2 Mover pela barra de título; redimensionar pelas bordas
 - [x] 3.3 Maximizar/restaurar (botão e duplo clique na barra)
 - [x] 3.4 Minimizar (botão, `Super+Down`; volta pelo `Alt+Tab` e pelo painel)
-- [ ] 3.5 Aero Snap sem efeitos: arrastar para as bordas/cantos, `Super+setas`
+- [x] 3.5 Aero Snap sem efeitos: arrastar para as bordas/cantos, `Super+setas`
 - [~] 3.6 `Alt+Tab` (feito: troca de foco e traz minimizadas, `Alt+F4`, `Super+D`; falta a lista na tela) (lista simples, sem miniaturas animadas), `Alt+F4`, `Super+D`
 - [ ] 3.7 Janela ativa x inativa (cores), borda de 1 px
 

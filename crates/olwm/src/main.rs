@@ -10,6 +10,7 @@
 //! - `decorations.rs`: barra de título, borda e "onde o mouse está";
 //! - `float_ops.rs`: mover, maximizar, minimizar... no modo float;
 //! - `grabs.rs`: arrastar e redimensionar com o mouse;
+//! - `snap.rs`: Aero Snap (encaixar nas metades e quartos da tela);
 //! - `tiling.rs`: a árvore de containers do modo tiling (i3), só lógica;
 //! - `tiling_ops.rs`: aplica a árvore às janelas, ações do i3, barras do tiling;
 //! - `workspaces.rs`: workspaces 1 a 10;
@@ -37,6 +38,7 @@ mod input;
 mod outputs;
 mod panel;
 mod render;
+mod snap;
 mod start_menu;
 mod start_menu_layout;
 mod state;
