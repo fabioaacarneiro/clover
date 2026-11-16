@@ -10,6 +10,7 @@ use std::time::Duration;
 use olwm_apps::{entry_for_app_id, find_icon};
 use olwm_config::{Action, PanelPosition, WmMode};
 use olwm_draw::Pixmap;
+use olwm_draw::indicators::Indicator;
 use olwm_draw::panel::{ItemView, Placed, TASK_ICON, render_panel};
 use smithay::{
     backend::{
@@ -45,6 +46,10 @@ pub enum Slot {
     Task(usize),
     Clock,
     ShowDesktop,
+    Network,
+    Bluetooth,
+    Volume,
+    Battery,
 }
 
 /// Largura de cada item (pontos lógicos), como no Windows 10 com barra de 40 px.
@@ -54,7 +59,8 @@ fn item_width(name: &str) -> i32 {
         "clock" => 80,
         "show_desktop" => 5,
         "spacer" => 8,
-        // Ainda não feitos (etapas 6.3 e 6.4): não ocupam espaço.
+        "network" | "bluetooth" | "volume" | "battery" => 32,
+        // Ainda não feitos (bandeja, busca, avisos): não ocupam espaço.
         _ => 0,
     }
 }
@@ -73,6 +79,10 @@ fn expand(names: &[String], task_count: usize) -> Vec<(Option<Slot>, i32)> {
             "start" => out.push((Some(Slot::Start), item_width(name))),
             "clock" => out.push((Some(Slot::Clock), item_width(name))),
             "show_desktop" => out.push((Some(Slot::ShowDesktop), item_width(name))),
+            "network" => out.push((Some(Slot::Network), item_width(name))),
+            "bluetooth" => out.push((Some(Slot::Bluetooth), item_width(name))),
+            "volume" => out.push((Some(Slot::Volume), item_width(name))),
+            "battery" => out.push((Some(Slot::Battery), item_width(name))),
             other => out.push((None, item_width(other))),
         }
     }
@@ -154,6 +164,59 @@ impl Olwm {
             .collect()
     }
 
+    /// Onde fica cada item do painel (sem os indicadores que este computador não tem).
+    pub fn panel_layout(&self, width: i32) -> Vec<(Slot, i32, i32)> {
+        let cfg = &self.config.panel;
+        let available = |names: &Vec<String>| -> Vec<String> {
+            names.iter().filter(|n| self.item_available(n)).cloned().collect()
+        };
+        layout(
+            width,
+            &available(&cfg.left),
+            &available(&cfg.center),
+            &available(&cfg.right),
+            self.task_windows().len(),
+        )
+    }
+
+    /// Um indicador só aparece se o sistema tem aquilo (Bluetooth, bateria...).
+    fn item_available(&self, name: &str) -> bool {
+        let slot = match name {
+            "network" => Slot::Network,
+            "bluetooth" => Slot::Bluetooth,
+            "volume" => Slot::Volume,
+            "battery" => Slot::Battery,
+            _ => return true,
+        };
+        self.indicator(slot).is_some()
+    }
+
+    /// O ícone de um indicador pelo estado do sistema (`None` = não existe aqui).
+    pub fn indicator(&self, slot: Slot) -> Option<Indicator> {
+        use olwm_system::network::Connection;
+        let status = &self.system;
+        match slot {
+            Slot::Network => match status.network {
+                Connection::Unknown => None,
+                Connection::Disconnected => Some(Indicator::Offline),
+                Connection::Ethernet => Some(Indicator::Ethernet),
+                Connection::Wifi(signal) => Some(Indicator::Wifi {
+                    bars: 1 + (signal / 25).min(3),
+                }),
+            },
+            Slot::Bluetooth => status.bluetooth.map(|on| Indicator::Bluetooth { on }),
+            Slot::Volume => status.volume.map(|(v, muted)| Indicator::Volume {
+                percent: (v * 100.0).round().min(100.0) as u8,
+                muted,
+            }),
+            Slot::Battery => status.battery.map(|b| Indicator::Battery {
+                percent: b.percent,
+                plugged: b.plugged,
+            }),
+            _ => None,
+        }
+    }
+
     /// O painel some no monitor em que a janela em foco está em tela cheia.
     fn panel_visible(&self, output_area: Rectangle<i32, Logical>) -> bool {
         let Some(w) = self.focused_window() else {
@@ -185,14 +248,7 @@ impl Olwm {
                 continue;
             }
             let x = (p.x - rect.loc.x as f64) as i32;
-            let cfg = &self.config.panel;
-            let items = layout(
-                rect.size.w,
-                &cfg.left,
-                &cfg.center,
-                &cfg.right,
-                self.task_windows().len(),
-            );
+            let items = self.panel_layout(rect.size.w);
             let hit = items.into_iter().find(|(_, ix, iw)| x >= *ix && x < ix + iw);
             return hit.map(|(slot, _, _)| slot);
         }
@@ -214,6 +270,10 @@ impl Olwm {
             Slot::Start => self.toggle_start_menu(),
             Slot::ShowDesktop => self.run(Action::ShowDesktop),
             Slot::Clock => self.toggle_calendar(),
+            Slot::Network => self.spawn("olwm-settings network"),
+            Slot::Bluetooth => self.spawn("olwm-settings bluetooth"),
+            Slot::Volume => self.toggle_volume_flyout(),
+            Slot::Battery => {}
             Slot::Task(i) => {
                 if let Some(w) = self.task_windows().get(i).cloned() {
                     self.task_clicked(&w);
@@ -309,12 +369,12 @@ impl Olwm {
         let now = chrono::Local::now();
         let time = now.format(&cfg.clock_format).to_string();
         let date = now.format(&cfg.date_format).to_string();
-        let items = layout(rect.size.w, &cfg.left, &cfg.center, &cfg.right, tasks.len());
+        let items = self.panel_layout(rect.size.w);
 
         // Tudo o que muda a imagem, num texto (refaz só quando muda).
         let mut key = format!(
-            "{}x{}@{scale}|{}|{time}|{date}|{hover:?}",
-            rect.size.w, rect.size.h, self.theme_generation
+            "{}x{}@{scale}|{}|{time}|{date}|{hover:?}|{:?}",
+            rect.size.w, rect.size.h, self.theme_generation, self.system
         );
         for w in &tasks {
             key.push_str(&format!(
@@ -343,6 +403,16 @@ impl Olwm {
                         hover: is_hover,
                     },
                     Slot::ShowDesktop => ItemView::ShowDesktop { hover: is_hover },
+                    Slot::Network | Slot::Bluetooth | Slot::Volume | Slot::Battery => {
+                        // `panel_layout` só põe indicadores que existem.
+                        let Some(indicator) = self.indicator(*slot) else {
+                            continue;
+                        };
+                        ItemView::Indicator {
+                            indicator,
+                            hover: is_hover,
+                        }
+                    }
                     Slot::Task(i) => ItemView::Task {
                         icon: icons[*i].as_ref(),
                         title: &titles[*i],
@@ -438,6 +508,7 @@ mod tests {
                 (Slot::Start, 0, 48),
                 (Slot::Task(0), 48, 48),
                 (Slot::Task(1), 96, 48),
+                (Slot::Network, 1163, 32),
                 (Slot::Clock, 1195, 80),
                 (Slot::ShowDesktop, 1275, 5),
             ]

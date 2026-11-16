@@ -37,6 +37,7 @@ impl Olwm {
         self.switcher_elements(renderer, scale, &mut out);
         self.start_menu_elements(renderer, scale, &mut out);
         self.calendar_elements(renderer, scale, &mut out);
+        self.volume_flyout_elements(renderer, scale, &mut out);
         self.panel_elements(renderer, scale, &mut out);
         self.snap_preview_elements(scale, &mut out);
         let windows: Vec<_> = self.space.elements().rev().cloned().collect();

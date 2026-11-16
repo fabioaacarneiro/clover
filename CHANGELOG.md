@@ -2,6 +2,18 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.3.7 — 2026-11-16
+- Etapa 6.4 (indicadores do painel, decisão D17): rede (Wi-Fi com a força do sinal,
+  cabo, sem rede), Bluetooth (ligado/desligado), volume (ondas pelo nível, mudo) e
+  bateria (nível, vermelho abaixo de 15%, raio na tomada), com ícones desenhados por
+  código; os que o computador não tem somem. Clique na rede/Bluetooth abre as
+  Configurações nessa página; clique no volume abre o controle (trilho arrastável,
+  botão de mudo, número); a rodinha sobre o ícone muda o volume.
+- Crate novo `olwm-system` (`nmcli`, `bluetoothctl`, `wpctl`, `/sys`), lido em segundo
+  plano a cada 5 s.
+- Testes de interface sempre com o sistema "falso" (`OLWM_SYSTEM_BACKEND=fake`).
+  Cenário novo `19-indicators`.
+
 ## v0.3.6 — 2026-11-16
 - Etapa 11 (central de apps `olwm-appcenter`, decisão D16): detecta apt, dnf, pacman
   ou zypper; busca em segundo plano (Enter ou botão) mostrando o que já está

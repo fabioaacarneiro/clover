@@ -209,7 +209,11 @@ impl Olwm {
     /// Superfície do app sob o mouse (sem contar as molduras do olwm) e a posição da
     /// superfície na tela.
     pub fn surface_under(&self, p: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)> {
-        if self.over_panel(p) || self.over_start_menu(p) || self.over_calendar(p) {
+        if self.over_panel(p)
+            || self.over_start_menu(p)
+            || self.over_calendar(p)
+            || self.over_volume_flyout(p)
+        {
             return None;
         }
         let (window, hit) = self.frame_at(p)?;
@@ -230,6 +234,7 @@ impl Olwm {
         if !pointer.is_grabbed() {
             self.start_menu_motion(pos);
             self.calendar_motion(pos);
+            self.volume_flyout_motion(pos);
             self.update_hover(pos);
             self.focus_follows_mouse(pos);
             // O painel muda o fundo do item com o mouse em cima.
@@ -274,7 +279,10 @@ impl Olwm {
 
     /// Qual botão da barra de título está com o mouse em cima.
     fn update_hover(&mut self, pos: Point<f64, Logical>) {
-        let covered = self.over_panel(pos) || self.over_start_menu(pos) || self.over_calendar(pos);
+        let covered = self.over_panel(pos)
+            || self.over_start_menu(pos)
+            || self.over_calendar(pos)
+            || self.over_volume_flyout(pos);
         let hover = match self.frame_at(pos).filter(|_| !covered) {
             Some((w, Hit::Button(b))) => Some((w, b)),
             _ => None,
@@ -302,6 +310,7 @@ impl Olwm {
         }
         if state == ButtonState::Released && button == BTN_LEFT {
             self.release_titlebar_button();
+            self.volume_flyout_release();
         }
 
         pointer.button(
@@ -326,6 +335,12 @@ impl Olwm {
             if button == BTN_LEFT || !self.over_start_menu(pos) {
                 self.start_menu_click(pos);
             }
+            return None;
+        }
+        // Controle de volume aberto: clique nele ou fora (fecha). O ícone fecha também.
+        let on_volume = self.over_panel(pos) && self.panel_at(pos) == Some(crate::panel::Slot::Volume);
+        if self.volume_flyout.is_some() && !on_volume {
+            self.volume_flyout_press(pos);
             return None;
         }
         // Calendário aberto: clique nele (setas) ou fora (fecha). O relógio fecha também.
@@ -455,6 +470,17 @@ impl Olwm {
         let Some(pointer) = self.seat.get_pointer() else {
             return;
         };
+        // Rodinha no ícone do volume ou no controle: sobe/desce o volume.
+        let on_volume_icon = self.over_panel(self.pointer_location)
+            && self.panel_at(self.pointer_location) == Some(crate::panel::Slot::Volume);
+        if on_volume_icon || self.over_volume_flyout(self.pointer_location) {
+            let clicks = event.amount_v120(Axis::Vertical).unwrap_or(0.0) / 120.0;
+            let amount = event.amount(Axis::Vertical).unwrap_or(clicks);
+            if amount != 0.0 {
+                self.volume_scroll(amount);
+            }
+            return;
+        }
         // Rodinha em cima do menu Iniciar: rola a lista de apps.
         if self.over_start_menu(self.pointer_location) {
             let clicks = event.amount_v120(Axis::Vertical).unwrap_or(0.0) * 15.0 / 120.0;

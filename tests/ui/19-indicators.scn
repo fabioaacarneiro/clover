@@ -1,0 +1,34 @@
+# Indicadores do painel (sistema "falso" dos testes: Wi-Fi 80%, Bluetooth ligado,
+# volume 50%, bateria 76%). À direita: rede (1067..1098), Bluetooth (1099..1130),
+# volume (1131..1162), bateria (1163..1194), relógio (1195..), mostrar área de trabalho.
+sleep 0.5
+shot panel.png
+expect panel.png 1000 780 101010
+expect panel.png 1055 780 101010
+
+# Clique no volume: o controle abre acima do painel (360x64 em 920,696).
+move 1147 780
+click
+sleep 0.3
+shot flyout.png
+expect flyout.png 1270 700 1F1F1F
+# Trilho: azul até 50% (x 992..1105), cinza depois.
+expect flyout.png 1000 728 0078D7
+expect flyout.png 1200 728 999999
+
+# Clique a 75% do trilho: grava o volume pelo wpctl (no teste, só no log).
+move 1163 728
+click
+sleep 0.4
+expect-file home/system.log wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.75
+# O botão do alto-falante liga o mudo.
+move 952 728
+click
+sleep 0.4
+expect-file home/system.log wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+# Clique fora fecha.
+move 500 300
+click
+sleep 0.3
+shot closed.png
+expect closed.png 1270 700 0063B1

@@ -59,7 +59,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 6.1 Botão Iniciar, ícones dos programas (só ícone), clique minimiza/restaura
 - [x] 6.2 Áreas configuráveis esquerda/centro/direita
 - [ ] 6.3 Bandeja (StatusNotifierItem)
-- [ ] 6.4 Indicadores: rede, Wi-Fi, Bluetooth, volume, bateria
+- [x] 6.4 Indicadores: rede, Wi-Fi, Bluetooth, volume (com controle e rodinha), bateria
 - [x] 6.5 Relógio (formato configurável) com calendário grande (setas de mês, hoje destacado)
 
 ## Etapa 7 — Menu Iniciar estilo Windows 10

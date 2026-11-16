@@ -58,6 +58,8 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 | `start_menu.rs` | O menu Iniciar: abrir/fechar, busca, teclas, cliques, desenho. |
 | `start_menu_layout.rs` | Medidas e regras do menu (linhas A–Z, o que há sob o mouse), sem Smithay. |
 | `wallpaper.rs` | Papel de parede: o mesmo em todos, um por monitor ou panorâmico. |
+| `system_status.rs` | Lê rede/Bluetooth/volume/bateria em segundo plano para o painel. |
+| `volume_flyout.rs` | O controle de volume que abre acima do painel. |
 | `outputs.rs` | Regras dos monitores sem hardware (resolução, posição, mouse dentro das telas). |
 | `cursor.rs` | A seta do mouse na sessão de verdade. |
 | `xwayland.rs` | Apps X11: inicia o `xwayland-satellite` e passa o `DISPLAY` aos apps. |

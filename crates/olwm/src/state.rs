@@ -126,6 +126,10 @@ pub struct Olwm {
     pub debug_modifier_held: bool,
     /// Papel de parede: imagens abertas e telas montadas.
     pub wallpaper: crate::wallpaper::WallpaperCache,
+    /// Rede, Bluetooth, volume e bateria (lidos em segundo plano).
+    pub system: olwm_system::Status,
+    /// O controle de volume do painel (aberto).
+    pub volume_flyout: Option<crate::volume_flyout::VolumeFlyout>,
     /// O calendário do relógio (aberto).
     pub calendar: Option<crate::calendar::Calendar>,
     /// O menu Iniciar.
@@ -249,6 +253,8 @@ impl Olwm {
             desktop_hidden: Vec::new(),
             start_menu: Default::default(),
             calendar: None,
+            system: Default::default(),
+            volume_flyout: None,
             wallpaper: Default::default(),
             switcher: None,
             switch_commit_pending: false,

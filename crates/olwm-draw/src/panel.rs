@@ -30,6 +30,11 @@ pub enum ItemView<'a> {
     ShowDesktop {
         hover: bool,
     },
+    /// Um indicador da bandeja (rede, Bluetooth, volume, bateria).
+    Indicator {
+        indicator: crate::indicators::Indicator,
+        hover: bool,
+    },
 }
 
 /// Um item na posição `x` com largura `w` (pontos lógicos).
@@ -77,6 +82,13 @@ pub fn render_panel(
             ),
             ItemView::Clock { time, date, hover } => {
                 draw_clock(&mut pm, text, area, (time, date), *hover, scale, theme)
+            }
+            ItemView::Indicator { indicator, hover } => {
+                if *hover {
+                    fill_rect(&mut pm, x0, 0, x1 - x0, h, c.panel_hover);
+                }
+                let (cx, cy) = ((x0 + x1) as f32 / 2.0, h as f32 / 2.0);
+                crate::indicators::draw_indicator(&mut pm, *indicator, cx, cy, scale as f32);
             }
             ItemView::ShowDesktop { hover } => {
                 if *hover {
@@ -262,5 +274,80 @@ mod tests {
         assert_eq!(pixel(&pm, 120, 39), Some(Color::hex(0x0078D7)));
         // Separador da faixa de mostrar a área de trabalho.
         assert_eq!(pixel(&pm, 795, 20), Some(Color::hex(0x5A5A5A)));
+    }
+}
+
+/// O controle de volume que abre acima do painel (Windows 10): botão de mudo à
+/// esquerda, trilho no meio e o número à direita. Medidas em pontos lógicos.
+pub mod volume {
+    use olwm_config::Theme;
+    use tiny_skia::Pixmap;
+
+    use crate::indicators::{Indicator, draw_indicator};
+    use crate::text::{Style, Text};
+    use crate::{Color, fill_rect, stroke_rect};
+
+    pub const WIDTH: i32 = 360;
+    pub const HEIGHT: i32 = 64;
+    /// Botão de mudo `[x, y, w, h]`.
+    pub const MUTE: [i32; 4] = [8, 8, 48, 48];
+    /// Começo e fim do trilho (x), na altura do meio.
+    pub const TRACK: (i32, i32) = (72, 300);
+
+    pub fn render(
+        text: &mut Text,
+        theme: &Theme,
+        scale: f64,
+        percent: u8,
+        muted: bool,
+        mute_hover: bool,
+    ) -> Pixmap {
+        let px = |v: i32| (v as f64 * scale).round() as i32;
+        let mut pm = Pixmap::new(px(WIDTH) as u32, px(HEIGHT) as u32).expect("controle com tamanho válido");
+        let c = &theme.colors;
+        fill_rect(&mut pm, 0, 0, px(WIDTH), px(HEIGHT), c.menu);
+        stroke_rect(
+            &mut pm,
+            0,
+            0,
+            px(WIDTH),
+            px(HEIGHT),
+            px(1).max(1),
+            Color::hex(0x474747),
+        );
+        let [mx, my, mw, mh] = MUTE.map(px);
+        if mute_hover {
+            fill_rect(&mut pm, mx, my, mw, mh, c.menu_hover);
+        }
+        let speaker = Indicator::Volume { percent, muted };
+        draw_indicator(
+            &mut pm,
+            speaker,
+            (mx + mw / 2) as f32,
+            (my + mh / 2) as f32,
+            scale as f32,
+        );
+        // Trilho: parte cheia azul até o volume, o resto cinza; o pegador branco.
+        let (x0, x1) = (px(TRACK.0), px(TRACK.1));
+        let mid = px(HEIGHT / 2);
+        let filled = x0 + ((x1 - x0) as f32 * percent.min(100) as f32 / 100.0) as i32;
+        fill_rect(&mut pm, x0, mid - px(1), x1 - x0, px(2).max(1), c.control_border);
+        fill_rect(&mut pm, x0, mid - px(1), filled - x0, px(2).max(1), c.accent);
+        fill_rect(&mut pm, filled - px(4), mid - px(12), px(8), px(24), c.menu_text);
+        let style = Style {
+            family: &theme.font,
+            size: (18.0 * scale) as f32,
+            color: c.menu_text,
+        };
+        let (_, th) = text.measure("0", &style);
+        text.draw(
+            &mut pm,
+            &percent.to_string(),
+            px(TRACK.1 + 16),
+            mid - (th / 2.0) as i32,
+            None,
+            &style,
+        );
+        pm
     }
 }

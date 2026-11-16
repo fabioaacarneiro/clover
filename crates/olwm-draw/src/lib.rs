@@ -9,6 +9,7 @@ pub mod deco;
 pub mod file_icons;
 pub mod icons;
 pub mod image;
+pub mod indicators;
 pub mod panel;
 pub mod start_menu;
 pub mod switcher;

@@ -1,0 +1,9 @@
+[package]
+name = "olwm-system"
+description = "Rede, Wi-Fi, Bluetooth, volume e bateria pelas ferramentas do sistema (nmcli, bluetoothctl, wpctl, /sys)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

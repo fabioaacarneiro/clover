@@ -150,3 +150,9 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 | Subetapa | Versão | Data | Auditoria |
 |----------|--------|------|-----------|
 | 11.1–11.2 | v0.3.6 | 2026-11-16 | Testes `apt`, `dnf`, `pacman`, `zypper` (leitura das saídas de exemplo), `commands`, `terminals`. Cenário `18-appcenter` (modo fake): digita "gimp", Enter busca, aparecem 2 resultados (um instalado → "Remove"); Install e Remove viram linhas no log (`expect-file`). O caminho real (apt + terminal) não roda nos testes de propósito. |
+
+## Etapa 6 — continuação
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| 6.4 Indicadores | v0.3.7 | 2026-11-16 | Testes `terse`, `wifi_list`, `connection_kind`, `parsing` (Bluetooth e volume), `reading` (bateria), `levels_change_the_drawing`, `track_math`, `default_layout`. Cenário `19-indicators` (sistema falso): os 4 ícones aparecem; o controle de volume abre, mostra 50%; clicar a 75% grava `wpctl set-volume ... 0.75`, o alto-falante grava `set-mute toggle`; clique fora fecha. Conferência visual dos ícones e do controle. |

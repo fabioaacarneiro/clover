@@ -19,6 +19,7 @@
 //! - `render.rs`: o que desenhar em cada quadro;
 //! - `panel.rs`: o painel (barra de tarefas do Windows 10);
 //! - `calendar.rs` + `calendar_grid.rs`: o calendário do relógio;
+//! - `system_status.rs` + `volume_flyout.rs`: indicadores do painel e o controle de volume;
 //! - `start_menu.rs` + `start_menu_layout.rs`: o menu Iniciar;
 //! - `wallpaper.rs`: o papel de parede (um por monitor ou panorâmico);
 //! - `outputs.rs`: regras dos monitores (resolução, posição), sem hardware;
@@ -48,8 +49,10 @@ mod start_menu;
 mod start_menu_layout;
 mod state;
 mod switcher;
+mod system_status;
 mod tiling;
 mod tiling_ops;
+mod volume_flyout;
 
 mod wallpaper;
 mod window_data;
@@ -149,6 +152,7 @@ fn run(kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
     config_watch::init(&mut event_loop, data.state.config.path.clone());
     panel::start_clock(&mut event_loop);
     calendar::start_ticker(&mut event_loop);
+    system_status::start(&mut event_loop);
 
     data.state.start_xwayland();
     for cmd in data.state.config.autostart.clone() {

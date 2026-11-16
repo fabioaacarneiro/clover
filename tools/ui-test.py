@@ -89,6 +89,8 @@ def run_scenario(path: Path) -> list[str]:
         "RUST_LOG": "olwm=info,smithay=warn",
         "XDG_DATA_HOME": str(share),
         "HOME": str(home),
+        # Rede, Bluetooth, som e bateria inventados: nada do sistema é lido nem mudado.
+        "OLWM_SYSTEM_BACKEND": "fake",
         "XDG_DATA_DIRS": str(share),
     })
     for l in lines:
