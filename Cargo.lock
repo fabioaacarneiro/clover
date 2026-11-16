@@ -1426,7 +1426,7 @@ dependencies = [
 
 [[package]]
 name = "olwm"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "bitflags 2.13.2",
  "chrono",
@@ -1441,14 +1441,14 @@ dependencies = [
 
 [[package]]
 name = "olwm-apps"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "tempfile",
 ]
 
 [[package]]
 name = "olwm-config"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "mlua",
  "serde",
@@ -1457,7 +1457,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-draw"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "cosmic-text",
  "olwm-config",
@@ -1468,7 +1468,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-testclient"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "smithay-client-toolkit 0.21.1",
  "wayland-client",

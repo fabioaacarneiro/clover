@@ -16,6 +16,7 @@
 
 //! - `render.rs`: o que desenhar em cada quadro;
 //! - `panel.rs`: o painel (barra de tarefas do Windows 10);
+//! - `start_menu.rs` + `start_menu_layout.rs`: o menu Iniciar;
 //! - `outputs.rs`: regras dos monitores (resolução, posição), sem hardware;
 //! - `cursor.rs`: a seta do mouse na sessão de verdade;
 //! - `xwayland.rs`: apps X11 pelo xwayland-satellite;
@@ -36,6 +37,8 @@ mod input;
 mod outputs;
 mod panel;
 mod render;
+mod start_menu;
+mod start_menu_layout;
 mod state;
 mod tiling;
 mod tiling_ops;

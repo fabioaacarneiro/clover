@@ -193,7 +193,7 @@ impl Olwm {
     /// Clique num item do painel.
     pub fn panel_clicked(&mut self, slot: Slot) {
         match slot {
-            Slot::Start => self.run(Action::StartMenu),
+            Slot::Start => self.toggle_start_menu(),
             Slot::ShowDesktop => self.run(Action::ShowDesktop),
             // O calendário grande vem na etapa 6.5.
             Slot::Clock => {}
@@ -237,18 +237,23 @@ impl Olwm {
         self.desktop_hidden = visible;
     }
 
-    /// O ícone de um app, no tamanho `size` (pixels), com cache.
+    /// O ícone de uma janela (pelo `app_id` → arquivo `.desktop` → nome do ícone).
     fn task_icon(&mut self, app_id: &str, size: u32) -> Option<Pixmap> {
-        let key = (app_id.to_string(), size);
-        if let Some(icon) = self.icon_cache.get(&key) {
-            return icon.clone();
-        }
-        let dirs = olwm_apps::data_dirs();
         let icon_name = match entry_for_app_id(&self.desktop_entries, app_id) {
             Some(entry) if !entry.icon.is_empty() => entry.icon.clone(),
             _ => app_id.to_string(),
         };
-        let icon = find_icon(&icon_name, size, &self.config.theme.icon_theme, &dirs)
+        self.icon_by_name(&icon_name, size)
+    }
+
+    /// Um ícone do tema pelo nome, no tamanho `size` (pixels), com cache.
+    pub fn icon_by_name(&mut self, name: &str, size: u32) -> Option<Pixmap> {
+        let key = (name.to_string(), size);
+        if let Some(icon) = self.icon_cache.get(&key) {
+            return icon.clone();
+        }
+        let dirs = olwm_apps::data_dirs();
+        let icon = find_icon(name, size, &self.config.theme.icon_theme, &dirs)
             .and_then(|path| olwm_draw::image::load_icon(&path, size));
         self.icon_cache.insert(key, icon.clone());
         icon
@@ -394,7 +399,7 @@ pub fn start_clock(event_loop: &mut EventLoop<CalloopData>) {
     }
 }
 
-/// Cache dos ícones dos apps: (app_id, tamanho em pixels) → ícone (ou nenhum).
+/// Cache dos ícones: (nome do ícone, tamanho em pixels) → ícone (ou nenhum).
 pub type IconCache = HashMap<(String, u32), Option<Pixmap>>;
 
 #[cfg(test)]

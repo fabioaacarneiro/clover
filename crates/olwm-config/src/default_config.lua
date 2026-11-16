@@ -180,6 +180,13 @@ return {
     date_format = "%d/%m/%Y",
   },
 
+  start_menu = {
+    -- Apps pinned as tiles (by .desktop file name); missing ones are skipped.
+    pinned = { "org.kde.konsole", "firefox-esr", "firefox", "org.kde.dolphin", "org.gnome.Nautilus" },
+    -- Maximum height (never taller than the screen above the panel).
+    height = 640,
+  },
+
   -- Commands started with the session.
   autostart = {},
 

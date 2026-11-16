@@ -139,6 +139,14 @@ impl Olwm {
                     return FilterResult::Forward;
                 }
                 self.logo_tap = false;
+                // Menu Iniciar aberto: as teclas são dele (digitar busca).
+                if self.start_menu.open {
+                    let character = handle.modified_sym().key_char();
+                    let typing = !mods.ctrl && !mods.alt && !mods.logo;
+                    self.start_menu_key(handle.modified_sym(), character.filter(|_| typing));
+                    self.suppressed_keys.insert(code);
+                    return FilterResult::Intercept(Action::Nop);
+                }
                 let action = self.bindings.find(self.mode, self.key_mode, mods_of(mods), syms);
                 match action {
                     Some(action) => {
@@ -173,7 +181,7 @@ impl Olwm {
     /// Superfície do app sob o mouse (sem contar as molduras do olwm) e a posição da
     /// superfície na tela.
     pub fn surface_under(&self, p: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)> {
-        if self.over_panel(p) {
+        if self.over_panel(p) || self.over_start_menu(p) {
             return None;
         }
         let (window, hit) = self.frame_at(p)?;
@@ -192,6 +200,7 @@ impl Olwm {
             return;
         };
         if !pointer.is_grabbed() {
+            self.start_menu_motion(pos);
             self.update_hover(pos);
             self.focus_follows_mouse(pos);
             // O painel muda o fundo do item com o mouse em cima.
@@ -236,7 +245,8 @@ impl Olwm {
 
     /// Qual botão da barra de título está com o mouse em cima.
     fn update_hover(&mut self, pos: Point<f64, Logical>) {
-        let hover = match self.frame_at(pos).filter(|_| !self.over_panel(pos)) {
+        let covered = self.over_panel(pos) || self.over_start_menu(pos);
+        let hover = match self.frame_at(pos).filter(|_| !covered) {
             Some((w, Hit::Button(b))) => Some((w, b)),
             _ => None,
         };
@@ -280,6 +290,15 @@ impl Olwm {
     /// Clique apertado: foco, botões da barra, e se é para começar um arrasto.
     fn press(&mut self, button: u32) -> Option<GrabRequest> {
         let pos = self.pointer_location;
+        // Menu aberto: clique nele, ou fora (fecha). O botão Iniciar fecha também.
+        if self.start_menu.open
+            && !(self.over_panel(pos) && self.panel_at(pos) == Some(crate::panel::Slot::Start))
+        {
+            if button == BTN_LEFT || !self.over_start_menu(pos) {
+                self.start_menu_click(pos);
+            }
+            return None;
+        }
         if self.over_panel(pos) {
             if button == BTN_LEFT
                 && let Some(slot) = self.panel_at(pos)
@@ -401,6 +420,12 @@ impl Olwm {
         let Some(pointer) = self.seat.get_pointer() else {
             return;
         };
+        // Rodinha em cima do menu Iniciar: rola a lista de apps.
+        if self.over_start_menu(self.pointer_location) {
+            let clicks = event.amount_v120(Axis::Vertical).unwrap_or(0.0) * 15.0 / 120.0;
+            self.start_menu_scroll(event.amount(Axis::Vertical).unwrap_or(clicks));
+            return;
+        }
         let source = event.source();
         let mut frame = AxisFrame::new(event.time_msec()).source(source);
         for axis in [Axis::Horizontal, Axis::Vertical] {

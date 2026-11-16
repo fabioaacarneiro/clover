@@ -52,6 +52,8 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 | `workspaces.rs` | Workspaces 1 a 10 (nos dois modos). |
 | `render.rs` | Monta a lista do que desenhar em cada quadro. |
 | `panel.rs` | O painel (barra de tarefas): itens, cliques, relógio, ícones dos apps. |
+| `start_menu.rs` | O menu Iniciar: abrir/fechar, busca, teclas, cliques, desenho. |
+| `start_menu_layout.rs` | Medidas e regras do menu (linhas A–Z, o que há sob o mouse), sem Smithay. |
 | `outputs.rs` | Regras dos monitores sem hardware (resolução, posição, mouse dentro das telas). |
 | `cursor.rs` | A seta do mouse na sessão de verdade. |
 | `xwayland.rs` | Apps X11: inicia o `xwayland-satellite` e passa o `DISPLAY` aos apps. |
@@ -217,7 +219,8 @@ O que acontece: o olwm sobe com `--headless` (desenha na GPU pelo
 `/dev/dri/renderD128`, **sem abrir janela nenhuma**), com uma pasta temporária própria
 (`XDG_RUNTIME_DIR`) e um `config.lua` próprio. O cenário abre apps, mexe o mouse,
 tira capturas e confere a cor de pixels. Nada aparece na sua tela e nada toca na sua
-configuração. Se um cenário falha, as capturas e o `olwm.log` ficam em
+configuração. Os apps instalados no seu computador também não entram: o menu Iniciar
+dos testes só tem os apps de teste (linhas `app`). Se um cenário falha, as capturas e o `olwm.log` ficam em
 `target/ui-test/<cenário>/` para você ver.
 
 Precisa do Pillow para conferir pixels (`sudo apt install python3-pil`); sem ele, as
@@ -233,6 +236,7 @@ env OLWM_HEADLESS_SIZE=1280x800     # (opcional, no começo) tamanho da tela
 env OLWM_HEADLESS_SCALE=1.25        # (opcional) escala
 env OLWM_HEADLESS_CURSOR=1          # (opcional) desenha a seta do mouse
 config return { general = { mode = "tiling" } }   # (opcional) config de teste
+app atom|Atom|olwm-testclient --title Atom          # (opcional) app de teste no menu
 
 exec olwm-testclient --title "A" --color 336699 --size 400x300
 sleep 1.0
@@ -242,6 +246,8 @@ up                      # solta
 click                   # aperta e solta
 action maximize toggle  # roda uma ação de atalho (mesmo texto do config.lua)
 rewrite-config return { ... }   # troca o config.lua no meio (testa a recarga)
+type ble                # digita no menu Iniciar aberto
+key Return              # tecla pelo nome do xkb (no menu Iniciar)
 shot nome.png           # captura a tela
 expect nome.png 836 238 E81123   # pixel (x, y) em pixels físicos tem esta cor
 ```

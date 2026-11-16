@@ -15,6 +15,8 @@ Linhas do cenário:
   config TEXTO-LUA                (só no começo) conteúdo do config.lua de teste
   env NOME=VALOR                  (só no começo) variável para o olwm (ex.: OLWM_HEADLESS_SCALE)
   rewrite-config TEXTO-LUA        troca o config.lua no meio do cenário (testa a recarga)
+  app ID|Nome|Comando             (só no começo) um app instalado de teste (.desktop);
+                                  o olwm só enxerga os apps de teste, nunca os do sistema
   qualquer outra linha            vai para o olwm (move, down, up, click, action, exec)
 """
 import os, shutil, subprocess, sys, tempfile, time
@@ -41,6 +43,16 @@ def run_scenario(path: Path) -> list[str]:
     config = "\n".join(l[len("config "):] for l in lines if l.startswith("config "))
     (runtime / "config.lua").write_text(config or "return {}")
 
+    # Apps de teste: o olwm não vê os apps instalados no computador.
+    share = runtime / "share"
+    (share / "applications").mkdir(parents=True)
+    for l in lines:
+        if l.startswith("app "):
+            app_id, name, command = l[4:].split("|", 2)
+            (share / "applications" / f"{app_id.strip()}.desktop").write_text(
+                f"[Desktop Entry]\nType=Application\nName={name.strip()}\nExec={command.strip()}\n"
+            )
+
     env = dict(os.environ)
     for var in ("WAYLAND_DISPLAY", "DISPLAY", "WAYLAND_SOCKET"):
         env.pop(var, None)
@@ -50,6 +62,8 @@ def run_scenario(path: Path) -> list[str]:
         "OLWM_DEBUG_CTL": "1",
         "PATH": f"{BIN}:{env.get('PATH', '')}",
         "RUST_LOG": "olwm=info,smithay=warn",
+        "XDG_DATA_HOME": str(share),
+        "XDG_DATA_DIRS": str(share),
     })
     for l in lines:
         if l.startswith("env "):
@@ -87,7 +101,7 @@ def run_scenario(path: Path) -> list[str]:
 
         for n, line in enumerate(lines, 1):
             line = line.strip()
-            if not line or line.startswith("#") or line.startswith(("config ", "env ")):
+            if not line or line.startswith("#") or line.startswith(("config ", "env ", "app ")):
                 continue
             word, _, rest = line.partition(" ")
             if word == "sleep":

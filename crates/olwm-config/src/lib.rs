@@ -382,6 +382,33 @@ impl Default for Panel {
     }
 }
 
+/// O menu Iniciar.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct StartMenu {
+    /// Apps fixados como blocos à direita (pelo nome do `.desktop`, ex.: `org.kde.konsole`).
+    /// Os que não estiverem instalados são pulados.
+    pub pinned: Vec<String>,
+    /// Altura máxima do menu (o menu nunca passa da área útil).
+    pub height: i32,
+}
+
+impl Default for StartMenu {
+    fn default() -> Self {
+        let v = |items: &[&str]| items.iter().map(|s| s.to_string()).collect();
+        Self {
+            pinned: v(&[
+                "org.kde.konsole",
+                "firefox-esr",
+                "firefox",
+                "org.kde.dolphin",
+                "org.gnome.Nautilus",
+            ]),
+            height: 640,
+        }
+    }
+}
+
 /// Toda a configuração do olwm.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default)]
@@ -394,6 +421,7 @@ pub struct Config {
     pub outputs: BTreeMap<String, OutputConfig>,
     pub wallpaper: Wallpaper,
     pub panel: Panel,
+    pub start_menu: StartMenu,
     /// Comandos rodados ao iniciar a sessão.
     pub autostart: Vec<String>,
     #[serde(skip)]

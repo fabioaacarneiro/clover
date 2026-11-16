@@ -1,0 +1,49 @@
+# Menu Iniciar: abre pelo botão, lista A–Z com letras, blocos fixados, busca ao
+# digitar, Enter abre, clique fora fecha. Área útil 1280x760 → menu 680x640 em (0, 120).
+app atom|Atom|olwm-testclient --title Atom --color AA0000 --size 300x200
+app blender|Blender|olwm-testclient --title Blender --color 00AA00 --size 300x200
+config return { start_menu = { pinned = { "blender" } } }
+move 24 780
+click
+sleep 0.3
+shot open.png
+expect open.png 600 300 1F1F1F
+expect open.png 300 130 2B2B2B
+expect open.png 380 130 0078D7
+expect open.png 1000 300 0063B1
+expect open.png 24 780 2B2B2B
+
+# Linhas: A (160..195), Atom (196..231), B, Blender. Clique no Atom abre o app.
+move 200 214
+shot hover.png
+expect hover.png 360 214 3D3D3D
+click
+sleep 1.0
+shot launched.png
+expect launched.png 640 395 AA0000
+expect launched.png 300 130 0063B1
+
+# Digitar busca; o primeiro resultado fica escolhido; Enter abre.
+action start_menu
+sleep 0.2
+type ble
+sleep 0.2
+shot search.png
+expect search.png 360 178 3D3D3D
+key Return
+sleep 1.0
+shot second.png
+expect second.png 640 395 00AA00
+
+# Esc fecha; e clique fora também.
+action start_menu
+key Escape
+sleep 0.2
+shot esc.png
+expect esc.png 300 130 0063B1
+action start_menu
+move 1000 100
+click
+sleep 0.2
+shot outside.png
+expect outside.png 300 130 0063B1

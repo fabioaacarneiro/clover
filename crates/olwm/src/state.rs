@@ -115,6 +115,8 @@ pub struct Olwm {
     pub icon_cache: crate::panel::IconCache,
     /// Painel já desenhado, por monitor.
     pub panel_cache: std::collections::HashMap<String, crate::panel::PanelCache>,
+    /// O menu Iniciar.
+    pub start_menu: crate::start_menu::StartMenu,
     /// Janelas minimizadas pelo "mostrar área de trabalho" (voltam no próximo clique).
     pub desktop_hidden: Vec<Window>,
     /// `DISPLAY` dos apps X11 (`:N` do xwayland-satellite), se estiver rodando.
@@ -232,6 +234,7 @@ impl Olwm {
             icon_cache: Default::default(),
             panel_cache: Default::default(),
             desktop_hidden: Vec::new(),
+            start_menu: Default::default(),
             screenshot_request: None,
         }
     }

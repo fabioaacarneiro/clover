@@ -172,6 +172,33 @@ pub fn find_icon(name: &str, size: u32, theme: &str, dirs: &[PathBuf]) -> Option
     None
 }
 
+/// O comando para abrir o app: o `Exec` sem os códigos de arquivo (`%f`, `%U`...),
+/// que só fazem sentido ao abrir um arquivo. `%%` vira `%`.
+pub fn launch_command(exec: &str) -> String {
+    let mut out = String::new();
+    let mut chars = exec.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '%' {
+            out.push(c);
+            continue;
+        }
+        // `%%` vira `%`; qualquer outro código (%f %F %u %U %i %c %k...) sai.
+        if chars.next() == Some('%') {
+            out.push('%');
+        }
+    }
+    out.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Os apps que aparecem nos menus (sem os escondidos e sem comando).
+pub fn menu_entries(entries: &[DesktopEntry]) -> Vec<DesktopEntry> {
+    entries
+        .iter()
+        .filter(|e| !e.hidden && !e.exec.is_empty() && !e.name.is_empty())
+        .cloned()
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -179,6 +206,14 @@ mod tests {
     fn write(path: &Path, text: &str) {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, text).unwrap();
+    }
+
+    #[test]
+    fn launch() {
+        assert_eq!(launch_command("konsole %u"), "konsole");
+        assert_eq!(launch_command("firefox-esr %U --new"), "firefox-esr --new");
+        assert_eq!(launch_command("app --rate=50%%"), "app --rate=50%");
+        assert_eq!(launch_command("gimp-2.10 %F %i"), "gimp-2.10");
     }
 
     #[test]

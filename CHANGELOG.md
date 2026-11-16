@@ -2,6 +2,18 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.2.3 — 2026-11-16
+- Etapa 7 (menu Iniciar do Windows 10, desenhado pelo compositor): abre com a tecla
+  Windows sozinha ou o botão Iniciar; coluna da esquerda (usuário, Documentos,
+  Imagens, Configurações, energia com Sleep/Shut down/Restart/Sign out), lista de apps
+  A–Z com as letras dos grupos e ícones, rolagem pela rodinha, busca ao digitar (setas
+  escolhem, Enter abre, Esc fecha), blocos dos apps fixados (`start_menu.pinned`).
+  Clique fora fecha. Ícones da coluna desenhados por código.
+- `olwm-apps`: `launch_command` (tira `%f`, `%U`... do `Exec`) e `menu_entries`.
+- Opções novas: `start_menu.pinned`, `start_menu.height`.
+- Testes de interface isolados dos apps do computador (`XDG_DATA_DIRS` próprio; linha
+  `app` cria apps de teste); comandos `type`/`key`; cenário `09-start-menu`.
+
 ## v0.2.2 — 2026-11-16
 - Etapa 6 (painel, decisão D13): barra de tarefas do Windows 10 desenhada pelo
   compositor, em todos os monitores (embaixo ou em cima): botão Iniciar (anel), um

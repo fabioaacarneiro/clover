@@ -44,7 +44,7 @@ impl Olwm {
             }
             Action::SwitchWindow { forward } => self.switch_window(forward),
             Action::ShowDesktop => self.toggle_show_desktop(),
-            Action::StartMenu => tracing::info!("start menu: not implemented yet (stage 7)"),
+            Action::StartMenu => self.toggle_start_menu(),
             Action::LayoutMode(arg) => {
                 let target = match (arg, self.mode) {
                     (ModeArg::Float, _) => WmMode::Float,

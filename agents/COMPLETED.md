@@ -84,3 +84,10 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 | 6.1 Iniciar + botões dos apps (parcial) | v0.2.2 | 2026-11-16 | Cenário `08-panel`: botão ativo `#333333` com sublinhado azul inteiro; minimizar e restaurar pelo clique; maximizar para em y=759 (acima do painel). Testes `panel_pixels` (olwm-draw), `entries_and_lookup`/`icons` (olwm-apps), `svg_and_png`. Menu Iniciar ainda não abre (etapa 7). |
 | 6.2 Áreas configuráveis | v0.2.2 | 2026-11-16 | Testes `default_layout` (esquerda/direita, itens ainda não feitos não ocupam espaço) e `centered_tasks`. |
 | 6.5 Relógio (parcial) | v0.2.2 | 2026-11-16 | Captura do cenário mostra hora e data em duas linhas; timer na virada do minuto. Calendário grande pendente. |
+
+## Etapa 7 — Menu Iniciar (em andamento: falta 7.2 completo)
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| 7.1 Lista A–Z e busca | v0.2.3 | 2026-11-16 | Testes `rows_with_letters`, `search_filters`, `hits`, `scrolling`, `launch`. Cenário `09-start-menu`: clicar no Atom abre o app; digitar "ble" escolhe o Blender e Enter o abre; Esc e clique fora fecham. |
+| 7.3 Blocos fixados | v0.2.3 | 2026-11-16 | Cenário: o bloco do Blender (fixado no config) aparece em azul em (376,128). Teste `menu_pixels` (olwm-draw). |

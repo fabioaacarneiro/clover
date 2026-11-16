@@ -7,7 +7,8 @@
 //! - `down` / `up`: aperta/solta o botão esquerdo;
 //! - `click`: aperta e solta;
 //! - `action TEXTO`: roda uma ação de atalho (`maximize toggle`, `kill`...);
-//! - `exec COMANDO`: abre um programa.
+//! - `exec COMANDO`: abre um programa;
+//! - `type TEXTO` / `key NOME`: digita no menu Iniciar aberto (ex.: `key Return`).
 //!
 //! Desligado por padrão: sem a variável, nada disso existe.
 
@@ -25,6 +26,7 @@ use smithay::{
 use crate::backend::CalloopData;
 use crate::input::BTN_LEFT;
 use crate::state::Olwm;
+use smithay::input::keyboard::{Keysym, xkb};
 
 pub fn ctl_path(socket: &std::ffi::OsStr) -> Option<PathBuf> {
     let dir = std::env::var_os("XDG_RUNTIME_DIR")?;
@@ -77,6 +79,15 @@ impl Olwm {
                 Err(e) => tracing::warn!("debug: {e}"),
             },
             "exec" => self.spawn(arg),
+            "type" => {
+                for c in arg.chars() {
+                    self.start_menu_key(Keysym::from_char(c), Some(c));
+                }
+            }
+            "key" => {
+                let sym = xkb::keysym_from_name(arg, xkb::KEYSYM_CASE_INSENSITIVE);
+                self.start_menu_key(sym, None);
+            }
             "" => {}
             _ => tracing::warn!("debug: unknown command '{line}'"),
         }

@@ -56,16 +56,16 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [ ] 5.4 Tema (claro/escuro, cor de destaque) lido do `config.lua`
 
 ## Etapa 6 — Painel (barra de tarefas)
-- [~] 6.1 Botão Iniciar (falta o menu, etapa 7), ícones dos programas (só ícone), clique minimiza/restaura
+- [x] 6.1 Botão Iniciar, ícones dos programas (só ícone), clique minimiza/restaura
 - [x] 6.2 Áreas configuráveis esquerda/centro/direita
 - [ ] 6.3 Bandeja (StatusNotifierItem)
 - [ ] 6.4 Indicadores: rede, Wi-Fi, Bluetooth, volume, bateria
 - [~] 6.5 Relógio (feito, formato configurável); falta o calendário grande
 
 ## Etapa 7 — Menu Iniciar estilo Windows 10
-- [ ] 7.1 Lista de apps (A–Z, arquivos `.desktop`), busca ao digitar
-- [ ] 7.2 Coluna da esquerda (usuário, arquivos, configurações, energia)
-- [ ] 7.3 Blocos fixados (flat, sem live tiles animados)
+- [x] 7.1 Lista de apps (A–Z, arquivos `.desktop`), busca ao digitar
+- [~] 7.2 Coluna da esquerda (documentos, imagens, energia feitos; usuário sem ação ainda; configurações abre `olwm-settings`, que ainda não existe — etapa 9)
+- [x] 7.3 Blocos fixados (flat, sem live tiles animados) — pelo `start_menu.pinned` do config
 
 ## Etapa 8 — Papel de parede
 - [ ] 8.1 Modos esticar, ajustar, preencher, centralizar

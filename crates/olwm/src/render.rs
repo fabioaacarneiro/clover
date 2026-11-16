@@ -32,7 +32,8 @@ impl Olwm {
     /// conteúdo (com popups) e logo atrás a moldura.
     pub fn build_elements(&mut self, renderer: &mut GlesRenderer, scale: f64) -> Vec<OlwmElement> {
         let mut out = Vec::new();
-        // O painel fica na frente das janelas (como a barra de tarefas do Windows).
+        // Na frente: o menu Iniciar, depois o painel, depois as janelas.
+        self.start_menu_elements(renderer, scale, &mut out);
         self.panel_elements(renderer, scale, &mut out);
         let windows: Vec<_> = self.space.elements().rev().cloned().collect();
         for w in windows {
