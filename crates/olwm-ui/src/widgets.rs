@@ -252,10 +252,23 @@ impl Ui<'_> {
         resp
     }
 
-    /// Campo de texto de uma linha. Clique para digitar; o texto entra no fim.
+    /// Campo de texto de uma linha. Clique para digitar; o texto entra no fim. `id_name`
+    /// tem que ser único na área (é o identificador do campo).
     pub fn text_input(&mut self, id_name: &str, value: &mut String, placeholder: &str) -> Response {
-        let id = self.next_id(id_name);
         let width = self.available_width().min(360.0);
+        self.text_input_width(id_name, value, placeholder, width)
+    }
+
+    /// Campo de texto com a largura escolhida (pontos).
+    pub fn text_input_width(
+        &mut self,
+        id_name: &str,
+        value: &mut String,
+        placeholder: &str,
+        width: f32,
+    ) -> Response {
+        // Identificador só pelo nome: o app pode dar o foco (`focus_text`).
+        let id = self.stable_id(id_name);
         let r = self.allocate(width, ROW);
         let mut resp = self.interact(id, r);
         if resp.hovered && self.input.pressed {
@@ -290,6 +303,12 @@ impl Ui<'_> {
             }
         }
         resp
+    }
+
+    /// Ícone de pasta ou de arquivo (desenhado por código) em `[x, y]` com `size` pontos.
+    pub fn file_icon(&mut self, icon: olwm_draw::file_icons::FileIcon, x: f32, y: f32, size: f32) {
+        let at = [self.px(x), self.px(y), self.px(size)];
+        olwm_draw::file_icons::draw_file_icon(self.pm, icon, at);
     }
 
     /// Uma imagem (ícone) já no tamanho certo, em `size` pontos.

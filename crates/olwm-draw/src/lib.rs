@@ -6,6 +6,7 @@
 pub mod calendar;
 pub mod cursor;
 pub mod deco;
+pub mod file_icons;
 pub mod icons;
 pub mod image;
 pub mod panel;

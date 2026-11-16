@@ -11,6 +11,9 @@ use olwm_draw::{Color, Pixmap, fill_rect, stroke_rect};
 
 use crate::input::Input;
 
+/// Dois cliques no mesmo widget dentro deste tempo = duplo clique.
+const DOUBLE_CLICK: std::time::Duration = std::time::Duration::from_millis(500);
+
 /// Espaço entre widgets (pontos lógicos).
 pub const SPACING: f32 = 8.0;
 
@@ -49,6 +52,8 @@ pub struct Memory {
     pub scroll: HashMap<Id, f32>,
     /// Altura do conteúdo de cada área com rolagem (do quadro anterior).
     pub content_height: HashMap<Id, f32>,
+    /// Último clique: em qual widget e quando (para o duplo clique).
+    pub last_click: Option<(Id, std::time::Instant)>,
     /// Algo mudou no meio do desenho (um clique): desenhar de novo logo em seguida,
     /// para a parte já desenhada mostrar o estado novo.
     pub repaint: bool,
@@ -64,6 +69,8 @@ pub struct Response {
     pub pressed: bool,
     /// Foi clicado (apertou e soltou em cima) neste quadro.
     pub clicked: bool,
+    /// Foi o segundo clique rápido no mesmo widget (abrir, como no Windows).
+    pub double_clicked: bool,
     /// O valor mudou (caixas de seleção, deslizantes, campos de texto).
     pub changed: bool,
 }
@@ -121,6 +128,29 @@ impl<'a> Ui<'a> {
         }
     }
 
+    /// A tecla foi apertada neste quadro (e nenhum campo de texto está com o foco,
+    /// a não ser que `even_typing`).
+    pub fn key_pressed(&self, key: crate::input::Key) -> bool {
+        self.input.keys.contains(&key)
+    }
+
+    /// Algum campo de texto está com o foco (as teclas são dele).
+    pub fn typing(&self) -> bool {
+        self.mem.focused.is_some()
+    }
+
+    /// O identificador estável de um campo pelo nome (o mesmo em todo quadro).
+    pub fn stable_id(&self, name: &str) -> Id {
+        crate::widgets::id_from(name) ^ self.id_salt
+    }
+
+    /// Põe o foco do teclado no campo de texto `name` (chamar na mesma área do campo).
+    pub fn focus_text(&mut self, name: &str) {
+        self.mem.focused = Some(self.stable_id(name));
+        // Conta como foco pedido neste quadro (o "clique fora tira o foco" não apaga).
+        self.mem.focus_claimed = true;
+    }
+
     /// Pede outro desenho logo depois deste (o app mudou algo que já foi desenhado).
     pub fn request_repaint(&mut self) {
         self.mem.repaint = true;
@@ -139,6 +169,16 @@ impl<'a> Ui<'a> {
 
     pub fn theme(&self) -> &Theme {
         self.theme
+    }
+
+    /// Onde o próximo widget vai ficar.
+    pub fn cursor(&self) -> (f32, f32) {
+        self.cursor
+    }
+
+    /// Muda onde o próximo widget vai ficar (para pôr algo por cima de outro).
+    pub fn set_cursor(&mut self, x: f32, y: f32) {
+        self.cursor = (x, y);
     }
 
     /// Largura disponível a partir do cursor.
@@ -222,14 +262,22 @@ impl<'a> Ui<'a> {
         }
         let is_active = self.mem.active == Some(id);
         let clicked = is_active && self.input.released && hovered;
+        let mut double_clicked = false;
         if clicked {
             self.mem.repaint = true;
+            let now = std::time::Instant::now();
+            double_clicked =
+                matches!(self.mem.last_click, Some((last, when)) if last == id && now - when < DOUBLE_CLICK);
+            // Depois de um duplo clique, o próximo clique começa a contagem de novo.
+            self.mem.last_click = if double_clicked { None } else { Some((id, now)) };
         }
+        let pressed = is_active && self.input.button_down;
         Response {
             rect,
             hovered,
-            pressed: is_active && self.input.button_down,
+            pressed,
             clicked,
+            double_clicked,
             changed: false,
         }
     }

@@ -79,7 +79,12 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [ ] 9.5 Usuários
 - [x] 9.6 Programas que iniciam com a sessão (adicionar/remover)
 
-## Etapa 10 — Gerenciador de arquivos
+## Etapa 10 — Gerenciador de arquivos (`olwm-files`)
+- [x] 10.1 Navegar: acesso rápido (pastas do usuário, lixeira, raiz), voltar/avançar/subir, endereço
+- [x] 10.2 Lista em detalhes (nome, data, tipo, tamanho), pastas primeiro, itens ocultos
+- [x] 10.3 Abrir (duplo clique/Enter; arquivos com `xdg-open`), nova pasta, renomear (F2), apagar para a lixeira (Delete)
+- [ ] 10.4 Copiar/recortar/colar, arrastar, ícones grandes, miniaturas de imagens
+- [ ] 10.5 Restaurar e esvaziar a lixeira
 ## Etapa 11 — Central de apps (apt / dnf / pacman / ...)
 ## Etapa 12 — Tela de login própria + gerenciamento de sessão
 ## Etapa 13 — Instalação e empacotamento

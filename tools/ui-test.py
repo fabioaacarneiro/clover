@@ -17,6 +17,8 @@ Linhas do cenário:
   rewrite-config TEXTO-LUA        troca o config.lua no meio do cenário (testa a recarga)
   png NOME L A RRGGBB RRGGBB      (só no começo) cria NOME.png (metade esquerda de uma
                                   cor, direita de outra); no config, use $RUNTIME/NOME.png
+  mkdir CAMINHO / touch CAMINHO   (só no começo) cria pasta/arquivo no HOME de teste
+                                  (os apps de teste nunca veem o seu HOME de verdade)
   app ID|Nome|Comando             (só no começo) um app instalado de teste (.desktop);
                                   o olwm só enxerga os apps de teste, nunca os do sistema
   qualquer outra linha            vai para o olwm (move, down, up, click, action, exec)
@@ -53,6 +55,17 @@ def run_scenario(path: Path) -> list[str]:
                 img.save(runtime / name)
     (runtime / "config.lua").write_text(config or "return {}")
 
+    # HOME de teste: os apps (arquivos, configurações) nunca veem o HOME de verdade.
+    home = runtime / "home"
+    home.mkdir()
+    for l in lines:
+        if l.startswith("mkdir "):
+            (home / l[6:].strip()).mkdir(parents=True, exist_ok=True)
+        elif l.startswith("touch "):
+            target = home / l[6:].strip()
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("test\n")
+
     # Apps de teste: o olwm não vê os apps instalados no computador.
     share = runtime / "share"
     (share / "applications").mkdir(parents=True)
@@ -73,6 +86,7 @@ def run_scenario(path: Path) -> list[str]:
         "PATH": f"{BIN}:{BIN / 'examples'}:{env.get('PATH', '')}",
         "RUST_LOG": "olwm=info,smithay=warn",
         "XDG_DATA_HOME": str(share),
+        "HOME": str(home),
         "XDG_DATA_DIRS": str(share),
     })
     for l in lines:
@@ -111,7 +125,7 @@ def run_scenario(path: Path) -> list[str]:
 
         for n, line in enumerate(lines, 1):
             line = line.strip()
-            if not line or line.startswith("#") or line.startswith(("config ", "env ", "app ", "png ")):
+            if not line or line.startswith("#") or line.startswith(("config ", "env ", "app ", "png ", "mkdir ", "touch ")):
                 continue
             word, _, rest = line.partition(" ")
             if word == "sleep":

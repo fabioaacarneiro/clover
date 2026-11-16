@@ -2,6 +2,19 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.3.4 — 2026-11-16
+- Etapa 10 (gerenciador de arquivos `olwm-files`, Explorador do Windows 10 escuro):
+  acesso rápido (pasta pessoal, pastas do usuário pelo `user-dirs.dirs`, lixeira,
+  sistema de arquivos), voltar/avançar/subir e barra de endereço, lista em detalhes
+  (nome com ícone, data, tipo, tamanho em KB), pastas primeiro, itens ocultos; abrir
+  com duplo clique ou Enter (arquivos pelo `xdg-open`), nova pasta (já renomeando),
+  renomear (F2), apagar para a lixeira do freedesktop (Delete), Backspace sobe.
+- `olwm-ui`: duplo clique, F2, `key_pressed`, `typing`, `focus_text`, campos de texto
+  com identificador estável e largura escolhida, `cursor`/`set_cursor`, ícone de
+  pasta/arquivo. `olwm-draw`: ícones de pasta e arquivo desenhados por código.
+- Testes de interface com `HOME` temporário (linhas `mkdir`/`touch`); cenário novo
+  `17-files`.
+
 ## v0.3.3 — 2026-11-16
 - Etapa 9 (Configurações, decisão D15): app `olwm-settings` no estilo do Windows 10
   (menu à esquerda, página rolável à direita), gravando na hora em

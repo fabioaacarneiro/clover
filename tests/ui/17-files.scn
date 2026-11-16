@@ -1,0 +1,50 @@
+# Gerenciador de arquivos, no HOME de teste (nunca o seu de verdade).
+mkdir Documents
+mkdir Pictures/Trip
+touch notes.txt
+touch Documents/report.txt
+config return { panel = { enabled = false } }
+exec olwm-files
+sleep 1.5
+shot home.png
+# Linhas: Documents (y 270), Pictures (306), notes.txt (342); ícone em x 378.
+expect home.png 378 270 FFC83D
+expect home.png 378 342 F2F2F2
+
+# Seleciona notes.txt (fundo cinza) e apaga (vai para a lixeira de teste).
+move 600 342
+click
+sleep 0.3
+shot selected.png
+expect selected.png 1100 342 666666
+move 605 172
+click
+sleep 0.5
+shot deleted.png
+expect deleted.png 378 342 000000
+expect deleted.png 378 306 FFC83D
+
+# Duplo clique em Pictures: entra (a pasta Trip é a primeira linha).
+move 600 306
+click
+click
+sleep 0.5
+shot pictures.png
+expect pictures.png 378 270 FFC83D
+expect pictures.png 378 306 000000
+
+# Nova pasta: aparece (já em modo de renomear) junto com a Trip.
+move 414 172
+click
+sleep 0.5
+shot newfolder.png
+expect newfolder.png 378 306 FFC83D
+
+# Voltar: a pasta pessoal de novo (Documents e Pictures).
+move 384 132
+click
+sleep 0.5
+shot back.png
+expect back.png 378 270 FFC83D
+expect back.png 378 306 FFC83D
+expect back.png 378 342 000000

@@ -228,6 +228,7 @@ impl Runner {
             Keysym::Down => Some(Key::Down),
             Keysym::Home => Some(Key::Home),
             Keysym::End => Some(Key::End),
+            Keysym::F2 => Some(Key::F2),
             _ => None,
         };
         match key {

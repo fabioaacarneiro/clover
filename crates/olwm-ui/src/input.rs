@@ -14,6 +14,8 @@ pub enum Key {
     Down,
     Home,
     End,
+    /// Renomear (como no Windows).
+    F2,
 }
 
 /// A entrada de um quadro. A janela preenche; os widgets leem.

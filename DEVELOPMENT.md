@@ -253,7 +253,8 @@ O que acontece: o olwm sobe com `--headless` (desenha na GPU pelo
 `/dev/dri/renderD128`, **sem abrir janela nenhuma**), com uma pasta temporária própria
 (`XDG_RUNTIME_DIR`) e um `config.lua` próprio. O cenário abre apps, mexe o mouse,
 tira capturas e confere a cor de pixels. Nada aparece na sua tela e nada toca na sua
-configuração. Os apps instalados no seu computador também não entram: o menu Iniciar
+configuração. Os apps de teste rodam com um `HOME` temporário (nunca veem nem mexem nos seus
+arquivos). Os apps instalados no seu computador também não entram: o menu Iniciar
 dos testes só tem os apps de teste (linhas `app`). Se um cenário falha, as capturas e o `olwm.log` ficam em
 `target/ui-test/<cenário>/` para você ver.
 
@@ -271,6 +272,8 @@ env OLWM_HEADLESS_SCALE=1.25        # (opcional) escala
 env OLWM_HEADLESS_CURSOR=1          # (opcional) desenha a seta do mouse
 config return { general = { mode = "tiling" } }   # (opcional) config de teste
 app atom|Atom|olwm-testclient --title Atom          # (opcional) app de teste no menu
+mkdir Documents                                     # (opcional) pasta no HOME de teste
+touch notes.txt                                     # (opcional) arquivo no HOME de teste
 png wall.png 400 200 AA0000 0000AA                  # (opcional) imagem de teste; no config: "$RUNTIME/wall.png"
 
 exec olwm-testclient --title "A" --color 336699 --size 400x300
