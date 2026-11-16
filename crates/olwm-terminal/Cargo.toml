@@ -1,0 +1,12 @@
+[package]
+name = "olwm-terminal"
+description = "Terminal do olwm: núcleo escrito do zero (parser, tela, teclas, pty) e a janela"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+libc = "0.2"

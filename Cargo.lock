@@ -1553,6 +1553,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "olwm-terminal"
+version = "0.3.11"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "olwm-testclient"
 version = "0.3.11"
 dependencies = [
