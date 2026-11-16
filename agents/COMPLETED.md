@@ -130,3 +130,11 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 | 5.2 Cliente Wayland | v0.3.2 | 2026-11-16 | Cenário `15-ui-gallery`: a galeria abre dentro do olwm headless com a barra do servidor; cliques pelo Wayland ligam o interruptor e trocam de página. |
 | 5.3 Widgets (parcial) | v0.3.2 | 2026-11-16 | Testes `button_click_needs_press_and_release_on_it`, `toggle_flips`, `text_input_types_when_focused`, `scroll_area_clips_and_scrolls`; conferência visual da galeria. Faltam árvore, abas e menu suspenso. |
 | 5.4 Tema do config | v0.3.2 | 2026-11-16 | `default_file_matches_defaults` com as cores novas; a galeria usa `theme.colors.window` (preto) e `menu` (#1F1F1F) — conferido no cenário. |
+
+## Etapa 9 — Configurações (em andamento)
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| Camadas settings.lua/config.lua (D15) | v0.3.3 | 2026-11-16 | Testes `settings_layer` (config vence, settings aplica o resto, settings quebrado avisa), `roundtrip` (gravar e ler o settings.lua, chaves com hífen), `default_file_matches_defaults` (referência e modelo). |
+| 9.2 Visual (parcial) | v0.3.3 | 2026-11-16 | Cenário `16-settings`: clicar em "Center" grava o settings.lua e o olwm centraliza o papel de parede; escolher a cor vermelha muda a barra do menu do próprio app. |
+| 9.6 Programas da sessão | v0.3.3 | 2026-11-16 | Página "Startup apps" grava a lista `autostart` (mesmo caminho de gravação testado em `roundtrip`); conferência manual do código. Sem cenário próprio (digitar em apps clientes ainda não tem comando de teste). |

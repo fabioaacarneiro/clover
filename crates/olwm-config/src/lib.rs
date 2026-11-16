@@ -7,6 +7,7 @@
 mod color;
 mod keymap;
 mod keys;
+pub mod settings;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -20,8 +21,31 @@ pub use keys::{Action, Combo, Dir, KeyMode, Layout, ModeArg, Mods, Resize, Split
 
 use keymap::KeysRaw;
 
-/// O arquivo padrão, comentado, escrito em `~/.config/olwm/config.lua`.
-pub const DEFAULT_CONFIG_LUA: &str = include_str!("default_config.lua");
+/// Todas as opções com os valores padrão (escrito como `config-reference.lua`, só
+/// para consulta).
+pub const REFERENCE_CONFIG_LUA: &str = include_str!("config_reference.lua");
+
+/// O `config.lua` inicial do usuário: quase vazio, com exemplos comentados (o que não
+/// estiver nele usa o padrão ou a escolha das Configurações).
+pub const USER_CONFIG_TEMPLATE: &str = include_str!("user_template.lua");
+
+/// Junta duas tabelas: a segunda vence. Tabelas com nomes são juntadas por dentro;
+/// listas (e tabelas vazias) substituem.
+const MERGE_LUA: &str = r#"
+local function merge(base, over)
+  for key, value in pairs(over) do
+    local both_maps = type(value) == "table" and type(base[key]) == "table"
+      and #value == 0 and next(value) ~= nil
+    if both_maps then
+      merge(base[key], value)
+    else
+      base[key] = value
+    end
+  end
+  return base
+end
+return merge
+"#;
 
 /// Modo do gerenciador de janelas.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
@@ -478,51 +502,83 @@ impl Config {
         }
     }
 
-    /// Carrega um arquivo. Arquivo ausente = padrões; arquivo com erro = padrões + erro.
+    /// Carrega o `config.lua` em `path` e o `settings.lua` ao lado dele (das
+    /// Configurações; o `config.lua` vence). Arquivos ausentes = padrões; arquivo com
+    /// erro = segue sem ele e guarda a mensagem.
     pub fn load_file(path: &Path) -> Self {
-        let mut cfg = match std::fs::read_to_string(path) {
-            Ok(src) => Self::load_str(&src, &path.display().to_string()),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Self::default(),
+        let mut errors = Vec::new();
+        let mut read = |p: &Path| match std::fs::read_to_string(p) {
+            Ok(src) => Some(src),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
             Err(e) => {
-                let mut c = Self::default();
-                c.errors.push(format!("{}: {e}", path.display()));
-                c
+                errors.push(format!("{}: {e}", p.display()));
+                None
             }
         };
+        let settings_path = settings::settings_path(path);
+        let settings_src = read(&settings_path);
+        let config_src = read(path);
+        let mut cfg = Self::load_layers(
+            settings_src
+                .as_deref()
+                .map(|s| (s, settings_path.display().to_string())),
+            config_src.as_deref().map(|s| (s, path.display().to_string())),
+        );
+        cfg.errors.splice(0..0, errors);
         cfg.path = Some(path.to_path_buf());
         cfg
     }
 
     /// Carrega de um texto Lua (o `name` aparece nas mensagens de erro).
     pub fn load_str(src: &str, name: &str) -> Self {
-        match Self::eval(src, name) {
-            Ok(mut cfg) => {
-                cfg.resolve_keys();
-                cfg
-            }
-            Err(e) => {
-                let mut c = Self::default();
-                c.errors.push(e);
-                c
-            }
-        }
+        Self::load_layers(None, Some((src, name.to_string())))
     }
 
-    fn eval(src: &str, name: &str) -> Result<Self, String> {
+    /// Padrões → `settings` → `config` (cada um opcional, com o nome para os erros).
+    fn load_layers(settings: Option<(&str, String)>, config: Option<(&str, String)>) -> Self {
         let lua = Lua::new();
-        let value: Value = lua
-            .load(src)
-            .set_name(format!("@{name}"))
-            .eval()
-            .map_err(|e| e.to_string())?;
-        match value {
-            Value::Nil => Ok(Self::default()),
-            Value::Table(_) => lua.from_value(value).map_err(|e| format!("{name}: {e}")),
-            other => Err(format!(
-                "{name}: the file must return a table (got {})",
-                other.type_name()
-            )),
-        }
+        let mut errors = Vec::new();
+        let mut eval = |layer: Option<(&str, String)>| -> Option<mlua::Table> {
+            let (src, name) = layer?;
+            match lua.load(src).set_name(format!("@{name}")).eval::<Value>() {
+                Ok(Value::Table(t)) => Some(t),
+                Ok(Value::Nil) => None,
+                Ok(other) => {
+                    errors.push(format!(
+                        "{name}: the file must return a table (got {})",
+                        other.type_name()
+                    ));
+                    None
+                }
+                Err(e) => {
+                    errors.push(e.to_string());
+                    None
+                }
+            }
+        };
+        let settings_table = eval(settings);
+        let config_table = eval(config);
+        let merged = match (settings_table, config_table) {
+            (Some(s), Some(c)) => {
+                let merge: mlua::Function = lua.load(MERGE_LUA).eval().expect("função de mescla válida");
+                merge.call::<mlua::Table>((s, c)).ok()
+            }
+            (Some(t), None) | (None, Some(t)) => Some(t),
+            (None, None) => None,
+        };
+        let mut cfg = match merged {
+            Some(table) => match lua.from_value::<Config>(Value::Table(table)) {
+                Ok(cfg) => cfg,
+                Err(e) => {
+                    errors.push(format!("configuration: {e}"));
+                    Self::default()
+                }
+            },
+            None => Self::default(),
+        };
+        cfg.resolve_keys();
+        cfg.errors.splice(0..0, errors);
+        cfg
     }
 
     /// Junta os atalhos do arquivo com os padrões (ver `keymap.rs`).
@@ -544,15 +600,18 @@ impl Config {
         self.keys.bindings(set, &self.general.mod_key)
     }
 
-    /// Escreve o arquivo padrão comentado, se ainda não existir. Devolve se escreveu.
+    /// Cria o `config.lua` inicial (se ainda não existir) e escreve ao lado o
+    /// `config-reference.lua` com todas as opções (sempre atualizado). Devolve se
+    /// criou o `config.lua`.
     pub fn write_default(path: &Path) -> std::io::Result<bool> {
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+            std::fs::write(dir.join("config-reference.lua"), REFERENCE_CONFIG_LUA)?;
+        }
         if path.exists() {
             return Ok(false);
         }
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        std::fs::write(path, DEFAULT_CONFIG_LUA)?;
+        std::fs::write(path, USER_CONFIG_TEMPLATE)?;
         Ok(true)
     }
 }
@@ -577,12 +636,40 @@ mod tests {
         );
     }
 
-    /// O arquivo padrão escrito para o usuário tem exatamente os padrões do código.
+    /// A referência tem exatamente os padrões do código; o modelo do usuário (tudo
+    /// comentado) também dá os padrões.
     #[test]
     fn default_file_matches_defaults() {
-        let c = Config::load_str(DEFAULT_CONFIG_LUA, "default_config.lua");
+        let c = Config::load_str(REFERENCE_CONFIG_LUA, "config_reference.lua");
         assert!(c.errors.is_empty(), "{:?}", c.errors);
         assert_eq!(c, Config::default());
+        let t = Config::load_str(USER_CONFIG_TEMPLATE, "user_template.lua");
+        assert!(t.errors.is_empty(), "{:?}", t.errors);
+        assert_eq!(t, Config::default());
+    }
+
+    /// Configurações (settings.lua) mudam o que o config.lua não define; o config.lua vence.
+    #[test]
+    fn settings_layer() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = dir.path().join("config.lua");
+        std::fs::write(&config, r#"return { input = { mouse = { speed = 0.5 } } }"#).unwrap();
+        std::fs::write(
+            dir.path().join("settings.lua"),
+            r#"return { input = { mouse = { speed = -0.5, natural_scroll = true } }, autostart = { "a" } }"#,
+        )
+        .unwrap();
+        let c = Config::load_file(&config);
+        assert!(c.errors.is_empty(), "{:?}", c.errors);
+        assert_eq!(c.input.mouse.speed, 0.5);
+        assert!(c.input.mouse.natural_scroll);
+        assert_eq!(c.autostart, vec!["a"]);
+        assert_eq!(c.input.touchpad, Touchpad::default());
+        // Settings quebrado: segue com o config.lua e avisa.
+        std::fs::write(dir.path().join("settings.lua"), "return {").unwrap();
+        let c = Config::load_file(&config);
+        assert_eq!(c.errors.len(), 1);
+        assert_eq!(c.input.mouse.speed, 0.5);
     }
 
     #[test]
@@ -688,9 +775,10 @@ mod tests {
         let c = Config::load_file(&path);
         assert!(c.errors.is_empty());
         assert_eq!(c.path.as_deref(), Some(path.as_path()));
-        // Escreve o padrão uma vez só.
+        // Escreve o modelo uma vez só; a referência fica ao lado.
         assert!(Config::write_default(&path).unwrap());
         assert!(!Config::write_default(&path).unwrap());
+        assert!(path.with_file_name("config-reference.lua").exists());
         let c = Config::load_file(&path);
         assert!(c.errors.is_empty(), "{:?}", c.errors);
         assert_eq!(c.theme, Theme::default());

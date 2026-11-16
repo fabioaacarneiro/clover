@@ -220,8 +220,14 @@ fn write_default_config() -> ExitCode {
         return ExitCode::FAILURE;
     };
     match Config::write_default(&path) {
-        Ok(true) => println!("Wrote {}", path.display()),
-        Ok(false) => println!("{} already exists; nothing changed", path.display()),
+        Ok(true) => println!(
+            "Wrote {} (all options: config-reference.lua next to it)",
+            path.display()
+        ),
+        Ok(false) => println!(
+            "{} already exists; updated config-reference.lua next to it",
+            path.display()
+        ),
         Err(e) => {
             eprintln!("olwm: {}: {e}", path.display());
             return ExitCode::FAILURE;

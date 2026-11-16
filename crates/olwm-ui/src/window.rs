@@ -103,6 +103,7 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
         config: Config::load(),
         app: Box::new(app),
     };
+    watch_theme(&event_loop);
     while !runner.exit {
         event_loop.dispatch(Duration::from_millis(250), &mut runner)?;
         if runner.needs_redraw && runner.configured {
@@ -110,6 +111,36 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     Ok(())
+}
+
+/// A data e o tamanho de um arquivo (para saber se mudou).
+fn file_stamp(path: &std::path::Path) -> Option<(std::time::SystemTime, u64)> {
+    let meta = std::fs::metadata(path).ok()?;
+    Some((meta.modified().ok()?, meta.len()))
+}
+
+/// Relê o tema quando o `config.lua` ou o `settings.lua` mudam (uma checagem por
+/// segundo): todos os apps do olwm acompanham as cores na hora.
+fn watch_theme(event_loop: &EventLoop<Runner>) {
+    use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
+    let Some(config) = Config::default_path() else {
+        return;
+    };
+    let settings = olwm_config::settings::settings_path(&config);
+    let stamps = move || (file_stamp(&config), file_stamp(&settings));
+    let mut last = stamps();
+    let timer = Timer::from_duration(Duration::from_secs(1));
+    let _ = event_loop
+        .handle()
+        .insert_source(timer, move |_, _, runner: &mut Runner| {
+            let now = stamps();
+            if now != last {
+                last = now;
+                runner.config = Config::load();
+                runner.needs_redraw = true;
+            }
+            TimeoutAction::ToDuration(Duration::from_secs(1))
+        });
 }
 
 /// O estado da janela enquanto o app roda.

@@ -1,0 +1,29 @@
+# App de Configurações: abre dentro do olwm; mudar uma opção grava o settings.lua e
+# o olwm aplica sozinho. Janela 960x640 centralizada: conteúdo em (160, 95).
+png wall.png 400 200 AA0000 0000AA
+config return { panel = { enabled = false }, wallpaper = { path = "$RUNTIME/wall.png" } }
+exec olwm-settings
+sleep 1.5
+shot open.png
+# Menu lateral (#1F1F1F) e a página Personalization escolhida (barra azul).
+expect open.png 300 600 1F1F1F
+# Fora da janela: o papel de parede em "fill" (vermelho à esquerda).
+expect open.png 60 400 AA0000
+expect open.png 1220 400 0000AA
+
+# Página Personalization: escolhe "Center" no encaixe do papel de parede (rádio em 458,410).
+move 458 410
+click
+sleep 2.5
+shot center.png
+# Centralizado: a imagem 400x200 fica no meio; os cantos mostram a cor de fundo.
+expect center.png 60 400 0063B1
+expect center.png 640 30 0063B1
+
+# Cor de destaque vermelha (quinto quadrado, em 660,622): o settings.lua grava e o
+# próprio app (que relê a configuração) passa a usar o vermelho na barra do menu.
+move 660 622
+click
+sleep 2.5
+shot accent.png
+expect accent.png 174 167 E81123

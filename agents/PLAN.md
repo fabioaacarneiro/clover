@@ -47,7 +47,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 4.5 Janelas flutuantes dentro do tiling (`Mod+Shift+space`, `Mod+space`; diálogos flutuam sozinhos)
 - [x] 4.6 Modo de redimensionar (`Mod+r`), fullscreen (`Mod+f`, também no float e pelos apps)
 - [x] 4.7 Alternar float ⇄ tiling em tempo real sem perder janelas
-- [ ] 4.8 Tela "Keyboard shortcuts" nas Configurações (editar atalhos)
+- [~] 4.8 Tela "Shortcuts" nas Configurações: lista os atalhos dos três conjuntos; editar ainda é pelo `config.lua`
 
 ## Etapa 5 — Toolkit próprio (`olwm-draw` + `olwm-ui`)
 - [x] 5.1 Desenho: retângulos, traços de 1 px, texto (`cosmic-text`), ícones dos botões
@@ -71,13 +71,13 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 8.1 Modos esticar, ajustar, preencher, centralizar (JPEG e PNG)
 - [~] 8.2 Um por monitor, o mesmo para todos, ou um só panorâmico cobrindo todos — implementado; `per_output` e `span` sem teste automático (o headless tem um monitor só)
 
-## Etapa 9 — Configurações (app)
+## Etapa 9 — Configurações (app `olwm-settings`; grava no `settings.lua`, D15)
 - [ ] 9.1 Wi-Fi, rede, Bluetooth
-- [ ] 9.2 Visual (tema, cores, fontes), papel de parede
-- [ ] 9.3 Teclado (layout, atalhos), mouse, touchpad
+- [~] 9.2 Visual: papel de parede (caminho, encaixe, vários monitores), cor de destaque, painel (posição, mostrar) — faltam fontes e escolher a imagem num seletor de arquivos
+- [~] 9.3 Teclado (layout, repetição), mouse, touchpad feitos; atalhos só para ver (editar fica no `config.lua`)
 - [ ] 9.4 Monitores e resolução
 - [ ] 9.5 Usuários
-- [ ] 9.6 Apps de sessão e programas que iniciam com o sistema
+- [x] 9.6 Programas que iniciam com a sessão (adicionar/remover)
 
 ## Etapa 10 — Gerenciador de arquivos
 ## Etapa 11 — Central de apps (apt / dnf / pacman / ...)

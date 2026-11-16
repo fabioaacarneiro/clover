@@ -1,0 +1,10 @@
+[package]
+name = "olwm-settings"
+description = "Configurações do olwm (Windows 10): grava em ~/.config/olwm/settings.lua"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+olwm-config.workspace = true
+olwm-ui.workspace = true

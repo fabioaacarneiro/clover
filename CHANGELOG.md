@@ -2,6 +2,22 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.3.3 — 2026-11-16
+- Etapa 9 (Configurações, decisão D15): app `olwm-settings` no estilo do Windows 10
+  (menu à esquerda, página rolável à direita), gravando na hora em
+  `~/.config/olwm/settings.lua`: Personalization (papel de parede: caminho, encaixe,
+  vários monitores; cor de destaque; painel), Windows (modo ao iniciar, Aero Snap, foco
+  seguindo o mouse, barras e espaçamentos do tiling), Mouse & touchpad, Keyboard
+  (layout, repetição), Shortcuts (lista), Startup apps (adicionar/remover), About. O que
+  o `config.lua` define aparece como "Set in config.lua" e não muda.
+- `olwm-config`: camadas padrões → `settings.lua` → `config.lua` (mescla em Lua);
+  módulo `settings` (ler/gravar por caminhos). `--write-default-config` cria um
+  `config.lua` quase vazio com exemplos e o `config-reference.lua` com todas as opções.
+- O olwm e os apps do `olwm-ui` relêem a configuração quando qualquer um dos dois
+  arquivos muda (os apps acompanham as cores na hora).
+- Testes de interface mais robustos (espera até 10 s pela captura; captura que falta
+  vira falha do cenário). Cenário novo `16-settings`.
+
 ## v0.3.2 — 2026-11-16
 - Etapa 5 (toolkit dos apps, decisão D14): crate `olwm-ui` no modo imediato. Janela
   Wayland (barra do olwm, teclado com repetição, mouse, rolagem, escala) e widgets no

@@ -190,11 +190,16 @@ Todos os widgets: `cargo run -p olwm-ui --example gallery` (dentro do olwm).
 ## 3. Configuração
 
 ```sh
-cargo run -p olwm -- --write-default-config   # cria ~/.config/olwm/config.lua comentado
+cargo run -p olwm -- --write-default-config   # cria ~/.config/olwm/config.lua (+ config-reference.lua)
 cargo run -p olwm -- --check-config           # confere o arquivo e os atalhos
 ```
 
 Para testar outra configuração sem mexer na sua: `OLWM_CONFIG=/tmp/teste.lua`.
+
+Há duas camadas por cima dos padrões (decisão D15): o `settings.lua`, que o app
+de Configurações grava, e o seu `config.lua`, que **sempre vence**. O `config.lua`
+inicial vem quase vazio, com exemplos; todas as opções estão no `config-reference.lua`
+ao lado dele.
 
 Salvou o arquivo, o olwm aplica sozinho em até 1 segundo (erro no arquivo: ele
 avisa no log e segue com os padrões). O arquivo é Lua e **retorna uma tabela**; o que você não escrever usa o padrão. Exemplo:
@@ -210,7 +215,7 @@ return {
 ```
 
 O modelo completo, com todas as opções comentadas, está em
-[`crates/olwm-config/src/default_config.lua`](crates/olwm-config/src/default_config.lua).
+[`crates/olwm-config/src/config_reference.lua`](crates/olwm-config/src/config_reference.lua).
 
 ---
 
@@ -306,7 +311,7 @@ echo "shot /tmp/olwm.png" > $XDG_RUNTIME_DIR/olwm-ctl-wayland-1
 
 **Novo atalho padrão**: acrescente a linha na lista certa em
 `crates/olwm-config/src/lib.rs` (`DEFAULT_FLOAT_KEYS`, `DEFAULT_TILING_KEYS`...) **e** no
-`default_config.lua`. O teste `default_file_matches_defaults` falha se os dois ficarem
+`config_reference.lua`. O teste `default_file_matches_defaults` falha se os dois ficarem
 diferentes — é de propósito.
 
 **Nova ação** (o texto à direita do atalho): 1) acrescente a variante no `enum Action`
@@ -316,10 +321,10 @@ O compilador avisa se faltar algum lugar.
 
 **Nova opção no config.lua**: acrescente o campo na struct certa em
 `crates/olwm-config/src/lib.rs`, com o valor padrão no `impl Default`, e a linha
-comentada no `default_config.lua`.
+comentada no `config_reference.lua`.
 
 **Nova cor do tema**: campo em `Colors` (`olwm-config`), padrão, linha no
-`default_config.lua`, e use em `olwm-draw`.
+`config_reference.lua`, e use em `olwm-draw`.
 
 ---
 

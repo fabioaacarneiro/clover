@@ -121,7 +121,8 @@ def run_scenario(path: Path) -> list[str]:
             elif word == "shot":
                 target = out_dir / rest
                 send(f"shot {target}")
-                for _ in range(200):
+                # Espera até 10 s (a máquina pode estar ocupada compilando).
+                for _ in range(500):
                     if target.exists():
                         break
                     time.sleep(0.02)
@@ -131,6 +132,9 @@ def run_scenario(path: Path) -> list[str]:
             elif word == "expect":
                 name, x, y, color = rest.split()
                 if Image is None:
+                    continue
+                if not (out_dir / name).exists():
+                    errors.append(f"{path.name}:{n}: a captura {name} não existe")
                     continue
                 img = Image.open(out_dir / name).convert("RGB")
                 got = "%02X%02X%02X" % img.getpixel((int(x), int(y)))
