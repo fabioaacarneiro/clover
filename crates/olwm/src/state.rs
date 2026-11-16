@@ -107,6 +107,8 @@ pub struct Olwm {
     pub cursor_status: smithay::input::pointer::CursorImageStatus,
     /// A seta do olwm já desenhada.
     pub arrow_cache: Option<crate::cursor::ArrowCache>,
+    /// `DISPLAY` dos apps X11 (`:N` do xwayland-satellite), se estiver rodando.
+    pub x11_display: Option<String>,
     /// O `config.lua` foi relido (o backend reaplica o que é dele).
     pub config_reloaded: bool,
     /// `Ctrl+Alt+F1..F12` apertado: o backend troca de console.
@@ -214,6 +216,7 @@ impl Olwm {
             arrow_cache: None,
             vt_request: None,
             config_reloaded: false,
+            x11_display: None,
             screenshot_request: None,
         }
     }
@@ -357,8 +360,11 @@ impl Olwm {
         // Para os apps saberem em que desktop estão (portais, temas, menus).
         c.env("XDG_CURRENT_DESKTOP", "olwm")
             .env("XDG_SESSION_TYPE", "wayland");
-        // Os apps não herdam o X do desktop por baixo (sem Xwayland ainda).
-        c.env_remove("DISPLAY");
+        // Apps X11: o display do xwayland-satellite (nunca o X do desktop por baixo).
+        match &self.x11_display {
+            Some(display) => c.env("DISPLAY", display),
+            None => c.env_remove("DISPLAY"),
+        };
         if let Err(e) = c.spawn() {
             tracing::warn!("exec '{cmd}' failed: {e}");
         }

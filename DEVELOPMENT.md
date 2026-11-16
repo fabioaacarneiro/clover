@@ -52,6 +52,7 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 | `render.rs` | Monta a lista do que desenhar em cada quadro. |
 | `outputs.rs` | Regras dos monitores sem hardware (resolução, posição, mouse dentro das telas). |
 | `cursor.rs` | A seta do mouse na sessão de verdade. |
+| `xwayland.rs` | Apps X11: inicia o `xwayland-satellite` e passa o `DISPLAY` aos apps. |
 | `config_watch.rs` | Relê o `config.lua` sozinho quando o arquivo muda. |
 | `debug.rs` | Comandos de teste (captura de tela, mover o mouse, clicar). |
 
@@ -139,6 +140,19 @@ split, `Mod+s`/`Mod+w`/`Mod+e` pilha/abas/alternar split, `Mod+a` foco no contai
 pai, `Mod+1..0` workspaces, `Mod+Shift+1..0` manda a janela, `Mod+r` modo de
 redimensionar (setas ou j/k/l/;; `Esc` sai). Ainda não: janelas flutuantes dentro do
 tiling (`Mod+Shift+space`) e tela cheia (`Mod+f`).
+
+### Apps X11
+
+Programas antigos (só X11) rodam pelo `xwayland-satellite` (decisão D12), um programa
+à parte que o olwm inicia sozinho se ele estiver no `PATH`. O Debian não tem pacote;
+para compilar e instalar no seu usuário (precisa de `clang` e `libxcb-cursor-dev`):
+
+```sh
+cargo install --locked --git https://github.com/Supreeeme/xwayland-satellite
+```
+
+Desligar: `general = { xwayland = false }`. O log do olwm mostra
+`X11 apps on DISPLAY=:N` quando funcionou.
 
 ## 3. Configuração
 

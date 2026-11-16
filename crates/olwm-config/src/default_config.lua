@@ -67,6 +67,8 @@ return {
     -- Terminal used by "$terminal" ("auto" picks the first one installed).
     terminal = "auto",
     file_manager = "olwm-files",
+    -- Run X11 apps through xwayland-satellite (when it is installed).
+    xwayland = true,
   },
 
   theme = {

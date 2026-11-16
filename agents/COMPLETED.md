@@ -75,3 +75,4 @@ menus — fica para quando o `olwm-testclient` ganhar esses recursos.
 | Subetapa | Versão | Data | Auditoria |
 |----------|--------|------|-----------|
 | 2.5 Backend DRM (parcial) | v0.2.0 | 2026-11-16 | Compila e passa no clippy. Lógica pura testada: `outputs.rs` (`parse`, `choose`, `placement`, `clamp`), `consoles` (Ctrl+Alt+F1..F12). O caminho de desenho por monitor (`elements_for_output`, com reposicionamento e a seta) roda em todos os cenários headless; `07-cursor` confere a seta. **Não testado em hardware** (regra 17: não dá para tomar a tela aqui) — fica `[~]` até o usuário testar numa TTY. |
+| 2.6 Xwayland (parcial) | v0.2.1 | 2026-11-16 | Teste `display_numbers` (primeiro display livre). Sem o `xwayland-satellite` instalado não há teste com app X11 (baixar/compilar o satellite foi negado nesta sessão; decisão do usuário). Fica `[~]`. |

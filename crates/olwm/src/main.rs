@@ -17,6 +17,7 @@
 //! - `render.rs`: o que desenhar em cada quadro;
 //! - `outputs.rs`: regras dos monitores (resolução, posição), sem hardware;
 //! - `cursor.rs`: a seta do mouse na sessão de verdade;
+//! - `xwayland.rs`: apps X11 pelo xwayland-satellite;
 //! - `config_watch.rs`: relê o `config.lua` quando o arquivo muda;
 //! - `debug.rs`: comandos para os testes automáticos.
 
@@ -39,6 +40,7 @@ mod tiling_ops;
 
 mod window_data;
 mod workspaces;
+mod xwayland;
 
 use std::process::ExitCode;
 
@@ -132,6 +134,7 @@ fn run(kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
     debug::init(&mut event_loop, &data.state.socket_name);
     config_watch::init(&mut event_loop, data.state.config.path.clone());
 
+    data.state.start_xwayland();
     for cmd in data.state.config.autostart.clone() {
         data.state.spawn(&cmd);
     }

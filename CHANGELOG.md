@@ -2,6 +2,12 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.2.1 — 2026-11-16
+- Etapa 2.6 (apps X11, decisão D12): o olwm inicia o `xwayland-satellite` (se
+  instalado e `general.xwayland = true`) num display livre (`:1`, `:2`...) e passa o
+  `DISPLAY` aos apps que abre. Sem o satellite, segue sem X11 e avisa no log.
+- Opção nova `general.xwayland` (true).
+
 ## v0.2.0 — 2026-11-16
 - **Etapa 1 concluída** (MINOR = 2 etapas fechadas): o `config.lua` é aplicado
   sozinho ao salvar (checagem da data do arquivo a cada 1 s, sem `unsafe`); arquivo

@@ -46,6 +46,8 @@ pub struct General {
     pub terminal: String,
     /// Gerenciador de arquivos (`$file_manager`).
     pub file_manager: String,
+    /// Apps X11 pelo `xwayland-satellite` (se estiver instalado).
+    pub xwayland: bool,
 }
 
 impl Default for General {
@@ -55,6 +57,7 @@ impl Default for General {
             mod_key: "Mod4".into(),
             terminal: "auto".into(),
             file_manager: "olwm-files".into(),
+            xwayland: true,
         }
     }
 }
