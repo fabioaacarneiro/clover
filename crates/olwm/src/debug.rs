@@ -1,0 +1,85 @@
+//! Modo de depuração (`OLWM_DEBUG_CTL=1`): o olwm lê comandos de
+//! `$XDG_RUNTIME_DIR/olwm-ctl-<socket>` para testes automáticos.
+//!
+//! Comandos (um por linha):
+//! - `shot CAMINHO.png`: captura a tela do olwm no próximo quadro;
+//! - `move X Y`: põe o mouse em (X, Y);
+//! - `down` / `up`: aperta/solta o botão esquerdo;
+//! - `click`: aperta e solta;
+//! - `action TEXTO`: roda uma ação de atalho (`maximize toggle`, `kill`...);
+//! - `exec COMANDO`: abre um programa.
+//!
+//! Desligado por padrão: sem a variável, nada disso existe.
+
+use std::path::PathBuf;
+use std::time::Duration;
+
+use smithay::{
+    backend::input::ButtonState,
+    reexports::calloop::{
+        EventLoop,
+        timer::{TimeoutAction, Timer},
+    },
+};
+
+use crate::CalloopData;
+use crate::state::Olwm;
+
+pub fn ctl_path(socket: &std::ffi::OsStr) -> Option<PathBuf> {
+    let dir = std::env::var_os("XDG_RUNTIME_DIR")?;
+    Some(PathBuf::from(dir).join(format!("olwm-ctl-{}", socket.to_string_lossy())))
+}
+
+pub fn init(event_loop: &mut EventLoop<CalloopData>, socket: &std::ffi::OsStr) {
+    if std::env::var_os("OLWM_DEBUG_CTL").is_none() {
+        return;
+    }
+    let Some(path) = ctl_path(socket) else { return };
+    tracing::info!("debug control file: {}", path.display());
+    let res = event_loop.handle().insert_source(
+        Timer::from_duration(Duration::from_millis(50)),
+        move |_, _, data| {
+            if let Ok(text) = std::fs::read_to_string(&path) {
+                let _ = std::fs::remove_file(&path);
+                for line in text.lines() {
+                    data.state.debug_command(line.trim());
+                }
+            }
+            TimeoutAction::ToDuration(Duration::from_millis(50))
+        },
+    );
+    if let Err(e) = res {
+        tracing::warn!("debug control: {e}");
+    }
+}
+
+impl Olwm {
+    pub fn debug_command(&mut self, line: &str) {
+        let (cmd, arg) = line.split_once(' ').unwrap_or((line, ""));
+        const BTN_LEFT: u32 = 0x110;
+        let now = self.start_time.elapsed().as_millis() as u32;
+        match cmd {
+            "shot" => self.screenshot_request = Some(PathBuf::from(arg)),
+            "move" => {
+                let mut it = arg.split_whitespace().filter_map(|v| v.parse::<f64>().ok());
+                if let (Some(x), Some(y)) = (it.next(), it.next()) {
+                    self.pointer_moved((x, y).into(), now);
+                }
+            }
+            "down" => self.pointer_button(BTN_LEFT, ButtonState::Pressed, now),
+            "up" => self.pointer_button(BTN_LEFT, ButtonState::Released, now),
+            "click" => {
+                self.pointer_button(BTN_LEFT, ButtonState::Pressed, now);
+                self.pointer_button(BTN_LEFT, ButtonState::Released, now);
+            }
+            "action" => match olwm_config::Action::parse(arg) {
+                Ok(a) => self.run(a),
+                Err(e) => tracing::warn!("debug: {e}"),
+            },
+            "exec" => self.spawn(arg),
+            "" => {}
+            _ => tracing::warn!("debug: unknown command '{line}'"),
+        }
+        self.dirty = true;
+    }
+}

@@ -28,3 +28,21 @@ Colunas: subetapa · versão · data · verificação (auditoria).
 | Subetapa | Versão | Data | Auditoria |
 |----------|--------|------|-----------|
 | 5.1 Desenho: formas, texto, ícones, barra de título | v0.1.2 | 2026-11-16 | Testes de pixel: `rects_are_crisp`, `shapes` (minimizar = 10 px, maximizar = contorno 10×10 com 36 px), `colors` (preto normal, `#E81123` no hover do fechar, `#1A1A1A` no hover do maximizar, `#2B2B2B` inativa), `hidpi` (escala 2), `draws_and_measures` (texto cortado não passa do limite). Conferência visual do PNG do exemplo `titlebars`. |
+
+## Etapa 2 — Compositor base (em andamento: faltam 2.5, 2.6, 2.7)
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| 2.1 Laço de eventos, display, socket | v0.1.3 | 2026-11-16 | `tools/ui-test.py`: o olwm abre o socket `wayland-N` no `XDG_RUNTIME_DIR` isolado e o `olwm-testclient` conecta e aparece. |
+| 2.2 Backend winit | v0.1.3 | 2026-11-16 | Manual (antes da regra 17): olwm numa janela do mide, Konsole aberto dentro, capturas em escala 1 e 1,25. |
+| 2.3 Protocolos | v0.1.3 | 2026-11-16 | Konsole (Qt) e `olwm-testclient` (sctk) negociam a barra do servidor (log `xdg-decoration: server side`), abrem, redimensionam e fecham. |
+| 2.4 Teclado, mouse, foco, atalhos | v0.1.3 | 2026-11-16 | Testes `find_bindings` (i3 no tiling, Windows 10 no float, globais, modo resize, "tocar e soltar" Super), `unknown_key_reported`. Mouse: cenário `01-float-window`. |
+| 2.8 Testes sem tela | v0.1.3 | 2026-11-16 | Backend `--headless` desenha na GPU pelo `/dev/dri/renderD128` sem janela; os 2 cenários passam pelo `tools/check.sh`; nenhum processo/janela no desktop do usuário. |
+
+## Etapa 3 — Modo float estilo Windows 10 (em andamento)
+
+| Subetapa | Versão | Data | Auditoria |
+|----------|--------|------|-----------|
+| 3.1 Barra de título do servidor | v0.1.3 | 2026-11-16 | Cenário `01-float-window`: barra `#000000`, borda `#474747`, fechar `#E81123` e maximizar `#1A1A1A` no hover; `02-hidpi`: botões inteiros em escala 1,25 (bug corrigido). Teste `hits`/`outer` do acerto do mouse. |
+| 3.2 Mover e redimensionar | v0.1.3 | 2026-11-16 | Cenário: arrastar a barra leva o conteúdo a (240,165); puxar o canto inferior direito aumenta a janela. Testes `resize_math` (limites do app, mínimo de 180×40). |
+| 3.3 Maximizar/restaurar | v0.1.3 | 2026-11-16 | Cenário: clique no maximizar ocupa a tela (barra no topo, ícone de restaurar); duplo clique na barra restaura no lugar anterior. Teste `restore_on_drag`. |

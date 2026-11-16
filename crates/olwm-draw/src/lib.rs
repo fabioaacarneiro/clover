@@ -8,7 +8,7 @@ pub mod icons;
 pub mod text;
 
 pub use olwm_config::Color;
-pub use tiny_skia::Pixmap;
+pub use tiny_skia::{IntSize, Pixmap};
 
 /// Cor do `tiny-skia` a partir da cor do tema.
 pub fn sk(c: Color) -> tiny_skia::Color {

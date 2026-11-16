@@ -172,3 +172,28 @@ mod tests {
         assert_eq!(pixel(&pm, 700, 2), Some(Color::hex(0x000000)));
     }
 }
+
+#[cfg(test)]
+mod fractional {
+    use super::*;
+
+    #[test]
+    fn buttons_visible_at_125() {
+        let t = Theme::default();
+        let mut text = Text::new();
+        let st = TitleState {
+            title: "x",
+            active: true,
+            maximized: false,
+            hover: None,
+            pressed: None,
+        };
+        let pm = render_titlebar(&mut text, &t, 1126, 1.25, &st);
+        let w = pm.width();
+        let bright = (w - 200..w)
+            .flat_map(|x| (0..pm.height()).map(move |y| (x, y)))
+            .filter(|&(x, y)| pm.pixel(x, y).unwrap().red() > 100)
+            .count();
+        assert!(bright > 20, "{bright} {}x{}", w, pm.height());
+    }
+}

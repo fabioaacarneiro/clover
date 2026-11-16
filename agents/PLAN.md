@@ -21,22 +21,22 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [ ] 1.5 Recarregar ao salvar (inotify) e pelo atalho `Mod4+Shift+c`
 
 ## Etapa 2 — Compositor base (Smithay)
-- [ ] 2.1 Laço de eventos, display Wayland, socket, `WAYLAND_DISPLAY`
-- [ ] 2.2 Backend winit (olwm numa janela, para desenvolvimento)
-- [ ] 2.3 Protocolos: compositor, shm, xdg-shell, xdg-decoration, seat, output, data-device, viewporter
-- [ ] 2.4 Teclado e mouse; foco por clique; atalhos globais
+- [x] 2.1 Laço de eventos, display Wayland, socket, `WAYLAND_DISPLAY`
+- [x] 2.2 Backend winit (olwm numa janela, para desenvolvimento)
+- [x] 2.3 Protocolos: compositor, shm, xdg-shell, xdg-decoration, seat, output, data-device, viewporter
+- [x] 2.4 Teclado e mouse; foco por clique; atalhos globais
 - [ ] 2.5 Backend DRM/KMS + libinput + libseat (sessão de verdade), vários monitores
 - [ ] 2.6 Xwayland
 - [ ] 2.7 layer-shell (para painel, papel de parede e menus do próprio olwm)
-- [ ] 2.8 Modo de testes automáticos (capturas de tela + roteiro de comandos)
+- [x] 2.8 Testes automáticos **sem tela** (regra 17): backend `--headless` (GPU pelo render node), comandos de depuração (`OLWM_DEBUG_CTL`), `tools/ui-test.py` + cenários `tests/ui/*.scn`, app `olwm-testclient`
 
 ## Etapa 3 — Modo float estilo Windows 10
-- [ ] 3.1 Decorações do servidor: barra de título preta, título, botões minimizar/maximizar/fechar (ícones de traço fino), fechar vermelho no hover
-- [ ] 3.2 Mover pela barra de título; redimensionar pelas bordas
-- [ ] 3.3 Maximizar/restaurar (botão e duplo clique na barra)
-- [ ] 3.4 Minimizar (volta pelo painel)
+- [x] 3.1 Decorações do servidor: barra de título preta, título, botões minimizar/maximizar/fechar (ícones de traço fino), fechar vermelho no hover
+- [x] 3.2 Mover pela barra de título; redimensionar pelas bordas
+- [x] 3.3 Maximizar/restaurar (botão e duplo clique na barra)
+- [~] 3.4 Minimizar (feito: botão, `Super+Down`, volta pelo `Alt+Tab`; falta voltar pelo painel — etapa 6)
 - [ ] 3.5 Aero Snap sem efeitos: arrastar para as bordas/cantos, `Super+setas`
-- [ ] 3.6 `Alt+Tab` (lista simples, sem miniaturas animadas), `Alt+F4`, `Super+D`
+- [~] 3.6 `Alt+Tab` (feito: troca de foco e traz minimizadas, `Alt+F4`; falta a lista na tela e `Super+D`) (lista simples, sem miniaturas animadas), `Alt+F4`, `Super+D`
 - [ ] 3.7 Janela ativa x inativa (cores), borda de 1 px
 
 ## Etapa 4 — Modo tiling estilo i3
@@ -83,3 +83,10 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 ## Etapa 11 — Central de apps (apt / dnf / pacman / ...)
 ## Etapa 12 — Tela de login própria + gerenciamento de sessão
 ## Etapa 13 — Instalação e empacotamento
+
+## Etapa 14 — Terminal próprio (`olwm-terminal`, regra 16)
+- [ ] 14.1 Decidir com o usuário: núcleo do terminal (parser VT/xterm) escrito do zero ou com crate pronto
+- [ ] 14.2 Emulação completa para o nvim: cores 24 bits, tela alternativa, mouse, bracketed paste, cursor em formas, títulos, OSC 52 (área de transferência)
+- [ ] 14.3 Nerd Font (glifos largos e ícones), ligaduras opcionais, fallback de fontes
+- [ ] 14.4 Configuração em `~/.config/olwm/terminal.lua` (fonte, cores, atalhos, rolagem, opacidade não: visual flat)
+- [ ] 14.5 Rolagem, seleção, copiar/colar, abas ou janelas, desempenho (leve)

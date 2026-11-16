@@ -1,0 +1,66 @@
+# Modo float: barra do Windows 10, maximizar, restaurar, mover, redimensionar, fechar.
+# Tela 1280x800, escala 1. Janela 400x300 centralizada: conteúdo em (440, 265),
+# barra de título em y 235..264, borda em x=439.
+exec olwm-testclient --title "Test A" --color 336699 --size 400x300
+sleep 1.0
+shot base.png
+expect base.png 600 400 336699
+expect base.png 500 250 000000
+expect base.png 439 300 474747
+expect base.png 100 100 0063B1
+
+# Mouse no fechar (794..839): fundo vermelho.
+move 820 250
+shot hover-close.png
+expect hover-close.png 836 238 E81123
+# Mouse no maximizar (748..793): cinza bem escuro; o fechar volta ao preto.
+move 770 250
+shot hover-max.png
+expect hover-max.png 790 238 1A1A1A
+expect hover-max.png 836 238 000000
+
+# Clique no maximizar: ocupa a tela, barra no topo.
+click
+sleep 0.5
+shot max.png
+expect max.png 640 400 336699
+expect max.png 640 10 000000
+expect max.png 5 795 336699
+
+# Duplo clique na barra: restaura no lugar de antes.
+move 400 15
+click
+click
+sleep 0.5
+shot restored.png
+expect restored.png 600 400 336699
+expect restored.png 100 100 0063B1
+
+# Arrastar a barra de (500,250) para (300,150): conteúdo vai para (240, 165).
+move 500 250
+down
+move 450 220
+move 300 150
+up
+sleep 0.3
+shot moved.png
+expect moved.png 250 200 336699
+expect moved.png 700 500 0063B1
+
+# Redimensionar pelo canto de baixo à direita (conteúdo termina em 640,465).
+move 643 468
+down
+move 700 520
+move 743 568
+up
+sleep 0.6
+shot resized.png
+expect resized.png 700 520 336699
+expect resized.png 760 600 0063B1
+
+# Fechar pelo botão: o conteúdo agora termina em x=740; fechar em 694..739, y 135..164.
+move 720 150
+click
+sleep 0.6
+shot closed.png
+expect closed.png 400 300 0063B1

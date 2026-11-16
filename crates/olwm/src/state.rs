@@ -1,0 +1,299 @@
+//! Estado do compositor: protocolos, janelas, teclado/mouse e configuração.
+
+use std::collections::HashSet;
+use std::ffi::OsString;
+use std::sync::Arc;
+use std::time::Instant;
+
+use olwm_config::{Config, WmMode};
+use olwm_draw::deco::Button;
+use smithay::{
+    desktop::{PopupManager, Space, Window},
+    input::{Seat, SeatState, keyboard::XkbConfig},
+    reexports::{
+        calloop::{EventLoop, Interest, LoopSignal, Mode, PostAction, generic::Generic},
+        wayland_server::{
+            Display, DisplayHandle,
+            backend::{ClientData, ClientId, DisconnectReason},
+        },
+    },
+    utils::{Logical, Point, Rectangle, SERIAL_COUNTER},
+    wayland::{
+        compositor::{CompositorClientState, CompositorState},
+        output::OutputManagerState,
+        selection::data_device::DataDeviceState,
+        shell::xdg::{XdgShellState, decoration::XdgDecorationState},
+        shm::ShmState,
+        socket::ListeningSocketSource,
+        viewporter::ViewporterState,
+    },
+};
+
+use crate::CalloopData;
+use crate::input::Bindings;
+
+pub struct Olwm {
+    pub start_time: Instant,
+    pub display_handle: DisplayHandle,
+    pub loop_signal: LoopSignal,
+    pub socket_name: OsString,
+
+    pub space: Space<Window>,
+    pub popups: PopupManager,
+
+    pub compositor_state: CompositorState,
+    pub xdg_shell_state: XdgShellState,
+    pub xdg_decoration_state: XdgDecorationState,
+    pub shm_state: ShmState,
+    pub output_manager_state: OutputManagerState,
+    pub seat_state: SeatState<Olwm>,
+    pub data_device_state: DataDeviceState,
+    pub viewporter_state: ViewporterState,
+    pub seat: Seat<Olwm>,
+
+    pub config: Config,
+    /// Modo atual do gerenciador (float ou tiling).
+    pub mode: WmMode,
+    pub bindings: Bindings,
+    /// Modo de atalhos do i3 (`resize`); `None` = o normal.
+    pub key_mode: Option<String>,
+    /// Teclas cujo "apertar" virou atalho: o "soltar" também não vai para o app.
+    pub suppressed_keys: HashSet<u32>,
+    /// A tecla Windows foi apertada e nada mais aconteceu (para o "tocar e soltar").
+    pub logo_tap: bool,
+
+    /// Texto e fontes (carregar as fontes do sistema é caro: uma vez só).
+    pub text: olwm_draw::text::Text,
+    /// Muda a cada recarga do tema (as barras de título em cache são refeitas).
+    pub theme_generation: u64,
+    pub pointer_location: Point<f64, Logical>,
+    /// Botão da barra de título com o mouse em cima.
+    pub hover: Option<(Window, Button)>,
+    /// Botão da barra de título apertado (a ação vem ao soltar em cima dele).
+    pub pressed: Option<(Window, Button)>,
+    /// Último clique numa barra de título (para o duplo clique maximizar).
+    pub last_title_click: Option<(Window, Instant)>,
+    /// Janelas minimizadas (fora do `space`), da mais recente para a mais antiga.
+    pub minimized: Vec<Window>,
+    /// Algo mudou na tela: desenhar de novo.
+    pub dirty: bool,
+    /// Captura de tela pedida (modo de depuração): salva no próximo quadro.
+    pub screenshot_request: Option<std::path::PathBuf>,
+}
+
+/// Dados de cada cliente Wayland.
+#[derive(Default)]
+pub struct ClientState {
+    pub compositor_state: CompositorClientState,
+}
+
+impl ClientData for ClientState {
+    fn initialized(&self, _client_id: ClientId) {}
+    fn disconnected(&self, _client_id: ClientId, _reason: DisconnectReason) {}
+}
+
+impl Olwm {
+    pub fn new(event_loop: &mut EventLoop<CalloopData>, display: Display<Self>, config: Config) -> Self {
+        let start_time = Instant::now();
+        let dh = display.handle();
+
+        let compositor_state = CompositorState::new::<Self>(&dh);
+        let xdg_shell_state = XdgShellState::new::<Self>(&dh);
+        let xdg_decoration_state = XdgDecorationState::new::<Self>(&dh);
+        let shm_state = ShmState::new::<Self>(&dh, vec![]);
+        let output_manager_state = OutputManagerState::new_with_xdg_output::<Self>(&dh);
+        let data_device_state = DataDeviceState::new::<Self>(&dh);
+        let viewporter_state = ViewporterState::new::<Self>(&dh);
+        let mut seat_state = SeatState::new();
+        let mut seat: Seat<Self> = seat_state.new_wl_seat(&dh, "seat0");
+
+        let kb = &config.input.keyboard;
+        let xkb = XkbConfig {
+            rules: "",
+            model: &kb.model,
+            layout: &kb.layout,
+            variant: &kb.variant,
+            options: if kb.options.is_empty() {
+                None
+            } else {
+                Some(kb.options.clone())
+            },
+        };
+        if let Err(e) = seat.add_keyboard(xkb, kb.repeat_delay, kb.repeat_rate) {
+            tracing::warn!(
+                "keyboard layout '{}' failed ({e:?}); using the default",
+                kb.layout
+            );
+            seat.add_keyboard(XkbConfig::default(), kb.repeat_delay, kb.repeat_rate)
+                .expect("teclado com o layout padrão do xkb");
+        }
+        seat.add_pointer();
+
+        let socket_name = Self::init_wayland_listener(display, event_loop);
+        let loop_signal = event_loop.get_signal();
+
+        let (bindings, errors) = Bindings::from_config(&config);
+        for e in config.errors.iter().chain(errors.iter()) {
+            tracing::warn!("config: {e}");
+        }
+        let mode = config.general.mode;
+
+        Self {
+            start_time,
+            display_handle: dh,
+            loop_signal,
+            socket_name,
+            space: Space::default(),
+            popups: PopupManager::default(),
+            compositor_state,
+            xdg_shell_state,
+            xdg_decoration_state,
+            shm_state,
+            output_manager_state,
+            seat_state,
+            data_device_state,
+            viewporter_state,
+            seat,
+            config,
+            mode,
+            bindings,
+            key_mode: None,
+            suppressed_keys: HashSet::new(),
+            logo_tap: false,
+            text: olwm_draw::text::Text::new(),
+            theme_generation: 0,
+            pointer_location: Point::from((0.0, 0.0)),
+            hover: None,
+            pressed: None,
+            last_title_click: None,
+            minimized: Vec::new(),
+            dirty: true,
+            screenshot_request: None,
+        }
+    }
+
+    /// Abre o socket Wayland (`wayland-N`) e liga o display ao laço de eventos.
+    fn init_wayland_listener(display: Display<Self>, event_loop: &mut EventLoop<CalloopData>) -> OsString {
+        let listening_socket = ListeningSocketSource::new_auto().expect("socket Wayland");
+        let socket_name = listening_socket.socket_name().to_os_string();
+        let handle = event_loop.handle();
+
+        handle
+            .insert_source(listening_socket, move |client_stream, _, data| {
+                if let Err(e) = data
+                    .state
+                    .display_handle
+                    .insert_client(client_stream, Arc::new(ClientState::default()))
+                {
+                    tracing::warn!("new client rejected: {e}");
+                }
+            })
+            .expect("socket no laço de eventos");
+
+        handle
+            .insert_source(
+                Generic::new(display, Interest::READ, Mode::Level),
+                |_, display, data| {
+                    // Seguro: o display não é derrubado enquanto a fonte existe.
+                    unsafe {
+                        display.get_mut().dispatch_clients(&mut data.state).ok();
+                    }
+                    Ok(PostAction::Continue)
+                },
+            )
+            .expect("display no laço de eventos");
+
+        socket_name
+    }
+
+    /// Área útil do monitor em que está o ponto (por enquanto o monitor inteiro; o
+    /// painel vai descontar a faixa dele na etapa 6).
+    pub fn work_area_at(&self, p: Point<f64, Logical>) -> Rectangle<i32, Logical> {
+        let output = self
+            .space
+            .output_under(p)
+            .next()
+            .or_else(|| self.space.outputs().next())
+            .cloned();
+        output
+            .and_then(|o| self.space.output_geometry(&o))
+            .unwrap_or_else(|| Rectangle::from_size((1280, 800).into()))
+    }
+
+    /// Janela em foco no teclado.
+    pub fn focused_window(&self) -> Option<Window> {
+        let focus = self.seat.get_keyboard()?.current_focus()?;
+        self.space
+            .elements()
+            .find(|w| w.toplevel().is_some_and(|t| *t.wl_surface() == focus))
+            .cloned()
+    }
+
+    /// Dá o foco do teclado a uma janela e a põe na frente (ou tira o foco de todas).
+    pub fn focus_window(&mut self, window: Option<&Window>) {
+        let serial = SERIAL_COUNTER.next_serial();
+        if let Some(w) = window {
+            self.space.raise_element(w, true);
+        } else {
+            for w in self.space.elements() {
+                w.set_activated(false);
+            }
+        }
+        let surface = window.and_then(|w| w.toplevel()).map(|t| t.wl_surface().clone());
+        if let Some(kb) = self.seat.get_keyboard() {
+            kb.set_focus(self, surface, serial);
+        }
+        for w in self.space.elements() {
+            if let Some(t) = w.toplevel() {
+                t.send_pending_configure();
+            }
+        }
+        self.dirty = true;
+    }
+
+    /// Foco para a janela de cima (depois de fechar/minimizar a que tinha o foco).
+    pub fn focus_topmost(&mut self) {
+        let top = self.space.elements().next_back().cloned();
+        self.focus_window(top.as_ref());
+    }
+
+    /// Roda um comando pelo `sh` (com `$terminal` e `$file_manager` trocados).
+    pub fn spawn(&self, cmd: &str) {
+        let cmd = cmd
+            .replace("$terminal", &resolve_terminal(&self.config.general.terminal))
+            .replace("$file_manager", &self.config.general.file_manager);
+        tracing::info!("exec: {cmd}");
+        let mut c = std::process::Command::new("/bin/sh");
+        c.arg("-c").arg(&cmd).env("WAYLAND_DISPLAY", &self.socket_name);
+        // Os apps não herdam o X do desktop por baixo (sem Xwayland ainda).
+        c.env_remove("DISPLAY");
+        if let Err(e) = c.spawn() {
+            tracing::warn!("exec '{cmd}' failed: {e}");
+        }
+    }
+}
+
+/// `auto` = o primeiro terminal instalado de uma lista conhecida.
+pub fn resolve_terminal(configured: &str) -> String {
+    if configured != "auto" {
+        return configured.to_string();
+    }
+    const CANDIDATES: &[&str] = &[
+        "foot",
+        "alacritty",
+        "kitty",
+        "wezterm",
+        "ghostty",
+        "gnome-terminal",
+        "konsole",
+        "xfce4-terminal",
+        "xterm",
+    ];
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    for name in CANDIDATES {
+        if std::env::split_paths(&path).any(|dir| dir.join(name).is_file()) {
+            return name.to_string();
+        }
+    }
+    "xterm".into()
+}

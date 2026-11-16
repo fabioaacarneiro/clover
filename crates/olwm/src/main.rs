@@ -1,12 +1,49 @@
 //! olwm: compositor Wayland com modo float (Windows 10) e tiling (i3).
 
-use olwm_config::Config;
+mod actions;
+mod debug;
+mod frame;
+mod grabs;
+mod handlers;
+mod headless;
+mod input;
+mod render;
+mod state;
+mod windows;
+mod winit;
 
-fn main() -> std::process::ExitCode {
+use std::process::ExitCode;
+
+use olwm_config::Config;
+use smithay::reexports::{calloop::EventLoop, wayland_server::Display};
+
+use crate::state::Olwm;
+
+/// Dados do laço de eventos: o estado e o backend que desenha.
+pub struct CalloopData {
+    pub state: Olwm,
+    pub backend: Backend,
+}
+
+/// Onde o olwm desenha.
+pub enum Backend {
+    /// Ainda não escolhido.
+    None,
+    /// Numa janela do desktop atual (desenvolvimento).
+    Winit(Box<winit::WinitBackend>),
+    /// Fora da tela, na GPU (testes automáticos).
+    Headless(Box<headless::HeadlessBackend>),
+}
+
+fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--version" || a == "-V") {
         println!("olwm {}", env!("CARGO_PKG_VERSION"));
-        return std::process::ExitCode::SUCCESS;
+        return ExitCode::SUCCESS;
+    }
+    if args.iter().any(|a| a == "--help" || a == "-h") {
+        print_help();
+        return ExitCode::SUCCESS;
     }
     if args.iter().any(|a| a == "--write-default-config") {
         return write_default_config();
@@ -14,39 +51,134 @@ fn main() -> std::process::ExitCode {
     if args.iter().any(|a| a == "--check-config") {
         return check_config();
     }
-    eprintln!("olwm: the compositor is not ready yet");
-    std::process::ExitCode::FAILURE
+
+    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("olwm=info,smithay=warn"));
+    tracing_subscriber::fmt().with_env_filter(filter).init();
+
+    let headless = args.iter().any(|a| a == "--headless");
+    let nested = args.iter().any(|a| a == "--winit")
+        || std::env::var_os("WAYLAND_DISPLAY").is_some()
+        || std::env::var_os("DISPLAY").is_some();
+    if !nested && !headless {
+        eprintln!(
+            "olwm: running directly on the hardware (DRM/KMS) is not ready yet; use --winit inside a desktop"
+        );
+        return ExitCode::FAILURE;
+    }
+
+    match run(headless) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("olwm: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run(headless: bool) -> Result<(), Box<dyn std::error::Error>> {
+    let config = Config::load();
+    let mut event_loop: EventLoop<CalloopData> = EventLoop::try_new()?;
+    let display: Display<Olwm> = Display::new()?;
+    let state = Olwm::new(&mut event_loop, display, config);
+    let mut data = CalloopData {
+        state,
+        backend: Backend::None,
+    };
+    if headless {
+        headless::init(&mut event_loop, &mut data)?;
+    } else {
+        winit::init(&mut event_loop, &mut data)?;
+    }
+
+    tracing::info!(
+        "olwm {} on WAYLAND_DISPLAY={}",
+        env!("CARGO_PKG_VERSION"),
+        data.state.socket_name.to_string_lossy()
+    );
+    // Os apps abertos daqui falam com o olwm.
+    // Seguro: ainda não há outras threads.
+    unsafe { std::env::set_var("WAYLAND_DISPLAY", &data.state.socket_name) };
+
+    debug::init(&mut event_loop, &data.state.socket_name);
+
+    for cmd in data.state.config.autostart.clone() {
+        data.state.spawn(&cmd);
+    }
+    // `olwm --winit -c foot`: abre comandos ao iniciar (testes e desenvolvimento).
+    let mut it = std::env::args().skip(1);
+    while let Some(a) = it.next() {
+        if (a == "-c" || a == "--command")
+            && let Some(cmd) = it.next()
+        {
+            data.state.spawn(&cmd);
+        }
+    }
+
+    event_loop.run(None, &mut data, |data| {
+        // Recolhe os apps que terminaram (sem zumbis).
+        loop {
+            let pid = unsafe { libc::waitpid(-1, std::ptr::null_mut(), libc::WNOHANG) };
+            if pid <= 0 {
+                break;
+            }
+        }
+        data.state.space.refresh();
+        data.state.popups.cleanup();
+        let _ = data.state.display_handle.flush_clients();
+        if let Backend::Winit(w) = &data.backend {
+            if data.state.screenshot_request.is_some() {
+                // Captura pedida: desenha já (o desktop por baixo pode não pedir quadros
+                // com a janela do olwm escondida).
+                winit::render(data);
+            } else if data.state.dirty {
+                w.backend.window().request_redraw();
+            }
+        }
+    })?;
+    Ok(())
+}
+
+fn print_help() {
+    println!(
+        "olwm {} — Wayland compositor (float: Windows 10 style, tiling: i3 style)
+
+Usage: olwm [options]
+  --winit                 run inside a window of the current desktop
+  --headless              draw off-screen on the GPU (automated tests)
+  -c, --command CMD       run CMD after starting (can be repeated)
+  --write-default-config  write the commented ~/.config/olwm/config.lua
+  --check-config          check the configuration file and key bindings
+  -V, --version           show the version
+  -h, --help              show this help
+
+Environment: OLWM_CONFIG=path overrides the configuration file.",
+        env!("CARGO_PKG_VERSION")
+    );
 }
 
 /// `olwm --write-default-config`: cria o `config.lua` comentado, se ainda não existir.
-fn write_default_config() -> std::process::ExitCode {
+fn write_default_config() -> ExitCode {
     let Some(path) = Config::default_path() else {
         eprintln!("olwm: cannot find the configuration directory (HOME is not set)");
-        return std::process::ExitCode::FAILURE;
+        return ExitCode::FAILURE;
     };
     match Config::write_default(&path) {
         Ok(true) => println!("Wrote {}", path.display()),
         Ok(false) => println!("{} already exists; nothing changed", path.display()),
         Err(e) => {
             eprintln!("olwm: {}: {e}", path.display());
-            return std::process::ExitCode::FAILURE;
+            return ExitCode::FAILURE;
         }
     }
-    std::process::ExitCode::SUCCESS
+    ExitCode::SUCCESS
 }
 
 /// `olwm --check-config`: carrega o arquivo e mostra os problemas (inclusive atalhos).
-fn check_config() -> std::process::ExitCode {
+fn check_config() -> ExitCode {
     let cfg = Config::load();
     let mut errors = cfg.errors.clone();
-    for set in [
-        olwm_config::KeySet::Global,
-        olwm_config::KeySet::Float,
-        olwm_config::KeySet::Tiling,
-        olwm_config::KeySet::Resize,
-    ] {
-        errors.extend(cfg.bindings(set).1);
-    }
+    errors.extend(input::Bindings::from_config(&cfg).1);
     let name = cfg
         .path
         .as_ref()
@@ -54,11 +186,11 @@ fn check_config() -> std::process::ExitCode {
         .unwrap_or_else(|| "(defaults)".into());
     if errors.is_empty() {
         println!("{name}: OK");
-        std::process::ExitCode::SUCCESS
+        ExitCode::SUCCESS
     } else {
         for e in &errors {
             eprintln!("{e}");
         }
-        std::process::ExitCode::FAILURE
+        ExitCode::FAILURE
     }
 }

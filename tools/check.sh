@@ -13,4 +13,9 @@ echo "==> cargo clippy"
 cargo clippy "${ARGS[@]}" --all-targets -- -D warnings
 echo "==> cargo test"
 cargo test "${ARGS[@]}"
+# Testes de interface, sem tela (regra 17). Pule com OLWM_SKIP_UI=1.
+if [ -z "${OLWM_SKIP_UI:-}" ] && [ ${#@} -eq 0 ]; then
+  echo "==> tools/ui-test.py"
+  tools/ui-test.py
+fi
 echo "==> OK"

@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Testes de interface do olwm, sem tela (regra 17 do CONTEXT).
+
+Sobe o olwm com `--headless` (desenho na GPU, fora da tela), com XDG_RUNTIME_DIR e
+configuração próprios, roda cada cenário de `tests/ui/*.scn` e confere os pixels das
+capturas. Nada aparece na tela de quem usa o computador.
+
+Uso: tools/ui-test.py [filtro]      (ex.: tools/ui-test.py float)
+     OLWM_UI_KEEP=1 mantém as capturas em target/ui-test/<cenário>/
+
+Linhas do cenário:
+  sleep SEGUNDOS
+  shot NOME.png                   captura (espera ficar pronta)
+  expect NOME.png X Y RRGGBB      pixel da captura (em pixels físicos)
+  config TEXTO-LUA                (só no começo) conteúdo do config.lua de teste
+  env NOME=VALOR                  (só no começo) variável para o olwm (ex.: OLWM_HEADLESS_SCALE)
+  qualquer outra linha            vai para o olwm (move, down, up, click, action, exec)
+"""
+import os, shutil, subprocess, sys, tempfile, time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BIN = ROOT / "target" / "debug"
+
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
+
+
+def run_scenario(path: Path) -> list[str]:
+    errors = []
+    out_dir = ROOT / "target" / "ui-test" / path.stem
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True)
+    runtime = Path(tempfile.mkdtemp(prefix="olwm-ui-"))
+    os.chmod(runtime, 0o700)
+    lines = [l.rstrip("\n") for l in path.read_text().splitlines()]
+    config = "\n".join(l[len("config "):] for l in lines if l.startswith("config "))
+    (runtime / "config.lua").write_text(config or "return {}")
+
+    env = dict(os.environ)
+    for var in ("WAYLAND_DISPLAY", "DISPLAY", "WAYLAND_SOCKET"):
+        env.pop(var, None)
+    env.update({
+        "XDG_RUNTIME_DIR": str(runtime),
+        "OLWM_CONFIG": str(runtime / "config.lua"),
+        "OLWM_DEBUG_CTL": "1",
+        "PATH": f"{BIN}:{env.get('PATH', '')}",
+        "RUST_LOG": "olwm=info,smithay=warn",
+    })
+    for l in lines:
+        if l.startswith("env "):
+            k, _, v = l[4:].partition("=")
+            env[k.strip()] = v.strip()
+    log = open(out_dir / "olwm.log", "w")
+    proc = subprocess.Popen([str(BIN / "olwm"), "--headless"], env=env, stdout=log, stderr=subprocess.STDOUT)
+    try:
+        # O socket aparece quando o olwm está pronto.
+        sock = None
+        for _ in range(100):
+            socks = [p for p in runtime.iterdir() if p.name.startswith("wayland-") and not p.name.endswith(".lock")]
+            if socks:
+                sock = socks[0].name
+                break
+            if proc.poll() is not None:
+                return [f"olwm terminou antes de abrir o socket (ver {out_dir}/olwm.log)"]
+            time.sleep(0.05)
+        if not sock:
+            return ["o socket do olwm não apareceu"]
+        ctl = runtime / f"olwm-ctl-{sock}"
+        time.sleep(0.3)
+
+        def send(cmd: str):
+            for _ in range(200):
+                if not ctl.exists():
+                    break
+                time.sleep(0.01)
+            ctl.write_text(cmd + "\n")
+            time.sleep(0.08)
+
+        for n, line in enumerate(lines, 1):
+            line = line.strip()
+            if not line or line.startswith("#") or line.startswith(("config ", "env ")):
+                continue
+            word, _, rest = line.partition(" ")
+            if word == "sleep":
+                time.sleep(float(rest))
+            elif word == "shot":
+                target = out_dir / rest
+                send(f"shot {target}")
+                for _ in range(200):
+                    if target.exists():
+                        break
+                    time.sleep(0.02)
+                else:
+                    errors.append(f"{path.name}:{n}: a captura {rest} não saiu")
+                time.sleep(0.05)
+            elif word == "expect":
+                name, x, y, color = rest.split()
+                if Image is None:
+                    continue
+                img = Image.open(out_dir / name).convert("RGB")
+                got = "%02X%02X%02X" % img.getpixel((int(x), int(y)))
+                if got != color.upper():
+                    errors.append(f"{path.name}:{n}: {name} ({x},{y}) = #{got}, esperado #{color.upper()}")
+            else:
+                send(line)
+        if proc.poll() is not None:
+            errors.append(f"olwm terminou durante o cenário (código {proc.returncode})")
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        log.close()
+        shutil.rmtree(runtime, ignore_errors=True)
+    if not errors and not os.environ.get("OLWM_UI_KEEP"):
+        shutil.rmtree(out_dir, ignore_errors=True)
+    return errors
+
+
+def main():
+    flt = sys.argv[1] if len(sys.argv) > 1 else ""
+    build = subprocess.run(["cargo", "build", "-q", "-p", "olwm", "-p", "olwm-testclient"], cwd=ROOT)
+    if build.returncode != 0:
+        sys.exit(1)
+    if Image is None:
+        print("aviso: sem o Pillow (python3-pil), as linhas 'expect' são puladas")
+    scenarios = sorted(p for p in (ROOT / "tests" / "ui").glob("*.scn") if flt in p.stem)
+    failed = 0
+    for scn in scenarios:
+        t0 = time.time()
+        errors = run_scenario(scn)
+        status = "ok" if not errors else "FALHOU"
+        print(f"{scn.stem}: {status} ({time.time() - t0:.1f}s)")
+        for e in errors:
+            print(f"  {e}")
+        failed += bool(errors)
+    print(f"{len(scenarios) - failed}/{len(scenarios)} cenários ok")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

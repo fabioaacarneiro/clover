@@ -7,3 +7,17 @@ license.workspace = true
 
 [dependencies]
 olwm-config.workspace = true
+olwm-draw.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+libc = "0.2"
+bitflags = "2"
+smithay = { version = "0.7", default-features = false, features = [
+    "backend_winit",
+    "backend_egl",
+    "backend_gbm",
+    "backend_drm",
+    "renderer_gl",
+    "wayland_frontend",
+    "desktop",
+] }

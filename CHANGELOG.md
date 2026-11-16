@@ -2,6 +2,26 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.1.3 — 2026-11-16
+- Etapa 2 (compositor base, Smithay 0.7): display Wayland e socket; protocolos
+  compositor, shm, xdg-shell (janelas e popups), xdg-decoration (sempre a barra do
+  servidor), seat, output, data-device e viewporter; teclado com o layout do
+  `config.lua`, atalhos (os do conjunto do modo atual + globais; "tocar e soltar" a
+  tecla Windows), foco por clique, rolagem.
+- Etapa 3 (modo float Windows 10): barra de título do servidor com borda de 1 px,
+  janelas novas centralizadas, mover pela barra, redimensionar pelas bordas/cantos
+  (faixa invisível de 6 px), `Mod`+arrastar (esquerdo move, direito redimensiona),
+  maximizar/restaurar (botão, duplo clique, `Super+Up`; arrastar a maximizada restaura
+  com o mouse no mesmo ponto da barra), minimizar (botão, `Super+Down`), fechar
+  (botão, `Alt+F4`), `Alt+Tab` simples, cores ativa/inativa.
+- Backends: `--winit` (janela, para ver) e `--headless` (GPU fora da tela, para testes —
+  regra 17). Modo de depuração `OLWM_DEBUG_CTL` (captura de tela, mouse, ações).
+- Testes de interface sem tela: `tools/ui-test.py`, cenários `tests/ui/01-float-window`
+  e `02-hidpi`, app de teste `olwm-testclient`; integrados ao `tools/check.sh`.
+- Corrigido: barra de título cortada (sem os botões) em escala fracionada.
+- CONTEXT.md ganhou as regras 16 (terminal próprio) e 17 (testes sem tela): etapa 14 e
+  decisões D9/D10.
+
 ## v0.1.2 — 2026-11-16
 - Etapa 5.1 (toolkit próprio, desenho): crate `olwm-draw` com `tiny-skia` + `cosmic-text`.
   Retângulos de borda viva, texto com "…" quando não cabe, ícones dos botões da barra

@@ -17,3 +17,20 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   o `draw` dele não respeita a largura por si: o `Text::draw` também corta os pixels.
 - `tiny-skia` pré-multiplica; para comparar cores nos testes use `olwm_draw::pixel`
   (desfaz a pré-multiplicação).
+- `MemoryRenderBufferRenderElement::from_buffer` com `size` e **sem `src`** usa o tamanho
+  lógico como recorte do buffer: com um buffer desenhado em pixels físicos (escala > 1)
+  só o canto superior esquerdo aparece. Passe sempre `src` = buffer inteiro em pixels.
+- Para conferir o visual sem capturar a tela do usuário: `OLWM_DEBUG_CTL=1` e
+  `echo "shot /caminho.png" > $XDG_RUNTIME_DIR/olwm-ctl-<socket>` (ver `debug.rs`).
+
+## Testes e processos
+- Regra 17: testes só no `--headless`. Cenários em `tests/ui/*.scn`; capturas mantidas
+  com `OLWM_UI_KEEP=1` em `target/ui-test/<cenário>/`.
+- Não testar com apps de terceiros como o Konsole: ele pode reaproveitar uma instância
+  já aberta (D-Bus) e abrir a janela na tela do usuário. Use `olwm-testclient`.
+- `pkill -f "[t]arget/debug/olwm"` mata o próprio bash se a mesma linha de comando
+  contiver `target/debug/olwm` mais adiante. Use `pkill -x olwm`.
+- No `--winit`, o desktop por baixo não manda "redesenhar" com a janela escondida; por
+  isso a captura (`shot`) desenha na hora em vez de esperar o evento.
+- Mover janela maximizada: só restaura depois de arrastar de verdade (4 px); senão o
+  duplo clique na barra quebra.

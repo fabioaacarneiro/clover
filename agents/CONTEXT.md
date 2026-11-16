@@ -20,3 +20,5 @@
 13. esse arquivo e os demais na pasta agents, devem ser lidos e religos a cada etapa como regra maior
 14. todos os aspectos do wm deve ser personalizavel atraves de um arquivo de configuração em ~/.config/olwm/config.lua (vamos usar lua)
 15. tudo deve ser inivialmente em ingles no olwm, somente vamos portar outras linguagens no futuro
+16. precisa ter um emulador de terminal muito leve e com todos recussos necessários para podermos programar com nvim, nerdfont, e precisa ser configuravel em lua com o arquivo: ~/.config/olwm/terminal.lua
+17. os testes devem ser em uma janela oculta para não atrapalhar o uso do computador

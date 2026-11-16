@@ -1,0 +1,138 @@
+//! Monta os elementos de cada quadro (da frente para o fundo) e desenha.
+
+use smithay::{
+    backend::renderer::{
+        damage::OutputDamageTracker,
+        element::{
+            AsRenderElements, memory::MemoryRenderBufferRenderElement, solid::SolidColorRenderElement,
+            surface::WaylandSurfaceRenderElement,
+        },
+        gles::{GlesRenderer, GlesTarget},
+    },
+    output::Output,
+    render_elements,
+    utils::{Logical, Physical, Point, Rectangle, Scale, Size},
+};
+
+use crate::state::Olwm;
+
+render_elements! {
+    pub OlwmElement<=GlesRenderer>;
+    Surface=WaylandSurfaceRenderElement<GlesRenderer>,
+    Memory=MemoryRenderBufferRenderElement<GlesRenderer>,
+    Solid=SolidColorRenderElement,
+}
+
+impl Olwm {
+    /// Elementos de todas as janelas, da de cima para a de baixo. Cada janela:
+    /// conteúdo (com popups) e logo atrás a moldura.
+    pub fn build_elements(&mut self, renderer: &mut GlesRenderer, scale: f64) -> Vec<OlwmElement> {
+        let mut out = Vec::new();
+        let windows: Vec<_> = self.space.elements().rev().cloned().collect();
+        for w in windows {
+            let Some(loc) = self.space.element_location(&w) else {
+                continue;
+            };
+            let render_loc: Point<i32, Logical> = loc - w.geometry().loc;
+            let phys = render_loc.to_physical_precise_round(scale);
+            let elems: Vec<WaylandSurfaceRenderElement<GlesRenderer>> =
+                w.render_elements(renderer, phys, Scale::from(scale), 1.0);
+            out.extend(elems.into_iter().map(OlwmElement::from));
+            self.frame_elements(renderer, &w, scale, &mut out);
+        }
+        out
+    }
+}
+
+/// Onde desenhar um quadro de um monitor.
+pub struct Target<'a, 'b> {
+    pub fb: &'a mut GlesTarget<'b>,
+    pub damage_tracker: &'a mut OutputDamageTracker,
+    /// Idade do buffer (0 = desenhar tudo).
+    pub age: usize,
+    pub output: &'a Output,
+    pub size: Size<i32, Physical>,
+    /// O alvo está de cabeça para baixo (janela winit).
+    pub flipped: bool,
+}
+
+/// Desenha um quadro de um monitor (e a captura pedida, se houver). Devolve o dano.
+pub fn render_output(
+    state: &mut Olwm,
+    renderer: &mut GlesRenderer,
+    t: Target<'_, '_>,
+) -> Option<Vec<Rectangle<i32, Physical>>> {
+    let Target {
+        fb,
+        damage_tracker,
+        age,
+        output,
+        size,
+        flipped,
+    } = t;
+    let scale = output.current_scale().fractional_scale();
+    let clear = state.config.theme.colors.desktop.to_f32();
+    let elements = state.build_elements(renderer, scale);
+    let shot = state.screenshot_request.take();
+    // Captura: desenha o quadro inteiro (sem aproveitar o anterior) para ler tudo.
+    let age = if shot.is_some() { 0 } else { age };
+    let damage = match damage_tracker.render_output(renderer, fb, age, &elements, clear) {
+        Ok(r) => r.damage.cloned(),
+        Err(e) => {
+            tracing::warn!("render failed: {e:?}");
+            None
+        }
+    };
+    if let Some(path) = shot {
+        match save_screenshot(renderer, fb, size, flipped, &path) {
+            Ok(()) => tracing::info!("screenshot saved to {}", path.display()),
+            Err(e) => tracing::warn!("screenshot failed: {e}"),
+        }
+    }
+    damage
+}
+
+/// Avisa os apps que o quadro saiu (eles desenham o próximo).
+pub fn send_frames(state: &Olwm, output: &Output) {
+    let elapsed = state.start_time.elapsed();
+    for w in state.space.elements() {
+        w.send_frame(output, elapsed, Some(std::time::Duration::ZERO), |_, _| {
+            Some(output.clone())
+        });
+    }
+}
+
+/// Lê o quadro desenhado e salva como PNG.
+fn save_screenshot(
+    renderer: &mut GlesRenderer,
+    fb: &GlesTarget<'_>,
+    size: Size<i32, Physical>,
+    flipped: bool,
+    path: &std::path::Path,
+) -> Result<(), String> {
+    use smithay::backend::{allocator::Fourcc, renderer::ExportMem};
+    let region = Rectangle::from_size((size.w, size.h).into());
+    let mapping = renderer
+        .copy_framebuffer(fb, region, Fourcc::Abgr8888)
+        .map_err(|e| format!("{e:?}"))?;
+    let bytes = renderer.map_texture(&mapping).map_err(|e| format!("{e:?}"))?;
+    let (w, h) = (size.w as usize, size.h as usize);
+    let mut rgba = Vec::with_capacity(w * h * 4);
+    if flipped {
+        // O OpenGL lê de baixo para cima na janela: inverte as linhas.
+        for row in (0..h).rev() {
+            rgba.extend_from_slice(&bytes[row * w * 4..(row + 1) * w * 4]);
+        }
+    } else {
+        rgba.extend_from_slice(&bytes[..w * h * 4]);
+    }
+    for px in rgba.as_chunks_mut::<4>().0 {
+        px[3] = 255;
+    }
+    let pm = olwm_draw::Pixmap::from_vec(
+        rgba,
+        olwm_draw::IntSize::from_wh(w as u32, h as u32).ok_or("size")?,
+    )
+    .ok_or("pixmap")?;
+    pm.save_png(path).map_err(|e| e.to_string())
+}

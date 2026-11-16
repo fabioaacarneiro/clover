@@ -14,7 +14,7 @@ O `agents/CONTEXT.md` é o DNA do projeto e a regra maior.
 4. Subir a versão no `Cargo.toml` do workspace (`0.<etapas concluídas>.<mudança>`, decisão D6), anotar no `CHANGELOG.md`.
 5. Marcar a subetapa no `agents/PLAN.md` e registrar a auditoria em `agents/COMPLETED.md`.
 6. Lições novas em `agents/NOTES.md`.
-7. Commit com a versão no título: `Descrição curta (v0.E.M)`.
+7. Commit com a versão no título: `Descrição curta (v0.MINOR.PATCH)`.
 
 ## Regras rápidas
 
@@ -23,4 +23,6 @@ O `agents/CONTEXT.md` é o DNA do projeto e a regra maior.
 - Visual flat Windows 10 sem efeitos: sem degradê, transparência, sombra ou animação.
 - Nada copiado da Microsoft (fontes, ícones, imagens).
 - Não tocar em `~/.config/olwm` nos testes: use `OLWM_CONFIG`.
-- Rodar aninhado para desenvolver: `cargo run -p olwm -- --winit`.
+- **Testes sem tela** (regra 17): `tools/ui-test.py` (já incluído no `tools/check.sh`).
+  Nunca abrir o `--winit` para testar: ele mostra uma janela na tela do usuário.
+- Ver o olwm durante o desenvolvimento (o usuário): `cargo run -p olwm -- --winit -c olwm-testclient`.
