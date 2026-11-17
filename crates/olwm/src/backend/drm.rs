@@ -11,7 +11,7 @@
 //! - **libinput**: teclado, mouse e touchpad;
 //! - **udev**: avisa quando um monitor é ligado ou desligado do cabo.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use olwm_config::Config;
 use smithay::{
@@ -66,6 +66,8 @@ pub struct Head {
     global: GlobalId,
     /// Um quadro foi entregue e espera o vblank desta tela.
     waiting_vblank: bool,
+    /// Quando o último quadro foi entregue (para perceber um vblank perdido).
+    queued_at: Instant,
 }
 
 pub struct DrmBackend {
@@ -297,6 +299,7 @@ impl DrmBackend {
             output,
             global,
             waiting_vblank: false,
+            queued_at: Instant::now(),
         })
     }
 
@@ -349,8 +352,8 @@ fn wait_active(
     let mut waiting: EventLoop<()> = EventLoop::try_new()?;
     let dispatcher = Dispatcher::new(notifier, |_, _, _: &mut ()| {});
     let token = waiting.handle().register_dispatcher(dispatcher.clone())?;
-    let deadline = std::time::Instant::now() + Duration::from_secs(10);
-    while !session.is_active() && std::time::Instant::now() < deadline {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !session.is_active() && Instant::now() < deadline {
         waiting.dispatch(Some(Duration::from_millis(100)), &mut ())?;
     }
     waiting.handle().remove(token);
@@ -525,17 +528,18 @@ pub fn init(
     })?;
 
     // Rede de segurança: se um vblank se perder, a tela não congela.
-    handle.insert_source(Timer::from_duration(Duration::from_secs(1)), |_, _, data| {
+    handle.insert_source(Timer::from_duration(Duration::from_millis(500)), |_, _, data| {
         if let Backend::Drm(drm) = &mut data.backend
             && drm.active
         {
-            for head in drm.heads.iter_mut().filter(|h| h.waiting_vblank) {
-                head.waiting_vblank = false;
-                let _ = head.compositor.reset_state();
+            for head in drm.heads.iter_mut() {
+                if head.waiting_vblank && head.queued_at.elapsed() > VBLANK_LOST {
+                    restart_head(head);
+                }
             }
         }
         render(data);
-        TimeoutAction::ToDuration(Duration::from_secs(1))
+        TimeoutAction::ToDuration(Duration::from_millis(500))
     })?;
 
     render(data);
@@ -547,6 +551,26 @@ pub fn config_changed(data: &mut CalloopData) {
     if let Backend::Drm(drm) = &mut data.backend {
         drm.apply_input_config(&data.state.config);
         drm.configure_outputs(&mut data.state);
+    }
+}
+
+/// Espera máxima pelo vblank de um quadro (a 60 Hz ele vem em 16 ms; um segundo
+/// inteiro só acontece quando o aviso do kernel se perdeu).
+const VBLANK_LOST: Duration = Duration::from_secs(1);
+
+/// Recomeça uma tela cujo vblank se perdeu. O quadro em voo é dado por apresentado
+/// (`frame_submitted`): enquanto ele existe, o Smithay só guarda os próximos na fila,
+/// sem mandá-los à placa, e a tela ficaria parada para sempre. Só pode ser chamado
+/// depois de `VBLANK_LOST`: chamado com um quadro normal ainda em voo, ele força um
+/// quadro inteiro e uma troca de modo do monitor à toa.
+fn restart_head(head: &mut Head) {
+    tracing::warn!("{}: vblank lost, restarting the output", head.name);
+    if let Err(e) = head.compositor.frame_submitted() {
+        tracing::warn!("{}: frame in flight: {e}", head.name);
+    }
+    head.waiting_vblank = false;
+    if let Err(e) = head.compositor.reset_state() {
+        tracing::warn!("{}: reset: {e}", head.name);
     }
 }
 
@@ -573,7 +597,10 @@ pub fn render(data: &mut CalloopData) {
             Ok(result) => {
                 if !result.is_empty {
                     match head.compositor.queue_frame(()) {
-                        Ok(()) => head.waiting_vblank = true,
+                        Ok(()) => {
+                            head.waiting_vblank = true;
+                            head.queued_at = Instant::now();
+                        }
                         Err(e) => tracing::warn!("{}: queue frame: {e}", head.name),
                     }
                 }

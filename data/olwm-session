@@ -1,11 +1,29 @@
 #!/bin/sh
 # Abre a sessão do olwm (chamado pela tela de login ou por um console de texto).
-# Avisa os programas em que desktop estão e, se não houver, cria o barramento D-Bus
-# da sessão (portais, notificações, apps).
+
+# Sem barramento D-Bus de sessão (algumas telas de login não abrem um), roda o próprio
+# script dentro de um (portais, notificações, apps).
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
+    exec dbus-run-session -- "$(readlink -f "$0")" "$@"
+fi
+
+# Em que desktop os programas estão.
 export XDG_CURRENT_DESKTOP=olwm
 export XDG_SESSION_DESKTOP=olwm
 export XDG_SESSION_TYPE=wayland
-if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
-    exec dbus-run-session olwm "$@"
-fi
-exec olwm "$@"
+
+# Apps que sabem usar Wayland passam a usá-lo. Sem isto, Electron (VS Code, Chrome),
+# alguns Qt e SDL procuram o X11, que só existe com o xwayland-satellite instalado.
+export MOZ_ENABLE_WAYLAND=1
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+export QT_QPA_PLATFORM="wayland;xcb"
+export SDL_VIDEODRIVER="wayland,x11"
+export _JAVA_AWT_WM_NONREPARENTING=1
+
+# Log da sessão (a tela não mostra o terminal): o do olwm e o dos apps que ele abre.
+# O da sessão anterior fica em session.log.old.
+log="${XDG_STATE_HOME:-$HOME/.local/state}/olwm/session.log"
+mkdir -p "$(dirname "$log")"
+[ -f "$log" ] && mv -f "$log" "$log.old"
+
+exec olwm "$@" >"$log" 2>&1

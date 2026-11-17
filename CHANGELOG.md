@@ -2,6 +2,21 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.3.15 — 2026-11-17
+Correções do primeiro teste na sessão de verdade (pela tela de login):
+- Seta do mouse aos saltos (touchpad "absurdamente lento"): mexer o ponteiro não
+  pedia um quadro novo, e a seta só andava quando outra coisa redesenhava a tela.
+- Apps iniciados pelo D-Bus/systemd (gnome-terminal, Nautilus) não abriam: o olwm
+  agora publica `WAYLAND_DISPLAY`, `XDG_CURRENT_DESKTOP` etc. com
+  `dbus-update-activation-environment --systemd` (`session_env.rs`, só na sessão DRM).
+- `olwm-session`: log em `~/.local/state/olwm/session.log` (o anterior em `.old`);
+  variáveis para Firefox, Electron (VS Code), Qt, SDL e Java usarem Wayland (sem o
+  xwayland-satellite não há X11); D-Bus próprio com o script inteiro dentro dele.
+- Vblank: a rede de segurança recomeçava a tela a cada segundo mesmo com o quadro
+  normal em voo (quadro inteiro e troca de modo à toa). Agora só depois de 1 s sem
+  vblank, soltando antes o quadro preso (`frame_submitted`).
+- Log sem códigos de cor quando não vai para um terminal.
+
 ## v0.3.14 — 2026-11-16
 - Terminal (subetapa 14.3): molduras (finas, grossas, duplas; as arredondadas saem
   retas), blocos, oitavos, sombreados e as setas do powerline desenhados por código no

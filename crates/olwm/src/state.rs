@@ -80,8 +80,6 @@ pub struct Olwm {
     /// Muda a cada recarga do tema (as barras de título em cache são refeitas).
     pub theme_generation: u64,
     pub pointer_location: Point<f64, Logical>,
-    /// Onde o mouse estava no movimento anterior.
-    pub last_pointer_location: Point<f64, Logical>,
     /// Botão da barra de título com o mouse em cima.
     pub hover: Option<(Window, Button)>,
     /// Botão da barra de título apertado (a ação vem ao soltar em cima dele).
@@ -238,7 +236,6 @@ impl Olwm {
             text: olwm_draw::text::Text::new(),
             theme_generation: 0,
             pointer_location: Point::from((0.0, 0.0)),
-            last_pointer_location: Point::from((0.0, 0.0)),
             hover: None,
             pressed: None,
             last_title_click: None,

@@ -84,3 +84,16 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
 - O executor dos cenários corta espaços no fim da linha: `send-text echo ` vira
   `echo`. Para espaço, `send-key space`.
 - Campos de senha usam `password_input` (nunca `text_input`).
+- Sessão de verdade (DRM): a seta do mouse é desenhada pelo olwm. Mexer na seta sem
+  `dirty = true` deixa ela parada até outra coisa pedir quadro (parecia um touchpad
+  "absurdamente lento"). Os cenários não pegam: `shot` desenha sempre, e no `--winit`
+  a seta é do desktop por baixo.
+- Vblank: nunca chamar `reset_state` num quadro normal em voo (força quadro inteiro e
+  troca de modo). Só depois de 1 s sem vblank, e antes `frame_submitted` para soltar o
+  quadro preso (lição do mide).
+- Apps com `DBusActivatable` (gnome-terminal, Nautilus) sobem pelo systemd do usuário,
+  com o ambiente dele: sem `dbus-update-activation-environment --systemd
+  WAYLAND_DISPLAY=...` eles fecham com "Não foi possível abrir a tela". Nunca fazer isso
+  no `--winit`/headless (trocaria a tela dos apps do desktop de verdade).
+- Na sessão o stderr vai para `~/.local/state/olwm/session.log` (`olwm-session`); o log
+  sai sem códigos de cor quando não é terminal.

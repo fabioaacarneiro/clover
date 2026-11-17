@@ -46,6 +46,7 @@ mod lock;
 mod outputs;
 mod panel;
 mod render;
+mod session_env;
 mod snap;
 mod start_menu;
 mod start_menu_layout;
@@ -88,7 +89,12 @@ fn main() -> ExitCode {
 
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("olwm=info,smithay=warn"));
-    tracing_subscriber::fmt().with_env_filter(filter).init();
+    // Cores só no terminal: na sessão o log vai para um arquivo (ver `olwm-session`).
+    use std::io::IsTerminal;
+    tracing_subscriber::fmt()
+        .with_env_filter(filter)
+        .with_ansi(std::io::stderr().is_terminal())
+        .init();
 
     let kind = choose_backend(&args);
     match run(kind) {
@@ -164,6 +170,14 @@ fn run(kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
     lock::init(&mut event_loop, &mut data.state);
 
     data.state.start_xwayland();
+    // Sessão de verdade: os apps iniciados pelo D-Bus/systemd (gnome-terminal e outros
+    // apps GNOME) precisam saber onde está a tela do olwm.
+    if matches!(kind, BackendKind::Drm) && !data.state.greeter {
+        session_env::publish(
+            &data.state.socket_name.to_string_lossy(),
+            data.state.x11_display.as_deref(),
+        );
+    }
     if !data.state.greeter {
         for cmd in data.state.config.autostart.clone() {
             data.state.spawn(&cmd);

@@ -144,8 +144,18 @@ Ainda em teste: **use primeiro numa TTY livre**, não no lugar da sua sessão de
 
 Precisa do seu usuário nos grupos `video`/`input` ou do `seatd`/`logind` (o normal
 num Debian com desktop). Monitores: `outputs` no `config.lua` (resolução, escala,
-posição, ligar/desligar). Para aparecer na tela de login, copie `data/olwm.desktop`
-para `/usr/share/wayland-sessions/` (a instalação completa vem na etapa 13).
+posição, ligar/desligar). Para aparecer na tela de login: `tools/install.sh`.
+
+**Pela tela de login** (instalado), a sessão é o `olwm-session`: o log do olwm e dos
+apps que ele abre fica em `~/.local/state/olwm/session.log` (o da sessão anterior em
+`session.log.old`). É o primeiro lugar a olhar quando algo não abre.
+
+Diferenças da sessão de verdade que os testes sem tela **não** pegam:
+- quem desenha a seta do mouse é o olwm, num quadro novo: o que mexe na seta tem
+  que pedir desenho (`dirty`); nos cenários, a captura desenha sempre;
+- apps iniciados pelo D-Bus/systemd (gnome-terminal, Nautilus) não são filhos do
+  olwm: o ambiente vai para eles pelo `dbus-update-activation-environment`
+  (`session_env.rs`, só na sessão de verdade).
 
 ---
 

@@ -241,6 +241,10 @@ impl Olwm {
 
     pub fn pointer_moved(&mut self, pos: Point<f64, Logical>, time: u32) {
         self.pointer_location = pos;
+        // Na sessão de verdade quem desenha a seta é o olwm (num quadro novo): sem isto
+        // ela só andaria quando outra coisa pedisse desenho, aos saltos. A seta vai no
+        // plano de cursor da placa, então o quadro sai barato.
+        self.dirty = true;
         let Some(pointer) = self.seat.get_pointer() else {
             return;
         };
@@ -250,12 +254,7 @@ impl Olwm {
             self.volume_flyout_motion(pos);
             self.update_hover(pos);
             self.focus_follows_mouse(pos);
-            // O painel muda o fundo do item com o mouse em cima.
-            if self.over_panel(pos) || self.over_panel(self.last_pointer_location) {
-                self.dirty = true;
-            }
         }
-        self.last_pointer_location = pos;
         let under = self.surface_under(pos);
         let serial = SERIAL_COUNTER.next_serial();
         pointer.motion(
