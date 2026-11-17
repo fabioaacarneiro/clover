@@ -9,6 +9,7 @@ license.workspace = true
 olwm-config.workspace = true
 olwm-ui.workspace = true
 olwm-draw.workspace = true
+olwm-apps.workspace = true
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 
 [dev-dependencies]

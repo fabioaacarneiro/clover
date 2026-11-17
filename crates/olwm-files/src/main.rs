@@ -1,16 +1,20 @@
 //! Gerenciador de arquivos do olwm, no estilo do Explorador do Windows 10 escuro:
-//! acesso rápido à esquerda, barra com voltar/avançar/subir e o endereço, e a lista
-//! em detalhes (nome, data, tipo, tamanho) ou em ícones grandes com miniaturas.
+//! faixa de opções (File, Home, View), barra com voltar/avançar/subir, o caminho e a
+//! busca, o painel de navegação à esquerda e a lista em detalhes (nome, data, tipo,
+//! tamanho) ou em ícones grandes com miniaturas. Ícones do tema (Win11-dark).
 //!
 //! Uso: `olwm-files [pasta]` (sem pasta: a pasta pessoal).
 //!
 //! Partes:
 //! - `main.rs`: o estado e as ações (abrir, renomear, copiar, colar, lixeira);
-//! - `view.rs`: o desenho (barra, lista, ícones, arrastar);
+//! - `view.rs`: o desenho (faixa de opções, endereço, painel, lista, arrastar);
+//! - `kinds.rs`: qual ícone cada item usa; `icons.rs`: os ícones do tema;
 //! - `listing.rs`: ler pastas; `selection.rs`: os itens escolhidos;
 //! - `ops.rs`: copiar e mover (numa thread); `trash.rs`: a lixeira;
 //! - `thumbs.rs`: miniaturas das fotos (numa thread).
 
+mod icons;
+mod kinds;
 mod listing;
 mod ops;
 mod selection;
@@ -23,6 +27,7 @@ use std::path::{Path, PathBuf};
 
 use olwm_ui::{App, FileList, Key, Ui, Waker};
 
+use icons::Icons;
 use listing::{Entry, read_dir, unique_name};
 use ops::{Job, items_label};
 use selection::Selection;
@@ -33,6 +38,24 @@ use thumbs::Thumbnails;
 enum ViewMode {
     Details,
     Icons,
+}
+
+/// As abas da faixa de opções.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RibbonTab {
+    File,
+    Home,
+    View,
+}
+
+impl RibbonTab {
+    fn label(self) -> &'static str {
+        match self {
+            RibbonTab::File => "File",
+            RibbonTab::Home => "Home",
+            RibbonTab::View => "View",
+        }
+    }
 }
 
 /// Pergunta antes de apagar de vez.
@@ -62,8 +85,12 @@ struct Files {
     selection: Selection,
     show_hidden: bool,
     view: ViewMode,
-    /// O texto da barra de endereço.
+    ribbon_tab: RibbonTab,
+    /// O texto da barra de endereço, e se ela está virada campo de digitar.
     address: String,
+    editing_address: bool,
+    /// O texto da busca: só os itens com ele no nome aparecem.
+    filter: String,
     /// Renomeando: (índice, nome novo, já pôs o foco no campo).
     renaming: Option<(usize, String, bool)>,
     message: Option<String>,
@@ -74,6 +101,9 @@ struct Files {
     /// Na lixeira: de onde veio cada item.
     origins: HashMap<String, PathBuf>,
     thumbs: Thumbnails,
+    icons: Icons,
+    /// A lixeira tem algo (o ícone dela fica cheio).
+    trash_full: bool,
     waker: Option<Waker>,
 }
 
@@ -91,7 +121,10 @@ impl Files {
             selection: Selection::default(),
             show_hidden: false,
             view: ViewMode::Details,
+            ribbon_tab: RibbonTab::Home,
             address: String::new(),
+            editing_address: false,
+            filter: String::new(),
             renaming: None,
             message: None,
             job: None,
@@ -99,6 +132,8 @@ impl Files {
             confirm: None,
             origins: HashMap::new(),
             thumbs: Thumbnails::new(),
+            icons: Icons::new(olwm_config::Config::load().theme.icon_theme),
+            trash_full: false,
             waker: None,
         };
         files.load(start);
@@ -111,8 +146,14 @@ impl Files {
 
     /// Mostra uma pasta (sem mexer no histórico).
     fn load(&mut self, dir: PathBuf) {
+        // Outra pasta: a busca começa vazia.
+        if dir != self.current {
+            self.filter.clear();
+        }
         match read_dir(&dir, self.show_hidden) {
-            Ok(entries) => {
+            Ok(mut entries) => {
+                let filter = self.filter.trim().to_lowercase();
+                entries.retain(|e| filter.is_empty() || e.name.to_lowercase().contains(&filter));
                 self.entries = entries;
                 self.current = dir;
                 self.message = None;
@@ -120,6 +161,9 @@ impl Files {
             Err(e) => self.message = Some(format!("Cannot open {}: {e}", dir.display())),
         }
         self.address = self.current.display().to_string();
+        self.editing_address = false;
+        self.trash_full =
+            std::fs::read_dir(trash::trash_dir().join("files")).is_ok_and(|mut items| items.next().is_some());
         self.selection.clear();
         self.renaming = None;
         self.confirm = None;
@@ -234,6 +278,26 @@ impl Files {
         }
         if let Err(e) = std::process::Command::new("xdg-open").arg(&entry.path).spawn() {
             self.message = Some(format!("Cannot open {}: {e}", entry.name));
+        }
+    }
+
+    /// Outra janela do gerenciador, na mesma pasta.
+    fn new_window(&mut self) {
+        let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("olwm-files"));
+        if let Err(e) = std::process::Command::new(exe).arg(&self.current).spawn() {
+            self.message = Some(format!("Cannot open a new window: {e}"));
+        }
+    }
+
+    /// O terminal escolhido no config, já nesta pasta.
+    fn open_terminal(&mut self) {
+        let config = olwm_config::Config::load();
+        let terminal = olwm_config::resolve_terminal(&config.general.terminal);
+        let result = std::process::Command::new(&terminal)
+            .current_dir(&self.current)
+            .spawn();
+        if let Err(e) = result {
+            self.message = Some(format!("Cannot open {terminal}: {e}"));
         }
     }
 
@@ -408,11 +472,18 @@ impl Files {
             }
             return;
         }
-        if ui.typing() {
+        if self.editing_address {
             if ui.key_pressed(Key::Enter) {
                 let dir = PathBuf::from(self.address.trim());
+                self.editing_address = false;
                 self.go(dir);
+            } else if ui.key_pressed(Key::Escape) || !ui.typing() {
+                // Esc ou clique fora: volta a mostrar o caminho em partes.
+                self.editing_address = false;
             }
+            return;
+        }
+        if ui.typing() {
             return;
         }
         if ui.key_pressed(Key::Enter)
@@ -458,6 +529,12 @@ impl App for Files {
         if self.in_trash() {
             return "Trash".into();
         }
+        if self.current == self.home {
+            return "Home".into();
+        }
+        if self.current == Path::new("/") {
+            return "File system".into();
+        }
         let name = self.current.file_name().map(|n| n.to_string_lossy().to_string());
         name.unwrap_or_else(|| self.current.display().to_string())
     }
@@ -496,12 +573,7 @@ impl App for Files {
         }
         self.keys(ui);
         self.update_drag(ui);
-        let menu_bg = ui.theme().colors.menu;
-        ui.sidebar(200.0, menu_bg, |ui| self.quick_access(ui));
-        ui.padding(12.0);
-        self.toolbar(ui);
-        self.status(ui);
-        self.items(ui);
+        self.layout(ui);
         self.finish_drag(ui);
     }
 }

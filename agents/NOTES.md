@@ -104,3 +104,11 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   pego pelo olwm antes de chegar ao app. Por isso a combinação é escrita.
 - Instalação: nunca pedir os pacotes `cargo`/`rustc` da distro quando já há um `cargo`
   (rustup). No Debian eles conflitam com o pacote `rustup` e o `apt -y` o removeria.
+- Temas de ícones: vários SVGs (o Win11 inteiro em alguns tamanhos) têm um PNG embutido;
+  o `resvg` precisa da feature `raster-images`, senão o ícone sai vazio.
+- No Win11 as pastas de 16 px de `mimes`/`devices` são símbolos escuros para fundo
+  claro. Em fundo escuro, pedir o vetor (`find_icon(nome, 48, ...)` cai no
+  `scalable`) e reduzir.
+- Listas coladas (linhas do Explorador): `ui.allocate_tight`; o `allocate` comum deixa
+  8 pontos entre os itens.
+- O `--help` do `install.sh` imprime até a linha `set ...` (não um número fixo de linhas).

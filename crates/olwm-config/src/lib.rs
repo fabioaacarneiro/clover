@@ -163,7 +163,8 @@ impl Default for Colors {
 pub struct Theme {
     /// Família da fonte (a sans do sistema por padrão: nada de fontes da Microsoft).
     pub font: String,
-    /// Tema de ícones dos apps (`Adwaita`, `breeze`...); vazio = só o `hicolor`.
+    /// Tema de ícones (`Win11-dark`, instalado pelo `tools/install.sh`; ou `Adwaita`,
+    /// `breeze`...); vazio = só o `hicolor`. Sem o tema, os ícones desenhados por código.
     pub icon_theme: String,
     /// Tamanho da fonte da interface, em pixels lógicos.
     pub font_size: f32,
@@ -182,7 +183,7 @@ impl Default for Theme {
     fn default() -> Self {
         Self {
             font: "sans-serif".into(),
-            icon_theme: String::new(),
+            icon_theme: "Win11-dark".into(),
             font_size: 12.0,
             title_height: 30,
             button_width: 46,

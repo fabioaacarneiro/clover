@@ -31,7 +31,7 @@ olwm/
 ├── tests/ui/               cenários dos testes de interface (*.scn)
 ├── tools/
 │   ├── check.sh            verificação completa (rodar antes de cada commit)
-│   ├── install.sh          instalação (todas as dependências; --greetd, --no-deps, --no-x11, --no-nerd-font, --destdir, --uninstall)
+│   ├── install.sh          instalação (todas as dependências; --greetd, --no-deps, --no-x11, --no-nerd-font, --no-icons, --destdir, --uninstall)
 │   ├── test-install.sh     confere a instalação numa pasta temporária
 │   └── ui-test.py          executor dos testes de interface, sem tela
 ├── CHANGELOG.md            o que mudou em cada versão

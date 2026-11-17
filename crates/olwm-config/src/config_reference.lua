@@ -74,8 +74,9 @@ return {
 
   theme = {
     font = "sans-serif",
-    -- App icon theme ("Adwaita", "breeze"...); empty: only the "hicolor" fallback.
-    icon_theme = "",
+    -- Icon theme for apps, folders and files. "Win11-dark" is installed by
+    -- tools/install.sh; others: "Adwaita", "breeze"... Empty: only "hicolor".
+    icon_theme = "Win11-dark",
     font_size = 12,
     title_height = 30,
     button_width = 46,

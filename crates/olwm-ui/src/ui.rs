@@ -267,6 +267,18 @@ impl<'a> Ui<'a> {
     }
 
     /// Reserva um retângulo de `w`×`h` (largura 0 = toda a disponível) no layout.
+    /// Como `allocate`, mas sem o espaço depois: para linhas coladas umas nas outras
+    /// (listas como as do Explorador).
+    pub fn allocate_tight(&mut self, w: f32, h: f32) -> Rect {
+        let rect = self.allocate(w, h);
+        if self.horizontal {
+            self.cursor.0 -= SPACING;
+        } else {
+            self.cursor.1 -= SPACING;
+        }
+        rect
+    }
+
     pub fn allocate(&mut self, w: f32, h: f32) -> Rect {
         let w = if w <= 0.0 { self.available_width() } else { w };
         let rect = Rect::new(self.cursor.0, self.cursor.1, w, h);

@@ -1,6 +1,7 @@
 //! Ler pastas e mostrar como o Explorador do Windows: pastas primeiro, nomes em
 //! ordem alfabética, tamanho em KB, tipo pela extensão. Sem desenho: fácil de testar.
 
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -12,6 +13,8 @@ pub struct Entry {
     pub is_dir: bool,
     pub size: u64,
     pub modified: Option<SystemTime>,
+    /// Arquivo com permissão de rodar (programa ou script).
+    pub executable: bool,
 }
 
 /// Os itens de uma pasta: pastas primeiro, depois arquivos, cada grupo em ordem
@@ -28,6 +31,9 @@ pub fn read_dir(dir: &Path, show_hidden: bool) -> std::io::Result<Vec<Entry>> {
         let meta = std::fs::metadata(item.path()).ok();
         let is_dir = meta.as_ref().is_some_and(|m| m.is_dir());
         let size = meta.as_ref().map(|m| m.len()).unwrap_or(0);
+        let executable = meta
+            .as_ref()
+            .is_some_and(|m| !m.is_dir() && m.permissions().mode() & 0o111 != 0);
         let modified = meta.and_then(|m| m.modified().ok());
         entries.push(Entry {
             name,
@@ -35,6 +41,7 @@ pub fn read_dir(dir: &Path, show_hidden: bool) -> std::io::Result<Vec<Entry>> {
             is_dir,
             size,
             modified,
+            executable,
         });
     }
     entries.sort_by(|a, b| {
@@ -160,6 +167,7 @@ mod tests {
             is_dir,
             size: 0,
             modified: None,
+            executable: false,
         };
         assert_eq!(kind_label(&e("x", true)), "File folder");
         assert_eq!(kind_label(&e("notes.txt", false)), "Text Document");

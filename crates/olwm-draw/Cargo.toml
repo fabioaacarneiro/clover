@@ -9,7 +9,7 @@ license.workspace = true
 olwm-config.workspace = true
 tiny-skia = "0.11"
 cosmic-text = "0.19"
-resvg = { version = "0.45", default-features = false }
+resvg = { version = "0.45", default-features = false, features = ["raster-images"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 
 [dev-dependencies]

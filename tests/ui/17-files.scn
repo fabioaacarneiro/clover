@@ -1,59 +1,67 @@
-# Gerenciador de arquivos, no HOME de teste (nunca o seu de verdade).
+# Gerenciador de arquivos (layout do Explorador), no HOME de teste (nunca o seu de
+# verdade). Um tema de ícones falso tem só a pasta (magenta): as pastas usam o tema e
+# os arquivos caem no ícone desenhado (branco).
+# Janela em (150, 75). Faixa de opções (aba Home, y 170): Cut 182, Copy 236, Paste 290,
+# Delete 352, Rename 411, New folder 492. Endereço (y 241): voltar 170, avançar 200,
+# subir 230, caminho de 254 a 874, busca de 882 a 1122. Lista: linhas de 24 a partir
+# de y 289 (centros 301, 325, 349, 373); ícone em x 377. Lista vazia: fundo 191919.
 mkdir Documents
 mkdir Pictures/Trip
 touch notes.txt
 touch todo.txt
 touch Documents/report.txt
+write share/icons/Win11-dark/places/scalable/folder.svg <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#FF00FF"/></svg>
 config return { panel = { enabled = false } }
 exec olwm-files
 sleep 1.5
 shot home.png
-# Linhas: Documents (y 270), Pictures (306), notes.txt (342); ícone em x 378.
-expect home.png 378 270 FFC83D
-expect home.png 378 342 F2F2F2
+expect home.png 377 301 FF00FF
+expect home.png 377 325 FF00FF
+expect home.png 377 349 F2F2F2
+# Faixa de opções (2B2B2B) e painel de navegação com a pasta pessoal marcada (4D4D4D).
+expect home.png 800 200 2B2B2B
+expect home.png 300 306 4D4D4D
 
-# Seleciona notes.txt (fundo cinza) e apaga (vai para a lixeira de teste).
-move 600 342
+# Escolhe notes.txt (com o mouse em cima: 5A5A5A) e apaga pelo Delete da faixa (vai para a lixeira).
+move 600 349
 click
 sleep 0.3
 shot selected.png
-expect selected.png 1100 342 666666
-move 605 172
+expect selected.png 1000 349 5A5A5A
+move 352 170
 click
 sleep 0.5
 shot deleted.png
-expect deleted.png 378 342 F2F2F2
-expect deleted.png 378 378 000000
-expect deleted.png 378 306 FFC83D
+expect deleted.png 377 349 F2F2F2
+expect deleted.png 377 373 191919
 
-# Duplo clique em Pictures: entra (a pasta Trip é a primeira linha).
-move 600 306
+# Duplo clique em Pictures: entra (Trip é a primeira linha).
+move 600 325
 click
 click
 sleep 0.5
 shot pictures.png
-expect pictures.png 378 270 FFC83D
-expect pictures.png 378 306 000000
+expect pictures.png 377 301 FF00FF
+expect pictures.png 377 325 191919
 
-# Nova pasta: aparece (já em modo de renomear) junto com a Trip.
-move 414 172
+# New folder: aparece (já renomeando) junto com Trip.
+move 492 170
 click
 sleep 0.5
 shot newfolder.png
-expect newfolder.png 378 306 FFC83D
+expect newfolder.png 377 325 FF00FF
 
-# Voltar: a pasta pessoal de novo (Documents e Pictures).
-move 384 132
+# Voltar: a pasta pessoal de novo.
+move 170 241
 click
 sleep 0.5
 shot back.png
-expect back.png 378 270 FFC83D
-expect back.png 378 306 FFC83D
-expect back.png 378 342 F2F2F2
+expect back.png 377 301 FF00FF
+expect back.png 377 325 FF00FF
+expect back.png 377 349 F2F2F2
 
-# Teclado de verdade (send-key/send-text pelo olwm):
-# F2 no todo.txt, apaga o nome, digita ".todo" e Enter: vira oculto e some.
-move 600 342
+# Teclado de verdade: F2 no todo.txt, apaga o nome, ".todo" e Enter: vira oculto.
+move 600 349
 click
 send-key F2
 send-key BackSpace
@@ -68,21 +76,43 @@ send-text .todo
 send-key Return
 sleep 0.5
 shot renamed.png
-expect renamed.png 378 342 000000
+expect renamed.png 377 349 191919
 
 # Enter entra na pasta escolhida; Delete apaga; Backspace sobe.
-move 600 306
+move 600 325
 click
 send-key Return
 sleep 0.4
-move 600 270
+move 600 301
 click
 send-key Delete
 sleep 0.4
 shot keys.png
-expect keys.png 378 270 FFC83D
-expect keys.png 378 306 000000
+expect keys.png 377 301 FF00FF
+expect keys.png 377 325 191919
 send-key BackSpace
 sleep 0.4
 shot up.png
-expect up.png 378 306 FFC83D
+expect up.png 377 325 FF00FF
+
+# Caminho em partes: dentro de Documents, clicar em "Home" (x 300) volta.
+move 600 301
+click
+click
+sleep 0.4
+shot documents.png
+expect documents.png 377 301 F2F2F2
+move 300 241
+click
+sleep 0.4
+shot crumb.png
+expect crumb.png 377 325 FF00FF
+
+# Busca: "pic" deixa só Pictures.
+move 1000 241
+click
+send-text pic
+sleep 0.4
+shot search.png
+expect search.png 377 301 FF00FF
+expect search.png 377 325 191919

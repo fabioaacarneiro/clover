@@ -146,8 +146,24 @@ pub fn entry_for_app_id<'a>(entries: &'a [DesktopEntry], app_id: &str) -> Option
         .or_else(|| entries.iter().find(|e| last_part(&e.id) == last_part(&wanted)))
 }
 
-/// O arquivo do ícone `name` (PNG ou SVG) perto do tamanho `size`, no tema `theme`
-/// (depois `hicolor` e `/usr/share/pixmaps`). `name` pode ser um caminho completo.
+/// As pastas de contexto dos temas de ícones (apps primeiro: é o pedido mais comum).
+const CONTEXTS: [&str; 8] = [
+    "apps",
+    "places",
+    "mimes",
+    "devices",
+    "actions",
+    "status",
+    "categories",
+    "preferences",
+];
+
+/// O arquivo do ícone `name` (PNG ou SVG) perto do tamanho `size`, no tema `theme`,
+/// nos temas que ele herda (`Inherits=` do `index.theme`), no `hicolor` e em
+/// `/usr/share/pixmaps`. `name` pode ser um caminho completo.
+///
+/// Sem a pasta do tamanho pedido, o vetor (`scalable`) vem antes dos outros tamanhos:
+/// ele fica bom em qualquer tamanho.
 pub fn find_icon(name: &str, size: u32, theme: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
     if name.is_empty() {
         return None;
@@ -156,30 +172,79 @@ pub fn find_icon(name: &str, size: u32, theme: &str, dirs: &[PathBuf]) -> Option
     if as_path.is_absolute() {
         return as_path.is_file().then(|| as_path.to_path_buf());
     }
-    let mut themes = Vec::new();
-    if !theme.is_empty() {
-        themes.push(theme);
-    }
-    themes.push("hicolor");
-    // Tamanhos tentados: o pedido, depois o vetor (escala bem), depois os maiores.
-    let sizes = [size, 48, 64, 128, 256, 32, 24, 22, 16];
-    let mut icon_roots: Vec<PathBuf> = dirs.iter().map(|d| d.join("icons")).collect();
+    let mut roots: Vec<PathBuf> = dirs.iter().map(|d| d.join("icons")).collect();
     if let Some(home) = std::env::var_os("HOME") {
-        icon_roots.push(PathBuf::from(home).join(".icons"));
+        roots.push(PathBuf::from(home).join(".icons"));
     }
-    for theme in &themes {
-        for root in &icon_roots {
-            let base = root.join(theme);
-            if !base.is_dir() {
-                continue;
+    for theme in theme_chain(theme, &roots) {
+        if let Some(path) = find_in_theme(name, size, &theme, &roots) {
+            return Some(path);
+        }
+    }
+    for root in dirs {
+        for ext in ["png", "svg"] {
+            let file = root.join("pixmaps").join(format!("{name}.{ext}"));
+            if file.is_file() {
+                return Some(file);
             }
-            let mut candidates = Vec::new();
-            candidates.push(base.join(format!("{size}x{size}/apps")));
-            candidates.push(base.join("scalable/apps"));
-            // Temas como o Breeze usam `apps/48/` em vez de `48x48/apps/`.
+        }
+    }
+    None
+}
+
+/// O tema escolhido, os que ele herda (em ordem) e, por último, o `hicolor`.
+fn theme_chain(theme: &str, roots: &[PathBuf]) -> Vec<String> {
+    let mut chain: Vec<String> = Vec::new();
+    let mut waiting = vec![theme.to_string()];
+    while !waiting.is_empty() {
+        let next = waiting.remove(0);
+        if next.is_empty() || chain.contains(&next) {
+            continue;
+        }
+        waiting.extend(inherits(&next, roots));
+        chain.push(next);
+    }
+    chain.retain(|t| t != "hicolor");
+    chain.push("hicolor".into());
+    chain
+}
+
+/// Os temas da linha `Inherits=` do `index.theme` de `theme`.
+fn inherits(theme: &str, roots: &[PathBuf]) -> Vec<String> {
+    for root in roots {
+        let Ok(text) = std::fs::read_to_string(root.join(theme).join("index.theme")) else {
+            continue;
+        };
+        let line = text.lines().find_map(|l| l.trim().strip_prefix("Inherits="));
+        let names = line
+            .unwrap_or("")
+            .split(',')
+            .map(str::trim)
+            .filter(|n| !n.is_empty());
+        return names.map(String::from).collect();
+    }
+    Vec::new()
+}
+
+/// Procura `name` num tema, em todas as pastas de contexto. Os temas arrumam as
+/// pastas de dois jeitos: `48x48/apps/` (Adwaita, hicolor) ou `apps/48/` (Breeze, Win11).
+fn find_in_theme(name: &str, size: u32, theme: &str, roots: &[PathBuf]) -> Option<PathBuf> {
+    let sizes = [48, 64, 128, 256, 32, 24, 22, 16];
+    for root in roots {
+        let base = root.join(theme);
+        if !base.is_dir() {
+            continue;
+        }
+        for context in CONTEXTS {
+            let mut candidates = vec![
+                base.join(format!("{size}x{size}/{context}")),
+                base.join(format!("{context}/{size}")),
+                base.join(format!("scalable/{context}")),
+                base.join(format!("{context}/scalable")),
+            ];
             for s in sizes {
-                candidates.push(base.join(format!("{s}x{s}/apps")));
-                candidates.push(base.join(format!("apps/{s}")));
+                candidates.push(base.join(format!("{s}x{s}/{context}")));
+                candidates.push(base.join(format!("{context}/{s}")));
             }
             for dir in candidates {
                 for ext in ["png", "svg"] {
@@ -188,14 +253,6 @@ pub fn find_icon(name: &str, size: u32, theme: &str, dirs: &[PathBuf]) -> Option
                         return Some(file);
                     }
                 }
-            }
-        }
-    }
-    for root in dirs {
-        for ext in ["png", "svg"] {
-            let file = root.join("pixmaps").join(format!("{name}.{ext}"));
-            if file.is_file() {
-                return Some(file);
             }
         }
     }
@@ -332,6 +389,34 @@ mod tests {
         );
         assert!(find_icon("c", 48, "", &dirs).unwrap().ends_with("pixmaps/c.png"));
         assert!(find_icon("zzz", 48, "", &dirs).is_none());
+        // Outros contextos e herança: o Win11-dark herda do Base; sem o tamanho
+        // pedido, o vetor vem antes dos outros tamanhos.
+        write(
+            &data.join("icons/Win11-dark/index.theme"),
+            "[Icon Theme]\nInherits=Base,hicolor\n",
+        );
+        write(&data.join("icons/Win11-dark/places/scalable/folder.svg"), "svg");
+        write(&data.join("icons/Win11-dark/places/16/folder.svg"), "svg");
+        write(&data.join("icons/Base/mimes/scalable/text-x-generic.svg"), "svg");
+        assert!(
+            find_icon("folder", 48, "Win11-dark", &dirs)
+                .unwrap()
+                .ends_with("Win11-dark/places/scalable/folder.svg")
+        );
+        assert!(
+            find_icon("folder", 16, "Win11-dark", &dirs)
+                .unwrap()
+                .ends_with("Win11-dark/places/16/folder.svg")
+        );
+        assert!(
+            find_icon("text-x-generic", 48, "Win11-dark", &dirs)
+                .unwrap()
+                .ends_with("Base/mimes/scalable/text-x-generic.svg")
+        );
+        assert_eq!(
+            theme_chain("Win11-dark", &[data.join("icons")]),
+            ["Win11-dark", "Base", "hicolor"]
+        );
         let absolute = data.join("pixmaps/c.png");
         assert_eq!(
             find_icon(absolute.to_str().unwrap(), 48, "", &dirs),

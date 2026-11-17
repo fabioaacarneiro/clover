@@ -8,6 +8,7 @@
 #   tools/install.sh --no-deps       não instala dependências
 #   tools/install.sh --no-x11        não compila o xwayland-satellite
 #   tools/install.sh --no-nerd-font  não instala a JetBrainsMono Nerd Font (ícones no terminal)
+#   tools/install.sh --no-icons      não instala o tema de ícones Win11 (o padrão do olwm)
 #   tools/install.sh --uninstall     remove o que foi instalado
 #
 # Para empacotar ou testar sem mexer no sistema:
@@ -23,6 +24,7 @@ DEPS=1
 GREETD=0
 X11=1
 NERD_FONT=1
+ICONS=1
 UNINSTALL=0
 
 while [ $# -gt 0 ]; do
@@ -38,7 +40,8 @@ while [ $# -gt 0 ]; do
         --no-x11) X11=0 ;;
         --uninstall) UNINSTALL=1 ;;
         --no-nerd-font) NERD_FONT=0 ;;
-        -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+        --no-icons) ICONS=0 ;;
+        -h|--help) sed -n '2,/^set /{/^set /!p}' "$0"; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 1 ;;
     esac
     shift
@@ -58,6 +61,7 @@ if [ "$UNINSTALL" = 1 ]; then
     $SUDO rm -f "$DESTDIR/etc/pam.d/olwm"
     for f in data/applications/*.desktop; do $SUDO rm -f "$ROOT/share/applications/$(basename "$f")"; done
     $SUDO rm -rf "$ROOT/share/fonts/olwm-nerd-font"
+    $SUDO rm -rf "$ROOT/share/icons/Win11" "$ROOT/share/icons/Win11-dark"
     echo "olwm removed. (Your ~/.config/olwm was kept.)"
     exit 0
 fi
@@ -141,6 +145,22 @@ if [ "$X11" = 1 ] && [ -z "$DESTDIR" ]; then
     echo "==> xwayland-satellite (X11 apps)"
     cargo install --locked --git https://github.com/Supreeeme/xwayland-satellite --root target/satellite
     $SUDO install -m755 target/satellite/bin/xwayland-satellite "$ROOT/bin/xwayland-satellite"
+fi
+
+# Tema de ícones Win11 (GPL-3.0, de yeyushengfan258/win11-icon-theme, inspirado no
+# Windows 11; nada da Microsoft): pastas, tipos de arquivo e apps. Versão fixa, para a
+# instalação ser sempre igual; o script do próprio tema copia os arquivos.
+WIN11_ICONS_COMMIT=a5b460a407da143b32f19a503d7fcebb3edf2371
+if [ "$ICONS" = 1 ] && [ -z "$DESTDIR" ] && [ ! -d "$ROOT/share/icons/Win11-dark" ]; then
+    echo "==> Win11 icon theme"
+    ICONS_TMP=target/win11-icons
+    rm -rf "$ICONS_TMP"
+    mkdir -p "$ICONS_TMP"
+    curl -fL -o "$ICONS_TMP/theme.tar.gz" \
+        "https://github.com/yeyushengfan258/win11-icon-theme/archive/$WIN11_ICONS_COMMIT.tar.gz"
+    tar -xzf "$ICONS_TMP/theme.tar.gz" -C "$ICONS_TMP" --strip-components=1
+    $SUDO install -d "$ROOT/share/icons"
+    $SUDO bash "$ICONS_TMP/install.sh" -d "$ROOT/share/icons"
 fi
 
 # Nerd Font: os ícones do nvim e dos prompts no terminal. O Arch tem pacote (acima);

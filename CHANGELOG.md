@@ -2,6 +2,28 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.6.3 — 2026-11-17
+- Gerenciador de arquivos com a cara do Explorador do Windows 10 escuro: faixa de
+  opções com as abas File (nova janela, abrir no terminal), Home (Clipboard, Organize,
+  New, Open; na lixeira, Manage: Restore, Delete permanently, Empty trash) e View
+  (Large icons/Details, Hidden items); barra com voltar/avançar/subir, o caminho em
+  partes clicáveis (clicar no espaço livre deixa digitar) e a busca na pasta; painel de
+  navegação com ícones (Quick access e as pastas do usuário, Trash, File system);
+  lista compacta com divisórias no cabeçalho, tamanho à direita e cores de seleção do
+  Explorador; barra de estado com os itens escolhidos e os botões dos dois modos;
+  clicar no vazio tira a escolha.
+- Ícones do tema **Win11** (decisão D20): `tools/install.sh` instala (versão fixa;
+  `--no-icons` pula; `--uninstall` remove) e `theme.icon_theme` passa a ser
+  `Win11-dark`. Pastas especiais (pessoal, Documents, Downloads, lixeira cheia/vazia),
+  tipos de arquivo pela extensão (`kinds.rs`), ícones das ações na faixa. O painel e o
+  menu Iniciar também passam a usar o tema.
+- `olwm_apps::find_icon` procura em todos os contextos do tema e segue `Inherits=`.
+- `olwm-draw`: `resvg` com `raster-images` (SVGs com imagem embutida).
+- `olwm-ui`: `ui.allocate_tight` (linhas coladas).
+- `tools/install.sh --help` não imprime mais a linha `set -euo pipefail`.
+- Cenários `17-files` e `24-files-clipboard` refeitos para o layout novo (com um tema
+  de ícones falso conferindo que as pastas usam o tema).
+
 ## v0.6.2 — 2026-11-17
 - `tools/install.sh`: não instala os pacotes `cargo`/`rustc` da distro quando já existe
   um `cargo` (no Debian eles conflitam com o pacote `rustup`, e o apt o removeria);
