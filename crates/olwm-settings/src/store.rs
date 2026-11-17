@@ -63,6 +63,17 @@ impl Store {
         self.refresh();
     }
 
+    /// Tira do `settings.lua` tudo o que está em `prefix` (volta aos padrões).
+    pub fn remove_prefix(&mut self, prefix: &str) {
+        let inside = format!("{prefix}.");
+        self.settings
+            .retain(|path, _| path != prefix && !path.starts_with(&inside));
+        self.error = settings::write_file(&self.settings_path, &self.settings)
+            .err()
+            .map(|e| e.to_string());
+        self.refresh();
+    }
+
     pub fn set_bool(&mut self, path: &str, value: bool) {
         self.set(path, SettingValue::Bool(value));
     }

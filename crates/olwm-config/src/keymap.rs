@@ -252,9 +252,57 @@ pub enum KeySet {
     Resize,
 }
 
+impl KeySet {
+    pub const ALL: [KeySet; 4] = [KeySet::Global, KeySet::Float, KeySet::Tiling, KeySet::Resize];
+
+    /// O nome da tabela no `config.lua` (`keys.tiling`).
+    pub fn name(self) -> &'static str {
+        match self {
+            KeySet::Global => "global",
+            KeySet::Float => "float",
+            KeySet::Tiling => "tiling",
+            KeySet::Resize => "resize",
+        }
+    }
+
+    /// Os atalhos deste conjunto.
+    pub fn of(self, keys: &Keys) -> &BTreeMap<String, String> {
+        match self {
+            KeySet::Global => &keys.global,
+            KeySet::Float => &keys.float,
+            KeySet::Tiling => &keys.tiling,
+            KeySet::Resize => &keys.resize,
+        }
+    }
+}
+
+/// Confere um atalho escrito à mão (nas Configurações). Devolve a combinação escrita
+/// do jeito do olwm (`Super+Shift+Q` → `Mod4+Shift+q`), ou o problema.
+pub fn check_binding(combo: &str, action: &str, main_mod: &str) -> Result<String, String> {
+    let combo = Combo::parse(combo.trim(), main_mod)?.to_string();
+    Action::parse(action.trim())?;
+    // O `.` separa os caminhos do settings.lua.
+    if combo.contains('.') {
+        return Err("write the key name (period), not '.'".into());
+    }
+    Ok(combo)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn conferir_atalho_escrito() {
+        assert_eq!(
+            check_binding(" Super+Shift+Return ", "exec foot", "Mod4"),
+            Ok("Mod4+Shift+Return".into())
+        );
+        assert_eq!(check_binding("Mod+t", "kill", "Mod4"), Ok("Mod4+t".into()));
+        assert!(check_binding("Hyper+x", "kill", "Mod4").is_err());
+        assert!(check_binding("Mod+x", "fly away", "Mod4").is_err());
+        assert_eq!(KeySet::Tiling.name(), "tiling");
+    }
 
     fn raw(tiling: &[(&str, BindingValue)]) -> KeysRaw {
         KeysRaw {

@@ -97,3 +97,8 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   no `--winit`/headless (trocaria a tela dos apps do desktop de verdade).
 - Na sessão o stderr vai para `~/.local/state/olwm/session.log` (`olwm-session`); o log
   sai sem códigos de cor quando não é terminal.
+- `olwm-ui`: várias teclas podem chegar no mesmo quadro (o app espera o quadro do
+  compositor). Tudo o que depende da ordem (apagar/digitar) vai em `Input::typing`;
+  nunca tratar `keys` como "aconteceu uma vez".
+- Atalhos não dá para capturar apertando as teclas nas Configurações: Super+tecla é
+  pego pelo olwm antes de chegar ao app. Por isso a combinação é escrita.

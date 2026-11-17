@@ -1,0 +1,68 @@
+# Atalhos nas Configurações: criar, mudar, conferir que o olwm usa, e voltar aos padrões.
+# Janela 980x720 centralizada; "Add shortcut (global)" em (523, 439).
+config return { panel = { enabled = false } }
+exec olwm-settings shortcuts
+sleep 2
+
+# Novo atalho global Mod+y que abre uma janela verde (campos em 520 e 710; Save em 885).
+move 523 439
+click
+sleep 0.3
+send-text Mod+y
+move 710 438
+click
+send-text exec olwm-testclient --title Y --color 00AA00 --size 300x200
+move 885 438
+click
+sleep 0.3
+expect-file settings.lua ["Mod4+y"] = "exec olwm-testclient --title Y --color 00AA00 --size 300x200"
+# O olwm relê o settings.lua em até 1 s; o atalho passa a valer.
+sleep 1.5
+combo Mod4+y
+sleep 1.2
+shot added.png
+expect added.png 640 400 00AA00
+action kill
+sleep 0.5
+
+# A mensagem "Saved" empurrou a página: Mod4+Shift+t (layout_mode toggle) em y 426,
+# Change em x 915. Trocar a combinação por Mod+u: a antiga vira `false`.
+move 915 426
+click
+sleep 0.3
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-text Mod+u
+send-key Return
+sleep 0.3
+expect-file settings.lua ["Mod4+Shift+t"] = false
+expect-file settings.lua ["Mod4+u"] = "layout_mode toggle"
+sleep 1.5
+combo Mod4+u
+sleep 0.8
+shot tiling.png
+# Tiling: a janela enche a tela (o menu lateral, #1F1F1F, onde antes era o papel de parede).
+expect tiling.png 60 400 1F1F1F
+
+# Voltar aos padrões (no tiling o botão fica em 370, 204): Mod4+Shift+t volta a valer
+# (de volta ao float) e o Mod4+y some.
+move 370 204
+click
+sleep 1.5
+combo Mod4+Shift+t
+sleep 0.8
+combo Mod4+y
+sleep 1.2
+shot reset.png
+expect reset.png 60 400 0063B1
+expect reset.png 640 400 000000

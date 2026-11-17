@@ -18,7 +18,7 @@ use mlua::{Lua, LuaSerdeExt, Value};
 use serde::Deserialize;
 
 pub use color::Color;
-pub use keymap::{KeySet, Keys};
+pub use keymap::{KeySet, Keys, check_binding};
 pub use keys::{Action, Combo, Dir, KeyMode, Layout, ModeArg, Mods, Resize, Split};
 
 use keymap::KeysRaw;

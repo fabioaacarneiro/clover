@@ -3,7 +3,6 @@
 
 use olwm_draw::{Color, Pixmap};
 
-use crate::input::Key;
 use crate::ui::{Id, Rect, Response, SPACING, Ui};
 
 /// Tamanhos de texto (pontos).
@@ -321,11 +320,7 @@ impl Ui<'_> {
         }
         let focused = self.mem.focused == Some(id);
         if focused {
-            for c in self.input.text.chars().filter(|c| !c.is_control()) {
-                value.push(c);
-                resp.changed = true;
-            }
-            if self.input.keys.contains(&Key::Backspace) && value.pop().is_some() {
+            if crate::input::apply_typing(value, &self.input.typing) {
                 resp.changed = true;
             }
             // Ctrl+V cola (a primeira linha); Ctrl+C copia o campo todo (não há
@@ -609,7 +604,7 @@ mod tests {
         let mut value = String::new();
         // Digitar sem foco não faz nada.
         let typing = Input {
-            text: "abc".into(),
+            typing: vec![crate::input::TextEdit::Insert("abc".into())],
             ..at(300.0, 250.0)
         };
         frame(&mut mem, &typing, |ui| ui.text_input("name", &mut value, "Name"));
@@ -624,7 +619,7 @@ mod tests {
         frame(&mut mem, &typing, |ui| ui.text_input("name", &mut value, "Name"));
         assert_eq!(value, "abc");
         let back = Input {
-            keys: vec![Key::Backspace],
+            typing: vec![crate::input::TextEdit::Backspace],
             ..at(20.0, 10.0)
         };
         frame(&mut mem, &back, |ui| ui.text_input("name", &mut value, "Name"));

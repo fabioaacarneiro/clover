@@ -27,7 +27,7 @@ pub mod window;
 
 pub use clipboard::{CopyRequest, PasteRequest};
 pub use file_list::FileList;
-pub use input::{ButtonEvent, Input, Key, KeyPress, MouseButton};
+pub use input::{ButtonEvent, Input, Key, KeyPress, MouseButton, TextEdit};
 pub use olwm_config::{Color, Theme};
 pub use ui::{Memory, Rect, Response, Ui};
 pub use window::{App, Waker, run};

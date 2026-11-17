@@ -110,6 +110,9 @@ pub struct Settings {
     volume: Option<(f32, bool)>,
     outputs: Vec<OutputInfo>,
     users: Vec<User>,
+    /// Atalho sendo mudado ou criado na página Shortcuts.
+    shortcut_edit: Option<pages::shortcuts::ShortcutEdit>,
+    shortcut_message: Option<String>,
 }
 
 impl Settings {
@@ -133,6 +136,8 @@ impl Settings {
             volume: None,
             outputs: Vec::new(),
             users: Vec::new(),
+            shortcut_edit: None,
+            shortcut_message: None,
         };
         settings.open_page(page);
         settings

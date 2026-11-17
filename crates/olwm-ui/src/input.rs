@@ -32,6 +32,30 @@ pub struct KeyPress {
     pub logo: bool,
 }
 
+/// Uma edição de texto vinda do teclado.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TextEdit {
+    Insert(String),
+    Backspace,
+}
+
+/// Aplica as edições em `value`, na ordem. Devolve se mudou algo.
+pub fn apply_typing(value: &mut String, typing: &[TextEdit]) -> bool {
+    let mut changed = false;
+    for edit in typing {
+        match edit {
+            TextEdit::Insert(text) => {
+                for c in text.chars().filter(|c| !c.is_control()) {
+                    value.push(c);
+                    changed = true;
+                }
+            }
+            TextEdit::Backspace => changed |= value.pop().is_some(),
+        }
+    }
+    changed
+}
+
 /// Botões do mouse.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MouseButton {
@@ -60,8 +84,9 @@ pub struct Input {
     pub released: bool,
     /// Rolagem da rodinha (pontos; positivo = para baixo).
     pub scroll: f32,
-    /// Texto digitado (já com o layout do teclado).
-    pub text: String,
+    /// Texto digitado e apagado (já com o layout do teclado), na ordem das teclas:
+    /// vários BackSpace e letras no mesmo quadro saem certos.
+    pub typing: Vec<TextEdit>,
     pub keys: Vec<Key>,
     /// Todas as teclas apertadas neste quadro (inclusive as de `keys`).
     pub key_presses: Vec<KeyPress>,
@@ -89,12 +114,31 @@ impl Input {
         self.pressed = false;
         self.released = false;
         self.scroll = 0.0;
-        self.text.clear();
+        self.typing.clear();
         self.keys.clear();
         self.key_presses.clear();
         self.buttons.clear();
         self.focus_changed = false;
         self.pasted = None;
         self.pasted_files = None;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn apagar_e_digitar_na_ordem() {
+        let mut value = "Mod4+t".to_string();
+        let mut typing = vec![TextEdit::Backspace; 6];
+        typing.push(TextEdit::Insert("Mod+u".into()));
+        assert!(apply_typing(&mut value, &typing));
+        assert_eq!(value, "Mod+u");
+        // Digitar e depois apagar não é o mesmo que apagar e depois digitar.
+        let mut value = "ab".to_string();
+        apply_typing(&mut value, &[TextEdit::Insert("c".into()), TextEdit::Backspace]);
+        assert_eq!(value, "ab");
+        assert!(!apply_typing(&mut String::new(), &[TextEdit::Backspace]));
     }
 }

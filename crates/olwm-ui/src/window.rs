@@ -49,7 +49,7 @@ use wayland_client::{
 };
 
 use crate::clipboard::{Clipboard, Pasted};
-use crate::input::{ButtonEvent, Input, Key, KeyPress, MouseButton};
+use crate::input::{ButtonEvent, Input, Key, KeyPress, MouseButton, TextEdit};
 use crate::ui::{Memory, Ui};
 
 /// Um app do olwm: diz o título e descreve a tela a cada desenho.
@@ -327,6 +327,9 @@ impl Runner {
             Keysym::F2 => Some(Key::F2),
             _ => None,
         };
+        if key == Some(Key::Backspace) {
+            self.input.typing.push(TextEdit::Backspace);
+        }
         match key {
             Some(k) => self.input.keys.push(k),
             None => {
@@ -334,7 +337,7 @@ impl Runner {
                 if let Some(text) = &event.utf8
                     && !self.input.ctrl
                 {
-                    self.input.text.push_str(text);
+                    self.input.typing.push(TextEdit::Insert(text.clone()));
                 }
             }
         }

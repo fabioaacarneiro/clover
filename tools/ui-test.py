@@ -28,7 +28,8 @@ Linhas do cenário:
                                   (os apps de teste nunca veem o seu HOME de verdade)
   app ID|Nome|Comando             (só no começo) um app instalado de teste (.desktop);
                                   o olwm só enxerga os apps de teste, nunca os do sistema
-  qualquer outra linha            vai para o olwm (move, down, up, click, action, exec)
+  qualquer outra linha            vai para o olwm (move, down, up, click, action, exec,
+                                  combo Mod4+y = um atalho do olwm, como apertar as teclas)
 """
 import os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path

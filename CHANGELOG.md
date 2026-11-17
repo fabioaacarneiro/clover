@@ -2,6 +2,19 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.5.0 — 2026-11-17
+- **Etapa 4 concluída** (tiling i3; MINOR = 5 etapas fechadas).
+- Configurações → Shortcuts: mudar a combinação ou a ação de um atalho, criar
+  ("Add shortcut"), tirar ("Remove") e "Reset all to defaults", nos quatro conjuntos
+  (os dois modos, float, tiling e o modo de redimensionar). Grava em `settings.lua`
+  (`keys.tiling["Mod4+u"] = "..."`, `false` tira um padrão); o que o `config.lua`
+  define aparece como "Set in config.lua". A combinação é conferida pelo mesmo leitor
+  do olwm (`olwm_config::check_binding`).
+- `olwm-ui`: os campos de texto aplicam as teclas na ordem (`Input::typing`): vários
+  BackSpace e letras no mesmo quadro davam errado (só um caractere era apagado).
+- Cenários: comando `combo Mod4+y` (um atalho do olwm, como apertar as teclas);
+  cenário novo `25-shortcuts`.
+
 ## v0.4.0 — 2026-11-17
 - **Etapa 10 concluída** (gerenciador de arquivos; MINOR = 4 etapas fechadas).
 - `olwm-files`: escolher vários itens (Ctrl+clique, Shift+clique, Ctrl+A); Cut, Copy e

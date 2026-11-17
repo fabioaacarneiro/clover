@@ -39,7 +39,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 3.6 `Alt+Tab` com a lista na tela (ícone e título, sem miniaturas animadas), `Alt+F4`, `Super+D`
 - [x] 3.7 Janela ativa x inativa (cores), borda de 1 px
 
-## Etapa 4 — Modo tiling estilo i3
+## Etapa 4 — Modo tiling estilo i3 ✅
 - [x] 4.1 Árvore de containers (split horizontal/vertical, aninhado)
 - [x] 4.2 Layouts `splith`, `splitv`, `stacking`, `tabbed`
 - [x] 4.3 Foco e movimento por direção; `focus parent`
@@ -47,7 +47,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 4.5 Janelas flutuantes dentro do tiling (`Mod+Shift+space`, `Mod+space`; diálogos flutuam sozinhos)
 - [x] 4.6 Modo de redimensionar (`Mod+r`), fullscreen (`Mod+f`, também no float e pelos apps)
 - [x] 4.7 Alternar float ⇄ tiling em tempo real sem perder janelas
-- [~] 4.8 Tela "Shortcuts" nas Configurações: lista os atalhos dos três conjuntos; editar ainda é pelo `config.lua`
+- [x] 4.8 Tela "Shortcuts" nas Configurações: ver, mudar, criar, tirar e voltar aos padrões (grava no `settings.lua`; o `config.lua` vence)
 
 ## Etapa 5 — Toolkit próprio (`olwm-draw` + `olwm-ui`)
 - [x] 5.1 Desenho: retângulos, traços de 1 px, texto (`cosmic-text`), ícones dos botões
@@ -74,7 +74,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 ## Etapa 9 — Configurações (app `olwm-settings`; grava no `settings.lua`, D15)
 - [x] 9.1 Wi-Fi (ligar, listar, conectar com senha), rede (estado), Bluetooth (ligar, conectar aparelhos pareados); som (volume, mudo)
 - [~] 9.2 Visual: papel de parede (caminho, encaixe, vários monitores), cor de destaque, painel (posição, mostrar) — faltam fontes e escolher a imagem num seletor de arquivos
-- [~] 9.3 Teclado (layout, repetição), mouse, touchpad feitos; atalhos só para ver (editar fica no `config.lua`)
+- [x] 9.3 Teclado (layout, repetição), mouse, touchpad, atalhos (editar na página Shortcuts)
 - [x] 9.4 Monitores: resolução, escala, ligar/desligar (aplicado pelo backend DRM — sem teste em hardware ainda)
 - [x] 9.5 Contas: listar, trocar a senha, adicionar/remover (terminal com sudo à vista)
 - [x] 9.6 Programas que iniciam com a sessão (adicionar/remover)

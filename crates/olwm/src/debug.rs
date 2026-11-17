@@ -134,6 +134,24 @@ impl Olwm {
         }
     }
 
+    /// `combo Mod4+y`: procura o atalho como se as teclas tivessem sido apertadas (os
+    /// mesmos conjuntos e a mesma ordem das teclas de verdade) e roda a ação.
+    fn debug_combo(&mut self, text: &str) {
+        let combo = match olwm_config::Combo::parse(text, &self.config.general.mod_key) {
+            Ok(combo) => combo,
+            Err(e) => return tracing::warn!("debug: {e}"),
+        };
+        let syms: Vec<Keysym> = combo
+            .key
+            .iter()
+            .map(|name| xkb::keysym_from_name(name, xkb::KEYSYM_CASE_INSENSITIVE))
+            .collect();
+        match self.bindings.find(self.mode, self.key_mode, combo.mods, &syms) {
+            Some(action) => self.run(action),
+            None => tracing::warn!("debug: no shortcut for {text}"),
+        }
+    }
+
     pub fn debug_command(&mut self, line: &str) {
         let (cmd, arg) = line.split_once(' ').unwrap_or((line, ""));
         let now = self.start_time.elapsed().as_millis() as u32;
@@ -151,6 +169,7 @@ impl Olwm {
                 self.pointer_button(BTN_LEFT, ButtonState::Pressed, now);
                 self.pointer_button(BTN_LEFT, ButtonState::Released, now);
             }
+            "combo" => self.debug_combo(arg),
             "action" => match olwm_config::Action::parse(arg) {
                 Ok(a) => self.run(a),
                 Err(e) => tracing::warn!("debug: {e}"),
