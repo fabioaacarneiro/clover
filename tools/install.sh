@@ -72,19 +72,19 @@ if [ "$DEPS" = 1 ] && [ -z "$DESTDIR" ]; then
             libgbm-dev libxkbcommon-dev libegl-dev libgles-dev libdrm-dev libwayland-dev \
             libxcb1-dev libxcb-cursor-dev libpam0g seatd greetd dbus-user-session xdg-utils \
             xdg-user-dirs network-manager bluez pipewire wireplumber xwayland \
-            fonts-noto-core fonts-noto-color-emoji fontconfig curl xz-utils
+            fonts-noto-core fonts-noto-color-emoji fontconfig curl xz-utils appstream
     elif command -v dnf >/dev/null; then
         sudo dnf install -y cargo rust pkgconf-pkg-config clang libseat-devel libinput-devel \
             systemd-devel mesa-libgbm-devel libxkbcommon-devel mesa-libEGL-devel libdrm-devel \
             wayland-devel libxcb-devel xcb-util-cursor-devel pam seatd greetd dbus-tools \
             xdg-utils xdg-user-dirs NetworkManager bluez pipewire wireplumber \
             xorg-x11-server-Xwayland google-noto-sans-fonts google-noto-emoji-color-fonts \
-            fontconfig curl xz
+            fontconfig curl xz appstream
     elif command -v pacman >/dev/null; then
         sudo pacman -S --needed --noconfirm rust pkgconf clang seatd libinput systemd-libs mesa \
             libxkbcommon libdrm wayland libxcb xcb-util-cursor pam greetd dbus xdg-utils \
             xdg-user-dirs networkmanager bluez pipewire wireplumber xorg-xwayland \
-            noto-fonts noto-fonts-emoji fontconfig curl xz ttf-jetbrains-mono-nerd
+            noto-fonts noto-fonts-emoji fontconfig curl xz ttf-jetbrains-mono-nerd appstream
     else
         echo "Unknown distribution: install the dependencies listed in DEVELOPMENT.md." >&2
     fi

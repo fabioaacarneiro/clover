@@ -2,6 +2,16 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.6.1 — 2026-11-17
+- Central de apps: catálogo da distro pelo `appstreamcli` (decisão D17): resultados com
+  ícone (do cache do AppStream), nome e resumo, e o botão Install/Remove à direita;
+  pacotes fora do catálogo continuam na lista (com a inicial no lugar do ícone);
+  clicar num app abre os detalhes (ícone grande, descrição, categorias, pacote);
+  página **Categories** (áudio e vídeo, desenvolvimento, jogos, gráficos...).
+  "Instalado" vem do gerenciador (`dpkg-query` só com `ii`, `rpm -qa`, `pacman -Qq`).
+- `olwm-ui`: `ui.paragraph` (texto quebrado em linhas na largura).
+- `tools/install.sh` instala o pacote `appstream`.
+
 ## v0.6.0 — 2026-11-17
 - **Etapa 7 concluída** (menu Iniciar; MINOR = 6 etapas fechadas).
 - Menu Iniciar: o botão de usuário abre uma caixinha como a do Windows 10 ("Change

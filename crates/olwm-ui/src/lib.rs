@@ -16,7 +16,8 @@
 //! - `widgets.rs`: botões, interruptores, campos, listas...;
 //! - `window.rs`: a janela Wayland (smithay-client-toolkit) que roda o app;
 //! - `clipboard.rs`: copiar e colar entre apps;
-//! - `file_list.rs`: arquivos na área de transferência (o formato dos gerenciadores).
+//! - `file_list.rs`: arquivos na área de transferência (o formato dos gerenciadores);
+//! - `wrap.rs`: quebrar texto em linhas (parágrafos).
 
 mod clipboard;
 pub mod file_list;
@@ -24,6 +25,7 @@ pub mod input;
 pub mod ui;
 pub mod widgets;
 pub mod window;
+mod wrap;
 
 pub use clipboard::{CopyRequest, PasteRequest};
 pub use file_list::FileList;

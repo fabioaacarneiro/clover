@@ -1,23 +1,55 @@
-# Central de apps no modo de teste (OLWM_PKG_BACKEND=fake: nada é instalado de
-# verdade; o "instalar" só anota em ~/appcenter.log do HOME de teste).
+# Central de apps no modo de teste (OLWM_PKG_BACKEND=fake: catálogo e pacotes
+# inventados; nada é instalado de verdade; o "instalar" só anota em ~/appcenter.log do
+# HOME de teste). O ícone do GIMP no catálogo é um PNG vermelho/verde.
 env OLWM_PKG_BACKEND=fake
+png home/appstream-icons/gimp.png 64 64 FF0000 00FF00
 config return { panel = { enabled = false } }
 exec olwm-appcenter
 sleep 1.5
-shot open.png
 move 614 201
 click
 send-text gimp
 send-key Return
 sleep 0.8
 shot results.png
-expect results.png 440 263 333333
-# Install no gimp e Remove no gimp-data: no modo de teste viram linhas no log.
-move 470 267
+# GIMP (do catálogo, com ícone) e gimp-data (só pacote: quadrado azul com a inicial).
+expect results.png 448 280 FF0000
+expect results.png 468 280 00FF00
+expect results.png 444 330 0078D7
+
+# Install no GIMP e Remove no gimp-data (botões à direita): viram linhas no log.
+move 1017 280
 click
 sleep 0.5
-move 476 307
+move 1010 344
 click
 sleep 0.5
 expect-file home/appcenter.log install gimp
 expect-file home/appcenter.log remove gimp-data
+
+# Clicar no resto da linha abre os detalhes: ícone grande, descrição, categorias.
+move 600 280
+click
+sleep 0.8
+shot details.png
+expect details.png 450 220 FF0000
+expect details.png 480 220 00FF00
+
+# Voltar e abrir a categoria "Graphics & photography".
+move 440 152
+click
+sleep 0.3
+move 253 235
+click
+sleep 0.3
+move 526 361
+click
+sleep 0.8
+shot graphics.png
+# GIMP com o ícone e Inkscape (sem ícone no catálogo de teste: a inicial).
+expect graphics.png 450 312 FF0000
+expect graphics.png 444 363 0078D7
+move 1018 376
+click
+sleep 0.5
+expect-file home/appcenter.log install inkscape

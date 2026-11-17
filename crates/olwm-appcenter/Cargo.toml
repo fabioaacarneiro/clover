@@ -8,3 +8,4 @@ license.workspace = true
 [dependencies]
 olwm-config.workspace = true
 olwm-ui.workspace = true
+olwm-draw.workspace = true

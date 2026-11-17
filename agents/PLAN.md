@@ -88,7 +88,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 ## Etapa 11 — Central de apps (`olwm-appcenter`; apt / dnf / pacman / zypper)
 - [x] 11.1 Detectar o gerenciador da distro; buscar (sem travar a janela); mostrar o que já está instalado
 - [x] 11.2 Instalar, remover e atualizar tudo pelo terminal com `sudo` à vista
-- [ ] 11.3 Ícones e descrições dos apps (AppStream), categorias, instalar sem terminal (agente do polkit)
+- [~] 11.3 Ícones e descrições dos apps (AppStream), categorias — feitos; falta instalar sem terminal (agente do polkit)
 ## Etapa 12 — Tela de login própria + gerenciamento de sessão (D18: greetd + `olwm-greeter`)
 - [x] 12.1 `olwm --greeter`: modo quiosque (sem painel, menu e atalhos; a tela de login em tela cheia; o olwm termina junto)
 - [x] 12.2 `olwm-greeter`: conta (inicial), nome, senha, outras contas, escolha da sessão, reiniciar/desligar; protocolo do greetd

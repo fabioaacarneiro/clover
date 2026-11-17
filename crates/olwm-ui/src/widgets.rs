@@ -36,6 +36,19 @@ impl Ui<'_> {
         self.text_line(text, TEXT, self.theme.colors.text_dim);
     }
 
+    /// Texto comprido (descrições), quebrado em linhas na largura disponível.
+    pub fn paragraph(&mut self, text: &str) {
+        let width = self.available_width();
+        let mut measure = |line: &str| self.measure(line, TEXT).0;
+        let lines = crate::wrap::wrap_lines(text, width, &mut measure);
+        let color = self.theme.colors.window_text;
+        for line in lines {
+            // Linha vazia (entre parágrafos): só o espaço.
+            let shown = if line.is_empty() { " " } else { line.as_str() };
+            self.text_line(shown, TEXT, color);
+        }
+    }
+
     fn text_line(&mut self, text: &str, size: f32, color: Color) {
         let (w, h) = self.measure(text, size);
         if self.horizontal {

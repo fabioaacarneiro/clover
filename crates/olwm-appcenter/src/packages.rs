@@ -22,6 +22,13 @@ pub enum Manager {
     Fake,
 }
 
+/// Roda um programa e devolve a saída (vazia se não der).
+fn run(program: &str, args: &[&str]) -> String {
+    let out = Command::new(program).args(args).output();
+    out.map(|o| String::from_utf8_lossy(&o.stdout).to_string())
+        .unwrap_or_default()
+}
+
 /// Procura um programa nas pastas do `PATH`.
 fn installed(program: &str) -> bool {
     let path = std::env::var_os("PATH").unwrap_or_default();
@@ -55,23 +62,29 @@ impl Manager {
         }
     }
 
+    /// Os nomes dos pacotes instalados (lento: chamar fora da linha da tela).
+    pub fn installed_names(self) -> Vec<String> {
+        match self {
+            Manager::Apt => parse_installed_dpkg(&run(
+                "dpkg-query",
+                &["-W", "-f=${db:Status-Abbrev} ${Package}\\n"],
+            )),
+            Manager::Dnf | Manager::Zypper => parse_rpm_names(&run("rpm", &["-qa", "--qf", "%{NAME}\\n"])),
+            Manager::Pacman => parse_lines(&run("pacman", &["-Qq"])),
+            Manager::Fake => vec!["gimp-data".into(), "vlc".into()],
+        }
+    }
+
     /// Busca (lenta: chamar fora da linha da tela).
     pub fn search(self, query: &str) -> Vec<Package> {
-        let run = |program: &str, args: &[&str]| -> String {
-            let out = Command::new(program).args(args).output();
-            out.map(|o| String::from_utf8_lossy(&o.stdout).to_string())
-                .unwrap_or_default()
-        };
         match self {
             Manager::Apt => {
                 let found = parse_apt_search(&run("apt-cache", &["search", "--names-only", query]));
-                let installed = parse_lines(&run("dpkg-query", &["-W", "-f=${Package}\\n"]));
-                mark_installed(found, &installed)
+                mark_installed(found, &self.installed_names())
             }
             Manager::Dnf => {
                 let found = parse_dnf_search(&run("dnf", &["search", "-q", query]));
-                let installed = parse_rpm_names(&run("rpm", &["-qa", "--qf", "%{NAME}\\n"]));
-                mark_installed(found, &installed)
+                mark_installed(found, &self.installed_names())
             }
             Manager::Pacman => parse_pacman_search(&run("pacman", &["-Ss", query])),
             Manager::Zypper => parse_zypper_search(&run("zypper", &["--quiet", "search", query])),
@@ -136,6 +149,13 @@ fn mark_installed(mut found: Vec<Package>, installed: &[String]) -> Vec<Package>
         p.installed = installed.contains(&p.name);
     }
     found
+}
+
+/// `dpkg-query -W -f='${db:Status-Abbrev} ${Package}'`: só os `ii` (instalados de
+/// verdade; `rc` é removido com a configuração ainda no disco).
+fn parse_installed_dpkg(text: &str) -> Vec<String> {
+    let installed = text.lines().filter_map(|line| line.strip_prefix("ii "));
+    installed.map(|name| name.trim().to_string()).collect()
 }
 
 fn parse_lines(text: &str) -> Vec<String> {
@@ -228,6 +248,12 @@ pub fn parse_zypper_search(text: &str) -> Vec<Package> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dpkg_instalados() {
+        let out = "ii  gimp\nrc  old-app\nii  vlc\n";
+        assert_eq!(parse_installed_dpkg(out), ["gimp", "vlc"]);
+    }
 
     #[test]
     fn apt() {
