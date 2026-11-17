@@ -1463,7 +1463,7 @@ dependencies = [
 
 [[package]]
 name = "olwm"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "bitflags 2.13.2",
  "chrono",
@@ -1479,7 +1479,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-appcenter"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "olwm-config",
  "olwm-draw",
@@ -1488,14 +1488,14 @@ dependencies = [
 
 [[package]]
 name = "olwm-apps"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "tempfile",
 ]
 
 [[package]]
 name = "olwm-config"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "mlua",
  "serde",
@@ -1504,7 +1504,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-draw"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "cosmic-text",
  "image",
@@ -1516,7 +1516,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-files"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "chrono",
  "olwm-config",
@@ -1527,7 +1527,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-greeter"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "olwm-apps",
  "olwm-config",
@@ -1538,7 +1538,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-settings"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "olwm-config",
  "olwm-system",
@@ -1547,7 +1547,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-system"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "libc",
  "tempfile",
@@ -1555,7 +1555,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-terminal"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "olwm-config",
  "olwm-draw",
@@ -1565,7 +1565,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-testclient"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "smithay-client-toolkit 0.21.1",
  "wayland-client",
@@ -1573,7 +1573,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-ui"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "olwm-config",
  "olwm-draw",

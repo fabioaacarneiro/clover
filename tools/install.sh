@@ -64,24 +64,32 @@ fi
 
 if [ "$DEPS" = 1 ] && [ -z "$DESTDIR" ]; then
     echo "==> Dependencies"
+    # Rust: só o da distro quando não há nenhum. Quem usa o rustup não pode receber os
+    # pacotes cargo/rustc (no Debian eles conflitam com o pacote rustup e o apt o
+    # removeria, trocando um Rust novo por um velho demais para o olwm).
+    if command -v cargo >/dev/null; then
+        RUST_APT="" RUST_DNF="" RUST_PACMAN=""
+    else
+        RUST_APT="cargo rustc" RUST_DNF="cargo rust" RUST_PACMAN="rust"
+    fi
     # Compilar (Rust, Wayland, DRM, entrada), rodar (login, rede, Bluetooth, som, fontes,
     # apps X11) e compilar o xwayland-satellite.
     if command -v apt-get >/dev/null; then
         sudo apt-get update
-        sudo apt-get install -y cargo rustc pkg-config clang libseat-dev libinput-dev libudev-dev \
+        sudo apt-get install -y $RUST_APT pkg-config clang libseat-dev libinput-dev libudev-dev \
             libgbm-dev libxkbcommon-dev libegl-dev libgles-dev libdrm-dev libwayland-dev \
             libxcb1-dev libxcb-cursor-dev libpam0g seatd greetd dbus-user-session xdg-utils \
             xdg-user-dirs network-manager bluez pipewire wireplumber xwayland \
             fonts-noto-core fonts-noto-color-emoji fontconfig curl xz-utils appstream
     elif command -v dnf >/dev/null; then
-        sudo dnf install -y cargo rust pkgconf-pkg-config clang libseat-devel libinput-devel \
+        sudo dnf install -y $RUST_DNF pkgconf-pkg-config clang libseat-devel libinput-devel \
             systemd-devel mesa-libgbm-devel libxkbcommon-devel mesa-libEGL-devel libdrm-devel \
             wayland-devel libxcb-devel xcb-util-cursor-devel pam seatd greetd dbus-tools \
             xdg-utils xdg-user-dirs NetworkManager bluez pipewire wireplumber \
             xorg-x11-server-Xwayland google-noto-sans-fonts google-noto-emoji-color-fonts \
             fontconfig curl xz appstream
     elif command -v pacman >/dev/null; then
-        sudo pacman -S --needed --noconfirm rust pkgconf clang seatd libinput systemd-libs mesa \
+        sudo pacman -S --needed --noconfirm $RUST_PACMAN pkgconf clang seatd libinput systemd-libs mesa \
             libxkbcommon libdrm wayland libxcb xcb-util-cursor pam greetd dbus xdg-utils \
             xdg-user-dirs networkmanager bluez pipewire wireplumber xorg-xwayland \
             noto-fonts noto-fonts-emoji fontconfig curl xz ttf-jetbrains-mono-nerd appstream
@@ -91,6 +99,12 @@ if [ "$DEPS" = 1 ] && [ -z "$DESTDIR" ]; then
 fi
 
 if [ "$BUILD" = 1 ]; then
+    # O olwm precisa do Rust 1.88 ou mais novo (o de algumas distros é mais velho).
+    RUST_MINOR=$(rustc --version 2>/dev/null | sed -n 's/^rustc 1\.\([0-9]*\).*/\1/p')
+    if [ -z "$RUST_MINOR" ] || [ "$RUST_MINOR" -lt 88 ]; then
+        echo "Rust 1.88 or newer is needed ($(rustc --version 2>/dev/null || echo 'no rustc')). Install it with rustup: https://rustup.rs" >&2
+        exit 1
+    fi
     echo "==> Building ($PROFILE)"
     if [ "$PROFILE" = release ]; then cargo build --release --workspace; else cargo build --workspace; fi
 fi

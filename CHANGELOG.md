@@ -2,6 +2,12 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.6.2 — 2026-11-17
+- `tools/install.sh`: não instala os pacotes `cargo`/`rustc` da distro quando já existe
+  um `cargo` (no Debian eles conflitam com o pacote `rustup`, e o apt o removeria);
+  para com aviso se o Rust for mais velho que 1.88.
+- `rust-version` corrigido para 1.88 (o código usa `if let ... &&`, de 1.88).
+
 ## v0.6.1 — 2026-11-17
 - Central de apps: catálogo da distro pelo `appstreamcli` (decisão D17): resultados com
   ícone (do cache do AppStream), nome e resumo, e o botão Install/Remove à direita;

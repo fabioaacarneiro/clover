@@ -102,3 +102,5 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   nunca tratar `keys` como "aconteceu uma vez".
 - Atalhos não dá para capturar apertando as teclas nas Configurações: Super+tecla é
   pego pelo olwm antes de chegar ao app. Por isso a combinação é escrita.
+- Instalação: nunca pedir os pacotes `cargo`/`rustc` da distro quando já há um `cargo`
+  (rustup). No Debian eles conflitam com o pacote `rustup` e o `apt -y` o removeria.
