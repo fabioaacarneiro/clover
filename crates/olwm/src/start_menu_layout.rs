@@ -44,9 +44,19 @@ pub const STRIP_ITEMS: [StripItem; 5] = [
     StripItem::Power,
 ];
 
-/// As opções do botão de energia.
+/// A caixinha de opções aberta por um botão da coluna (como no Windows 10).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PowerItem {
+pub enum Popup {
+    /// O botão de usuário: configurações da conta, bloquear, sair.
+    User,
+    /// O botão de energia: bloquear, suspender, desligar, reiniciar, sair.
+    Power,
+}
+
+/// Uma opção das caixinhas.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PopupItem {
+    AccountSettings,
     Lock,
     Sleep,
     ShutDown,
@@ -54,28 +64,61 @@ pub enum PowerItem {
     SignOut,
 }
 
-pub const POWER_ITEMS: [PowerItem; 5] = [
-    PowerItem::Lock,
-    PowerItem::Sleep,
-    PowerItem::ShutDown,
-    PowerItem::Restart,
-    PowerItem::SignOut,
+const USER_ITEMS: [PopupItem; 3] = [PopupItem::AccountSettings, PopupItem::Lock, PopupItem::SignOut];
+
+const POWER_ITEMS: [PopupItem; 5] = [
+    PopupItem::Lock,
+    PopupItem::Sleep,
+    PopupItem::ShutDown,
+    PopupItem::Restart,
+    PopupItem::SignOut,
 ];
 
-impl PowerItem {
+impl PopupItem {
     pub fn label(self) -> &'static str {
         match self {
-            PowerItem::Lock => "Lock",
-            PowerItem::Sleep => "Sleep",
-            PowerItem::ShutDown => "Shut down",
-            PowerItem::Restart => "Restart",
-            PowerItem::SignOut => "Sign out",
+            PopupItem::AccountSettings => "Change account settings",
+            PopupItem::Lock => "Lock",
+            PopupItem::Sleep => "Sleep",
+            PopupItem::ShutDown => "Shut down",
+            PopupItem::Restart => "Restart",
+            PopupItem::SignOut => "Sign out",
         }
     }
 }
 
-/// Largura da caixinha de opções de energia.
-pub const POWER_MENU_W: i32 = 200;
+impl Popup {
+    pub fn items(self) -> &'static [PopupItem] {
+        match self {
+            Popup::User => &USER_ITEMS,
+            Popup::Power => &POWER_ITEMS,
+        }
+    }
+
+    /// Onde a caixinha começa (à direita da coluna): a de usuário desce a partir do
+    /// botão de usuário; a de energia sobe e termina no fundo do botão de energia.
+    pub fn top(self, menu_h: i32) -> i32 {
+        match self {
+            Popup::User => strip_item_y(0, menu_h),
+            Popup::Power => {
+                let power_bottom = strip_item_y(STRIP_ITEMS.len() - 1, menu_h) + STRIP_W;
+                power_bottom - self.items().len() as i32 * ROW_H
+            }
+        }
+    }
+
+    /// O botão da coluna que abre esta caixinha.
+    pub fn of_strip(item: StripItem) -> Option<Popup> {
+        match item {
+            StripItem::User => Some(Popup::User),
+            StripItem::Power => Some(Popup::Power),
+            _ => None,
+        }
+    }
+}
+
+/// Largura das caixinhas de opções.
+pub const POPUP_W: i32 = 220;
 
 /// Uma linha da lista: a letra de um grupo ou um app (índice na lista de apps).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -131,7 +174,7 @@ pub fn max_scroll(rows: usize, menu_h: i32) -> i32 {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MenuHit {
     Strip(StripItem),
-    Power(PowerItem),
+    Popup(PopupItem),
     Search,
     /// Uma linha da lista (índice em `rows`).
     Row(usize),
@@ -148,11 +191,6 @@ pub fn strip_item_y(index: usize, menu_h: i32) -> i32 {
     menu_h - from_bottom * STRIP_W
 }
 
-/// Onde fica a caixinha de energia: logo acima do botão de energia, à direita da coluna.
-pub fn power_menu_y(menu_h: i32) -> i32 {
-    strip_item_y(STRIP_ITEMS.len() - 1, menu_h) + STRIP_W - POWER_ITEMS.len() as i32 * ROW_H
-}
-
 /// Retângulo (x, y) do bloco `i`.
 pub fn tile_pos(i: usize) -> (i32, i32) {
     let col = i as i32 % TILE_COLUMNS;
@@ -164,18 +202,27 @@ pub fn tile_pos(i: usize) -> (i32, i32) {
 }
 
 /// O que há em `(x, y)` (relativo ao canto do menu, de altura `menu_h`).
-pub fn hit(x: f64, y: f64, menu_h: i32, scroll: i32, rows: usize, tiles: usize, power_open: bool) -> MenuHit {
+pub fn hit(
+    x: f64,
+    y: f64,
+    menu_h: i32,
+    scroll: i32,
+    rows: usize,
+    tiles: usize,
+    popup: Option<Popup>,
+) -> MenuHit {
     let (xi, yi) = (x.floor() as i32, y.floor() as i32);
     if xi < 0 || yi < 0 || xi >= MENU_W || yi >= menu_h {
         return MenuHit::Outside;
     }
-    // A caixinha de energia fica por cima da lista.
-    if power_open {
-        let top = power_menu_y(menu_h);
-        let inside_x = (STRIP_W..STRIP_W + POWER_MENU_W).contains(&xi);
-        let inside_y = (top..top + POWER_ITEMS.len() as i32 * ROW_H).contains(&yi);
+    // A caixinha aberta fica por cima da lista.
+    if let Some(popup) = popup {
+        let top = popup.top(menu_h);
+        let items = popup.items();
+        let inside_x = (STRIP_W..STRIP_W + POPUP_W).contains(&xi);
+        let inside_y = (top..top + items.len() as i32 * ROW_H).contains(&yi);
         if inside_x && inside_y {
-            return MenuHit::Power(POWER_ITEMS[((yi - top) / ROW_H) as usize]);
+            return MenuHit::Popup(items[((yi - top) / ROW_H) as usize]);
         }
     }
     if xi < STRIP_W {
@@ -254,37 +301,51 @@ mod tests {
         assert_eq!(MENU_W, 680);
         // Coluna: energia no fundo, configurações acima.
         assert_eq!(
-            hit(20.0, 630.0, h, 0, 10, 3, false),
+            hit(20.0, 630.0, h, 0, 10, 3, None),
             MenuHit::Strip(StripItem::Power)
         );
         assert_eq!(
-            hit(20.0, 580.0, h, 0, 10, 3, false),
+            hit(20.0, 580.0, h, 0, 10, 3, None),
             MenuHit::Strip(StripItem::Settings)
         );
-        assert_eq!(hit(20.0, 100.0, h, 0, 10, 3, false), MenuHit::Inside);
+        assert_eq!(hit(20.0, 100.0, h, 0, 10, 3, None), MenuHit::Inside);
         // Busca e linhas (com rolagem).
-        assert_eq!(hit(100.0, 10.0, h, 0, 10, 3, false), MenuHit::Search);
-        assert_eq!(hit(100.0, 45.0, h, 0, 10, 3, false), MenuHit::Row(0));
-        assert_eq!(hit(100.0, 45.0, h, 72, 10, 3, false), MenuHit::Row(2));
-        assert_eq!(hit(100.0, 600.0, h, 0, 3, 3, false), MenuHit::Inside);
+        assert_eq!(hit(100.0, 10.0, h, 0, 10, 3, None), MenuHit::Search);
+        assert_eq!(hit(100.0, 45.0, h, 0, 10, 3, None), MenuHit::Row(0));
+        assert_eq!(hit(100.0, 45.0, h, 72, 10, 3, None), MenuHit::Row(2));
+        assert_eq!(hit(100.0, 600.0, h, 0, 3, 3, None), MenuHit::Inside);
         // Blocos: o primeiro em (376, 8), o quarto na segunda linha.
         assert_eq!(tile_pos(0), (376, 8));
-        assert_eq!(hit(380.0, 10.0, h, 0, 10, 4, false), MenuHit::Tile(0));
-        assert_eq!(hit(380.0, 110.0, h, 0, 10, 4, false), MenuHit::Tile(3));
-        assert_eq!(hit(380.0, 110.0, h, 0, 10, 3, false), MenuHit::Inside);
+        assert_eq!(hit(380.0, 10.0, h, 0, 10, 4, None), MenuHit::Tile(0));
+        assert_eq!(hit(380.0, 110.0, h, 0, 10, 4, None), MenuHit::Tile(3));
+        assert_eq!(hit(380.0, 110.0, h, 0, 10, 3, None), MenuHit::Inside);
         // Energia aberta: as opções ficam por cima da lista.
-        let top = power_menu_y(h);
+        let top = Popup::Power.top(h);
+        let power = Some(Popup::Power);
         assert_eq!(
-            hit(100.0, (top + 5) as f64, h, 0, 30, 3, true),
-            MenuHit::Power(PowerItem::Lock)
+            hit(100.0, (top + 5) as f64, h, 0, 30, 3, power),
+            MenuHit::Popup(PopupItem::Lock)
         );
         assert_eq!(
-            hit(100.0, (top + 4 * ROW_H + 5) as f64, h, 0, 30, 3, true),
-            MenuHit::Power(PowerItem::SignOut)
+            hit(100.0, (top + 4 * ROW_H + 5) as f64, h, 0, 30, 3, power),
+            MenuHit::Popup(PopupItem::SignOut)
         );
+        // Usuário aberto: desce a partir do botão de usuário.
+        let top = Popup::User.top(h);
+        assert_eq!(top, strip_item_y(0, h));
+        let user = Some(Popup::User);
+        assert_eq!(
+            hit(100.0, (top + 5) as f64, h, 0, 30, 3, user),
+            MenuHit::Popup(PopupItem::AccountSettings)
+        );
+        assert_eq!(
+            hit(100.0, (top + 2 * ROW_H + 5) as f64, h, 0, 30, 3, user),
+            MenuHit::Popup(PopupItem::SignOut)
+        );
+        assert_eq!(Popup::of_strip(StripItem::Documents), None);
         // Fora.
-        assert_eq!(hit(-1.0, 10.0, h, 0, 10, 3, false), MenuHit::Outside);
-        assert_eq!(hit(700.0, 10.0, h, 0, 10, 3, false), MenuHit::Outside);
+        assert_eq!(hit(-1.0, 10.0, h, 0, 10, 3, None), MenuHit::Outside);
+        assert_eq!(hit(700.0, 10.0, h, 0, 10, 3, None), MenuHit::Outside);
     }
 
     #[test]

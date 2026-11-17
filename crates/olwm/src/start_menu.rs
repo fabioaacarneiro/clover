@@ -25,9 +25,8 @@ use smithay::{
 
 use crate::render::OlwmElement;
 use crate::start_menu_layout::{
-    LIST_W, MENU_W, MenuHit, POWER_ITEMS, POWER_MENU_W, PowerItem, ROW_H, Row, SEARCH_H, STRIP_ITEMS,
-    STRIP_W, StripItem, TILE, build_rows, first_app_row, hit, max_scroll, power_menu_y, strip_item_y,
-    tile_pos,
+    LIST_W, MENU_W, MenuHit, POPUP_W, Popup, PopupItem, ROW_H, Row, SEARCH_H, STRIP_ITEMS, STRIP_W,
+    StripItem, TILE, build_rows, first_app_row, hit, max_scroll, strip_item_y, tile_pos,
 };
 use crate::state::Olwm;
 
@@ -48,7 +47,8 @@ pub struct StartMenu {
     /// A linha escolhida pelo teclado (índice em `rows`).
     selected: Option<usize>,
     hover: Option<MenuHit>,
-    power_open: bool,
+    /// A caixinha aberta (usuário ou energia).
+    popup: Option<Popup>,
     /// O desenho atual: (o que mudou, buffer, tamanho em pixels).
     drawn: Option<(String, MemoryRenderBuffer, (i32, i32))>,
 }
@@ -112,7 +112,7 @@ impl Olwm {
             m.scroll,
             m.rows.len(),
             m.tiles.len(),
-            m.power_open,
+            m.popup,
         )
     }
 
@@ -143,9 +143,9 @@ impl Olwm {
                 }
             }
             MenuHit::Strip(item) => self.strip_clicked(item),
-            MenuHit::Power(item) => self.power_clicked(item),
+            MenuHit::Popup(item) => self.popup_clicked(item),
             MenuHit::Search | MenuHit::Inside => {
-                self.start_menu.power_open = false;
+                self.start_menu.popup = None;
                 self.dirty = true;
             }
         }
@@ -247,35 +247,35 @@ impl Olwm {
     }
 
     fn strip_clicked(&mut self, item: StripItem) {
-        let command = match item {
-            StripItem::User => None,
-            StripItem::Documents => Some("$file_manager \"$(xdg-user-dir DOCUMENTS)\"".to_string()),
-            StripItem::Pictures => Some("$file_manager \"$(xdg-user-dir PICTURES)\"".to_string()),
-            StripItem::Settings => Some("olwm-settings".to_string()),
-            StripItem::Power => {
-                self.start_menu.power_open = !self.start_menu.power_open;
-                self.dirty = true;
-                return;
-            }
-        };
-        if let Some(command) = command {
-            self.spawn(&command);
-            self.close_start_menu();
+        // Usuário e energia abrem (ou fecham) a caixinha deles.
+        if let Some(popup) = Popup::of_strip(item) {
+            let m = &mut self.start_menu;
+            m.popup = if m.popup == Some(popup) { None } else { Some(popup) };
+            self.dirty = true;
+            return;
         }
+        let command = match item {
+            StripItem::Documents => "$file_manager \"$(xdg-user-dir DOCUMENTS)\"",
+            StripItem::Pictures => "$file_manager \"$(xdg-user-dir PICTURES)\"",
+            _ => "olwm-settings",
+        };
+        self.spawn(command);
+        self.close_start_menu();
     }
 
-    fn power_clicked(&mut self, item: PowerItem) {
+    fn popup_clicked(&mut self, item: PopupItem) {
         self.close_start_menu();
         match item {
-            PowerItem::Lock => self.lock_screen(),
-            PowerItem::Sleep => {
+            PopupItem::AccountSettings => self.spawn("olwm-settings users"),
+            PopupItem::Lock => self.lock_screen(),
+            PopupItem::Sleep => {
                 // Bloqueia antes de suspender (ao acordar, pede a senha).
                 self.lock_screen();
                 self.spawn("systemctl suspend");
             }
-            PowerItem::ShutDown => self.spawn("systemctl poweroff"),
-            PowerItem::Restart => self.spawn("systemctl reboot"),
-            PowerItem::SignOut => self.loop_signal.stop(),
+            PopupItem::ShutDown => self.spawn("systemctl poweroff"),
+            PopupItem::Restart => self.spawn("systemctl reboot"),
+            PopupItem::SignOut => self.loop_signal.stop(),
         }
     }
 
@@ -295,13 +295,13 @@ impl Olwm {
         }
         let m = &self.start_menu;
         let key = format!(
-            "{scale}|{}|{}|{}|{:?}|{:?}|{}|{}|{}",
+            "{scale}|{}|{}|{}|{:?}|{:?}|{:?}|{}|{}",
             m.search,
             m.scroll,
             m.rows.len(),
             m.hover,
             m.selected,
-            m.power_open,
+            m.popup,
             m.area.size.h,
             self.theme_generation
         );
@@ -413,19 +413,19 @@ impl Olwm {
                 },
             });
         }
-        if m.power_open {
-            let top = power_menu_y(h);
-            let box_h = POWER_ITEMS.len() as i32 * ROW_H;
+        if let Some(popup) = m.popup {
+            let top = popup.top(h);
+            let box_h = popup.items().len() as i32 * ROW_H;
             items.push(Placed {
-                rect: [STRIP_W, top, POWER_MENU_W, box_h],
-                item: MenuItem::PowerBox,
+                rect: [STRIP_W, top, POPUP_W, box_h],
+                item: MenuItem::PopupBox,
             });
-            for (i, item) in POWER_ITEMS.iter().enumerate() {
-                let hover = m.hover == Some(MenuHit::Power(*item));
-                let rect = [STRIP_W, top + i as i32 * ROW_H, POWER_MENU_W, ROW_H];
+            for (i, item) in popup.items().iter().enumerate() {
+                let hover = m.hover == Some(MenuHit::Popup(*item));
+                let rect = [STRIP_W, top + i as i32 * ROW_H, POPUP_W, ROW_H];
                 items.push(Placed {
                     rect,
-                    item: MenuItem::PowerRow {
+                    item: MenuItem::PopupRow {
                         label: item.label(),
                         hover,
                     },

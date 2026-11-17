@@ -47,3 +47,19 @@ click
 sleep 0.2
 shot outside.png
 expect outside.png 300 130 0063B1
+
+# Botão de usuário (o primeiro da coluna, em 24,544): abre a caixinha com "Change
+# account settings", "Lock" e "Sign out" à direita da coluna (de 48 a 268).
+action start_menu
+move 24 544
+click
+sleep 0.3
+shot user.png
+expect user.png 150 538 2B2B2B
+# "Change account settings" abre as Configurações na página de contas.
+move 150 538
+click
+sleep 2
+shot accounts.png
+# A barra azul do menu lateral fica em Accounts.
+expect accounts.png 164 582 0078D7

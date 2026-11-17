@@ -2,6 +2,12 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.6.0 — 2026-11-17
+- **Etapa 7 concluída** (menu Iniciar; MINOR = 6 etapas fechadas).
+- Menu Iniciar: o botão de usuário abre uma caixinha como a do Windows 10 ("Change
+  account settings" abre as Configurações em Accounts, "Lock", "Sign out"). A caixinha
+  de energia e a de usuário são o mesmo código (`Popup` no `start_menu_layout.rs`).
+
 ## v0.5.0 — 2026-11-17
 - **Etapa 4 concluída** (tiling i3; MINOR = 5 etapas fechadas).
 - Configurações → Shortcuts: mudar a combinação ou a ação de um atalho, criar

@@ -38,9 +38,9 @@ pub enum MenuItem<'a> {
         hover: bool,
     },
     /// Fundo da caixinha de energia.
-    PowerBox,
+    PopupBox,
     /// Uma opção de energia.
-    PowerRow { label: &'a str, hover: bool },
+    PopupRow { label: &'a str, hover: bool },
 }
 
 /// Um item no retângulo `[x, y, w, h]` (pontos lógicos, relativos ao menu).
@@ -164,11 +164,11 @@ pub fn render_start_menu(
                     &st,
                 );
             }
-            MenuItem::PowerBox => {
+            MenuItem::PopupBox => {
                 fill_rect(&mut pm, x, y, rw, rh, Color::hex(0x2B2B2B));
                 stroke_rect(&mut pm, x, y, rw, rh, px(1).max(1), Color::hex(0x474747));
             }
-            MenuItem::PowerRow { label, hover } => {
+            MenuItem::PopupRow { label, hover } => {
                 if *hover {
                     fill_rect(&mut pm, x, y, rw, rh, c.menu_hover);
                 }

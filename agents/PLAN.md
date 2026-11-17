@@ -62,9 +62,9 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 6.4 Indicadores: rede, Wi-Fi, Bluetooth, volume (com controle e rodinha), bateria
 - [x] 6.5 Relógio (formato configurável) com calendário grande (setas de mês, hoje destacado)
 
-## Etapa 7 — Menu Iniciar estilo Windows 10
+## Etapa 7 — Menu Iniciar estilo Windows 10 ✅
 - [x] 7.1 Lista de apps (A–Z, arquivos `.desktop`), busca ao digitar
-- [~] 7.2 Coluna da esquerda (documentos, imagens, energia feitos; usuário sem ação ainda; configurações abre `olwm-settings`, que ainda não existe — etapa 9)
+- [x] 7.2 Coluna da esquerda: usuário (configurações da conta, bloquear, sair), documentos, imagens, configurações, energia
 - [x] 7.3 Blocos fixados (flat, sem live tiles animados) — pelo `start_menu.pinned` do config
 
 ## Etapa 8 — Papel de parede
