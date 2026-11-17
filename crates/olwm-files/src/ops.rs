@@ -1,0 +1,245 @@
+//! Copiar e mover arquivos e pastas (colar, arrastar).
+//!
+//! As funções daqui são simples e testadas; quem chama é o `Job`, que roda tudo numa
+//! thread para a janela não travar copiando uma pasta grande.
+
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc;
+
+/// Nome livre para uma cópia em `dir`, como o Windows: `a.txt`, `a - Copy.txt`,
+/// `a - Copy (2).txt`...
+pub fn copy_name(dir: &Path, name: &str) -> String {
+    if !dir.join(name).exists() {
+        return name.to_string();
+    }
+    let (stem, ext) = split_extension(name);
+    let first = format!("{stem} - Copy{ext}");
+    if !dir.join(&first).exists() {
+        return first;
+    }
+    (2..)
+        .map(|n| format!("{stem} - Copy ({n}){ext}"))
+        .find(|candidate| !dir.join(candidate).exists())
+        .unwrap_or(first)
+}
+
+/// `foto.jpg` → (`foto`, `.jpg`); `.bashrc` e `pasta` ficam sem extensão.
+fn split_extension(name: &str) -> (&str, &str) {
+    match name.rfind('.') {
+        Some(dot) if dot > 0 => (&name[..dot], &name[dot..]),
+        _ => (name, ""),
+    }
+}
+
+/// Não deixa pôr uma pasta dentro dela mesma (ou de uma subpasta dela).
+fn check_not_inside(source: &Path, dest_dir: &Path) -> io::Result<()> {
+    if dest_dir.starts_with(source) {
+        let name = source.file_name().unwrap_or_default().to_string_lossy();
+        return Err(io::Error::other(format!("cannot put {name} inside itself")));
+    }
+    Ok(())
+}
+
+/// Copia `source` (arquivo, pasta inteira ou atalho) para dentro de `dest_dir`.
+/// Devolve o caminho da cópia.
+pub fn copy_into(source: &Path, dest_dir: &Path) -> io::Result<PathBuf> {
+    check_not_inside(source, dest_dir)?;
+    let name = source
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned();
+    let target = dest_dir.join(copy_name(dest_dir, &name));
+    copy_tree(source, &target)?;
+    Ok(target)
+}
+
+/// Copia um item para `target` (que ainda não existe); pastas, com tudo dentro.
+fn copy_tree(source: &Path, target: &Path) -> io::Result<()> {
+    let kind = std::fs::symlink_metadata(source)?.file_type();
+    if kind.is_symlink() {
+        // O atalho continua apontando para o mesmo lugar.
+        let points_to = std::fs::read_link(source)?;
+        return std::os::unix::fs::symlink(points_to, target);
+    }
+    if kind.is_dir() {
+        std::fs::create_dir(target)?;
+        for entry in std::fs::read_dir(source)? {
+            let entry = entry?;
+            copy_tree(&entry.path(), &target.join(entry.file_name()))?;
+        }
+        return Ok(());
+    }
+    std::fs::copy(source, target).map(|_| ())
+}
+
+/// Move `source` para dentro de `dest_dir`. No mesmo disco é só trocar de lugar;
+/// entre discos, copia e apaga o original.
+pub fn move_into(source: &Path, dest_dir: &Path) -> io::Result<PathBuf> {
+    check_not_inside(source, dest_dir)?;
+    let name = source
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned();
+    // Mover para a mesma pasta não faz nada.
+    if source.parent() == Some(dest_dir) {
+        return Ok(source.to_path_buf());
+    }
+    let target = dest_dir.join(copy_name(dest_dir, &name));
+    match std::fs::rename(source, &target) {
+        Ok(()) => Ok(target),
+        Err(e) if e.kind() == io::ErrorKind::CrossesDevices => {
+            copy_tree(source, &target)?;
+            remove_tree(source)?;
+            Ok(target)
+        }
+        Err(e) => Err(e),
+    }
+}
+
+/// Apaga de vez (sem lixeira): arquivo, atalho ou pasta inteira.
+pub fn remove_tree(path: &Path) -> io::Result<()> {
+    let kind = std::fs::symlink_metadata(path)?.file_type();
+    if kind.is_dir() {
+        std::fs::remove_dir_all(path)
+    } else {
+        std::fs::remove_file(path)
+    }
+}
+
+/// Um colar (ou arrastar) em andamento numa thread.
+pub struct Job {
+    /// Para mostrar enquanto roda: "Copying 3 items…".
+    pub label: String,
+    done: mpsc::Receiver<Result<usize, String>>,
+}
+
+impl Job {
+    /// Começa a copiar (`cut = false`) ou mover os `sources` para `dest_dir`. `wake`
+    /// acorda a janela quando terminar.
+    pub fn start(
+        sources: Vec<PathBuf>,
+        dest_dir: PathBuf,
+        cut: bool,
+        wake: impl Fn() + Send + 'static,
+    ) -> Job {
+        let verb = if cut { "Moving" } else { "Copying" };
+        let label = format!("{verb} {}…", items_label(sources.len()));
+        let (sender, done) = mpsc::channel();
+        std::thread::spawn(move || {
+            let result = run(&sources, &dest_dir, cut);
+            let _ = sender.send(result);
+            wake();
+        });
+        Job { label, done }
+    }
+
+    /// `Some` quando terminou: quantos itens deram certo, ou o primeiro erro.
+    pub fn finished(&self) -> Option<Result<usize, String>> {
+        self.done.try_recv().ok()
+    }
+}
+
+/// Faz o trabalho: para no primeiro erro (como o Windows, que pergunta).
+fn run(sources: &[PathBuf], dest_dir: &Path, cut: bool) -> Result<usize, String> {
+    for source in sources {
+        let result = if cut {
+            move_into(source, dest_dir)
+        } else {
+            copy_into(source, dest_dir)
+        };
+        if let Err(e) = result {
+            let name = source.file_name().unwrap_or_default().to_string_lossy();
+            return Err(format!("{name}: {e}"));
+        }
+    }
+    Ok(sources.len())
+}
+
+/// "1 item", "3 items".
+pub fn items_label(count: usize) -> String {
+    if count == 1 {
+        "1 item".into()
+    } else {
+        format!("{count} items")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nomes_de_copia() {
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        assert_eq!(copy_name(d, "a.txt"), "a.txt");
+        std::fs::write(d.join("a.txt"), "").unwrap();
+        assert_eq!(copy_name(d, "a.txt"), "a - Copy.txt");
+        std::fs::write(d.join("a - Copy.txt"), "").unwrap();
+        assert_eq!(copy_name(d, "a.txt"), "a - Copy (2).txt");
+        std::fs::create_dir(d.join(".config")).unwrap();
+        assert_eq!(copy_name(d, ".config"), ".config - Copy");
+    }
+
+    #[test]
+    fn copia_pasta_inteira_e_na_mesma_pasta() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("src");
+        std::fs::create_dir_all(src.join("sub")).unwrap();
+        std::fs::write(src.join("sub/x.txt"), "oi").unwrap();
+        std::os::unix::fs::symlink("sub/x.txt", src.join("link")).unwrap();
+        let dest = dir.path().join("dest");
+        std::fs::create_dir(&dest).unwrap();
+
+        let copied = copy_into(&src, &dest).unwrap();
+        assert_eq!(std::fs::read_to_string(copied.join("sub/x.txt")).unwrap(), "oi");
+        assert_eq!(
+            std::fs::read_link(copied.join("link")).unwrap(),
+            PathBuf::from("sub/x.txt")
+        );
+        assert!(src.exists());
+
+        // Colar na mesma pasta faz "src - Copy".
+        let again = copy_into(&src, dir.path()).unwrap();
+        assert_eq!(again.file_name().unwrap(), "src - Copy");
+    }
+
+    #[test]
+    fn move_e_nao_entra_em_si_mesma() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = dir.path().join("a");
+        std::fs::create_dir_all(a.join("inner")).unwrap();
+        assert!(move_into(&a, &a.join("inner")).is_err());
+        assert!(copy_into(&a, &a).is_err());
+
+        let file = dir.path().join("f.txt");
+        std::fs::write(&file, "1").unwrap();
+        let moved = move_into(&file, &a).unwrap();
+        assert!(!file.exists());
+        assert_eq!(moved, a.join("f.txt"));
+        // Mover para onde já está não muda nada.
+        assert_eq!(move_into(&moved, &a).unwrap(), moved);
+    }
+
+    #[test]
+    fn trabalho_em_segundo_plano() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("f.txt");
+        std::fs::write(&file, "1").unwrap();
+        let dest = dir.path().join("d");
+        std::fs::create_dir(&dest).unwrap();
+        let job = Job::start(vec![file.clone()], dest.clone(), false, || {});
+        assert_eq!(job.label, "Copying 1 item…");
+        let result = loop {
+            if let Some(r) = job.finished() {
+                break r;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        };
+        assert_eq!(result, Ok(1));
+        assert!(dest.join("f.txt").exists() && file.exists());
+    }
+}

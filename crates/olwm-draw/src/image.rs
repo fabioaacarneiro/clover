@@ -16,6 +16,32 @@ pub fn load_icon(path: &Path, size: u32) -> Option<Pixmap> {
     }
 }
 
+/// Miniatura de uma foto (JPEG ou PNG) para o gerenciador de arquivos: cabe num
+/// quadrado de `size` pixels, sem esticar. Decodificar uma foto grande é lento: chamar
+/// fora da thread da janela.
+pub fn thumbnail(path: &Path, size: u32) -> Option<Pixmap> {
+    let picture = crate::wallpaper::load_picture(path)?;
+    let (w, h) = (picture.width() as f32, picture.height() as f32);
+    // Nunca aumenta uma imagem menor que a miniatura.
+    let scale = (size as f32 / w.max(h)).min(1.0);
+    let out_w = ((w * scale).round() as u32).max(1);
+    let out_h = ((h * scale).round() as u32).max(1);
+    let mut out = Pixmap::new(out_w, out_h)?;
+    let paint = PixmapPaint {
+        quality: FilterQuality::Bicubic,
+        ..PixmapPaint::default()
+    };
+    out.draw_pixmap(
+        0,
+        0,
+        picture.as_ref(),
+        &paint,
+        Transform::from_scale(scale, scale),
+        None,
+    );
+    Some(out)
+}
+
 fn svg_icon(data: &[u8], size: u32) -> Option<Pixmap> {
     let tree = resvg::usvg::Tree::from_data(data, &resvg::usvg::Options::default()).ok()?;
     let (w, h) = (tree.size().width(), tree.size().height());
@@ -71,5 +97,20 @@ mod tests {
         assert_eq!(icon.pixel(12, 0).unwrap().alpha(), 0);
 
         assert!(load_icon(&dir.path().join("none.png"), 24).is_none());
+    }
+
+    #[test]
+    fn miniatura_cabe_sem_esticar() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut photo = Pixmap::new(400, 200).unwrap();
+        photo.fill(tiny_skia::Color::from_rgba8(0, 200, 0, 255));
+        let png = dir.path().join("foto.png");
+        photo.save_png(&png).unwrap();
+        let thumb = thumbnail(&png, 100).unwrap();
+        assert_eq!((thumb.width(), thumb.height()), (100, 50));
+        assert_eq!(thumb.pixel(50, 25).unwrap().green(), 200);
+        // Pequena continua do tamanho dela.
+        let thumb = thumbnail(&png, 1000).unwrap();
+        assert_eq!((thumb.width(), thumb.height()), (400, 200));
     }
 }

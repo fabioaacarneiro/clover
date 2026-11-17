@@ -20,7 +20,8 @@ Linhas do cenário:
   args OPÇÕES                     (só no começo) opções a mais para o olwm (ex.: --greeter)
   expect-exit                     o olwm tem que terminar (até 5 s) — ex.: login aceito
   png NOME L A RRGGBB RRGGBB      (só no começo) cria NOME.png (metade esquerda de uma
-                                  cor, direita de outra); no config, use $RUNTIME/NOME.png
+                                  cor, direita de outra); no config, use $RUNTIME/NOME.png;
+                                  `png home/foto.png ...` põe no HOME de teste
   mkdir CAMINHO / touch CAMINHO   (só no começo) cria pasta/arquivo no HOME de teste
   write CAMINHO TEXTO             (só no começo) escreve TEXTO num arquivo da pasta
                                   temporária do teste (ex.: terminal.lua, home/x.sh)
@@ -52,18 +53,19 @@ def run_scenario(path: Path) -> list[str]:
     lines = [l.rstrip("\n") for l in path.read_text().splitlines()]
     config = "\n".join(l[len("config "):] for l in lines if l.startswith("config "))
     config = config.replace("$RUNTIME", str(runtime))
+    # HOME de teste: os apps (arquivos, configurações) nunca veem o HOME de verdade.
+    home = runtime / "home"
+    home.mkdir()
     for l in lines:
         if l.startswith("png "):
             name, w, h, left, right = l[4:].split()
             if Image is not None:
                 img = Image.new("RGB", (int(w), int(h)), "#" + left)
                 img.paste(Image.new("RGB", (int(w) // 2, int(h)), "#" + right), (int(w) // 2, 0))
-                img.save(runtime / name)
+                target = runtime / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                img.save(target)
     (runtime / "config.lua").write_text(config or "return {}")
-
-    # HOME de teste: os apps (arquivos, configurações) nunca veem o HOME de verdade.
-    home = runtime / "home"
-    home.mkdir()
     for l in lines:
         if l.startswith("mkdir "):
             (home / l[6:].strip()).mkdir(parents=True, exist_ok=True)

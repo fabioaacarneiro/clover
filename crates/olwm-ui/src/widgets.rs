@@ -293,7 +293,7 @@ impl Ui<'_> {
     }
 
     /// Ctrl+`letter` foi apertado neste quadro (com ou sem Shift).
-    fn ctrl_pressed(&self, letter: char) -> bool {
+    pub fn ctrl_pressed(&self, letter: char) -> bool {
         let lower = letter as u32;
         let upper = letter.to_ascii_uppercase() as u32;
         self.input
@@ -331,10 +331,10 @@ impl Ui<'_> {
             // Ctrl+V cola (a primeira linha); Ctrl+C copia o campo todo (não há
             // seleção dentro do campo). Senha não se copia.
             if self.ctrl_pressed('v') {
-                self.mem.paste_request = true;
+                self.mem.paste_request = Some(crate::clipboard::PasteRequest::Text);
             }
             if self.ctrl_pressed('c') && !secret && !value.is_empty() {
-                self.mem.copy_request = Some(value.clone());
+                self.mem.copy_request = Some(crate::clipboard::CopyRequest::Text(value.clone()));
             }
             if let Some(pasted) = &self.input.pasted {
                 let line = pasted.lines().next().unwrap_or("");
@@ -376,6 +376,20 @@ impl Ui<'_> {
     pub fn image(&mut self, image: &Pixmap, size: f32) {
         let r = self.allocate(size, size);
         let (x, y) = (self.px(r.x), self.px(r.y));
+        self.pm.draw_pixmap(
+            x,
+            y,
+            image.as_ref(),
+            &Default::default(),
+            Default::default(),
+            None,
+        );
+    }
+
+    /// Desenha uma imagem com o canto em `(x, y)` (pontos), sem ocupar espaço no
+    /// layout. A imagem já deve estar em pixels da tela (tamanho × `ui.scale()`).
+    pub fn draw_image(&mut self, image: &Pixmap, x: f32, y: f32) {
+        let (x, y) = (self.px(x), self.px(y));
         self.pm.draw_pixmap(
             x,
             y,

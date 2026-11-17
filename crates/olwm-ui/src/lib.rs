@@ -15,14 +15,18 @@
 //! - `ui.rs`: o núcleo (layout, interação, desenho);
 //! - `widgets.rs`: botões, interruptores, campos, listas...;
 //! - `window.rs`: a janela Wayland (smithay-client-toolkit) que roda o app;
-//! - `clipboard.rs`: copiar e colar entre apps.
+//! - `clipboard.rs`: copiar e colar entre apps;
+//! - `file_list.rs`: arquivos na área de transferência (o formato dos gerenciadores).
 
 mod clipboard;
+pub mod file_list;
 pub mod input;
 pub mod ui;
 pub mod widgets;
 pub mod window;
 
+pub use clipboard::{CopyRequest, PasteRequest};
+pub use file_list::FileList;
 pub use input::{ButtonEvent, Input, Key, KeyPress, MouseButton};
 pub use olwm_config::{Color, Theme};
 pub use ui::{Memory, Rect, Response, Ui};

@@ -77,6 +77,9 @@ pub struct Input {
     pub focus_changed: bool,
     /// Texto que chegou da área de transferência (depois de `ui.request_paste()`).
     pub pasted: Option<String>,
+    /// Arquivos que chegaram da área de transferência (depois de
+    /// `ui.request_paste_files()`).
+    pub pasted_files: Option<crate::file_list::FileList>,
 }
 
 impl Input {
@@ -92,5 +95,6 @@ impl Input {
         self.buttons.clear();
         self.focus_changed = false;
         self.pasted = None;
+        self.pasted_files = None;
     }
 }

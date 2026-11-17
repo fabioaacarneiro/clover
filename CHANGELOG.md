@@ -2,6 +2,23 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.4.0 — 2026-11-17
+- **Etapa 10 concluída** (gerenciador de arquivos; MINOR = 4 etapas fechadas).
+- `olwm-files`: escolher vários itens (Ctrl+clique, Shift+clique, Ctrl+A); Cut, Copy e
+  Paste (botões e Ctrl+X/C/V) copiando ou movendo numa thread, com "nome - Copy" ao
+  colar na mesma pasta; arrastar itens para uma pasta da lista ou do acesso rápido
+  (move; com Ctrl, copia; na lixeira, apaga); modo "Large icons" com miniaturas das
+  fotos JPEG/PNG (numa thread); na lixeira, "Original location", Restore, Delete
+  permanently e Empty trash (com pergunta). Título "Trash" na lixeira.
+- `olwm-ui`: a área de transferência leva listas de arquivos
+  (`x-special/gnome-copied-files`, `text/uri-list`, recortar do KDE), para copiar e
+  colar com outros gerenciadores de arquivos (`ui.copy_files`,
+  `ui.request_paste_files`, `Input::pasted_files`); `ui.draw_image`; `ctrl_pressed`
+  público.
+- `olwm-draw`: `image::thumbnail`.
+- `tools/ui-test.py`: `png home/...` cria a imagem no HOME de teste.
+- Cenário novo `24-files-clipboard`.
+
 ## v0.3.15 — 2026-11-17
 Correções do primeiro teste na sessão de verdade (pela tela de login):
 - Seta do mouse aos saltos (touchpad "absurdamente lento"): mexer o ponteiro não

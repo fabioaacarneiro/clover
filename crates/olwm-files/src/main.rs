@@ -1,21 +1,56 @@
 //! Gerenciador de arquivos do olwm, no estilo do Explorador do Windows 10 escuro:
 //! acesso rápido à esquerda, barra com voltar/avançar/subir e o endereço, e a lista
-//! em detalhes (nome, data, tipo, tamanho).
+//! em detalhes (nome, data, tipo, tamanho) ou em ícones grandes com miniaturas.
 //!
 //! Uso: `olwm-files [pasta]` (sem pasta: a pasta pessoal).
+//!
+//! Partes:
+//! - `main.rs`: o estado e as ações (abrir, renomear, copiar, colar, lixeira);
+//! - `view.rs`: o desenho (barra, lista, ícones, arrastar);
+//! - `listing.rs`: ler pastas; `selection.rs`: os itens escolhidos;
+//! - `ops.rs`: copiar e mover (numa thread); `trash.rs`: a lixeira;
+//! - `thumbs.rs`: miniaturas das fotos (numa thread).
 
 mod listing;
+mod ops;
+mod selection;
+mod thumbs;
 mod trash;
+mod view;
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use olwm_draw::file_icons::FileIcon;
-use olwm_ui::{App, Key, Rect, Ui};
+use olwm_ui::{App, FileList, Key, Ui, Waker};
 
-use listing::{Entry, human_size, kind_label, read_dir, unique_name, user_dirs};
+use listing::{Entry, read_dir, unique_name};
+use ops::{Job, items_label};
+use selection::Selection;
+use thumbs::Thumbnails;
 
-/// Altura de cada linha da lista.
-const ROW_H: f32 = 28.0;
+/// Lista em detalhes ou ícones grandes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ViewMode {
+    Details,
+    Icons,
+}
+
+/// Pergunta antes de apagar de vez.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Confirm {
+    EmptyTrash,
+    DeleteForever(Vec<String>),
+}
+
+/// Itens sendo arrastados com o mouse.
+struct Drag {
+    names: Vec<String>,
+    /// Onde o botão foi apertado (o arrastar só começa depois de alguns pontos).
+    start: (f32, f32),
+    moving: bool,
+    /// A pasta sob o mouse neste quadro (onde vai soltar).
+    target: Option<PathBuf>,
+}
 
 struct Files {
     home: PathBuf,
@@ -24,13 +59,22 @@ struct Files {
     back: Vec<PathBuf>,
     forward: Vec<PathBuf>,
     entries: Vec<Entry>,
-    selected: Option<usize>,
+    selection: Selection,
     show_hidden: bool,
+    view: ViewMode,
     /// O texto da barra de endereço.
     address: String,
     /// Renomeando: (índice, nome novo, já pôs o foco no campo).
     renaming: Option<(usize, String, bool)>,
     message: Option<String>,
+    /// Copiar ou mover em andamento.
+    job: Option<Job>,
+    drag: Option<Drag>,
+    confirm: Option<Confirm>,
+    /// Na lixeira: de onde veio cada item.
+    origins: HashMap<String, PathBuf>,
+    thumbs: Thumbnails,
+    waker: Option<Waker>,
 }
 
 impl Files {
@@ -44,15 +88,26 @@ impl Files {
             back: Vec::new(),
             forward: Vec::new(),
             entries: Vec::new(),
-            selected: None,
+            selection: Selection::default(),
             show_hidden: false,
+            view: ViewMode::Details,
             address: String::new(),
             renaming: None,
             message: None,
+            job: None,
+            drag: None,
+            confirm: None,
+            origins: HashMap::new(),
+            thumbs: Thumbnails::new(),
+            waker: None,
         };
         files.load(start);
         files
     }
+
+    // ---------------------------------------------------------------------
+    // Navegar
+    // ---------------------------------------------------------------------
 
     /// Mostra uma pasta (sem mexer no histórico).
     fn load(&mut self, dir: PathBuf) {
@@ -65,8 +120,24 @@ impl Files {
             Err(e) => self.message = Some(format!("Cannot open {}: {e}", dir.display())),
         }
         self.address = self.current.display().to_string();
-        self.selected = None;
+        self.selection.clear();
         self.renaming = None;
+        self.confirm = None;
+        self.load_origins();
+    }
+
+    /// Na lixeira, a coluna "Original location".
+    fn load_origins(&mut self) {
+        self.origins.clear();
+        if !self.in_trash() {
+            return;
+        }
+        let trash = trash::trash_dir();
+        for entry in &self.entries {
+            if let Some(path) = trash::original_path(&trash, &entry.name) {
+                self.origins.insert(entry.name.clone(), path);
+            }
+        }
     }
 
     /// Vai para outra pasta (guardando a atual para o "voltar").
@@ -99,12 +170,58 @@ impl Files {
         }
     }
 
+    /// Lê a pasta de novo, mantendo a escolha e a mensagem.
     fn reload(&mut self) {
+        let selection = self.selection.clone();
+        let message = self.message.clone();
         let dir = self.current.clone();
-        let selected = self.selected;
         self.load(dir);
-        self.selected = selected.filter(|i| *i < self.entries.len());
+        self.selection = selection;
+        self.selection.keep_only(&self.names());
+        if self.message.is_none() {
+            self.message = message;
+        }
     }
+
+    /// A pasta mostrada é a da lixeira.
+    fn in_trash(&self) -> bool {
+        self.current == trash::trash_dir().join("files")
+    }
+
+    // ---------------------------------------------------------------------
+    // Itens escolhidos
+    // ---------------------------------------------------------------------
+
+    /// Os nomes na ordem da lista.
+    fn names(&self) -> Vec<String> {
+        self.entries.iter().map(|e| e.name.clone()).collect()
+    }
+
+    fn index_of(&self, name: &str) -> Option<usize> {
+        self.entries.iter().position(|e| e.name == name)
+    }
+
+    /// Os itens escolhidos, na ordem da lista.
+    fn selected_entries(&self) -> Vec<Entry> {
+        let entries = self.entries.iter();
+        entries
+            .filter(|e| self.selection.contains(&e.name))
+            .cloned()
+            .collect()
+    }
+
+    fn selected_paths(&self) -> Vec<PathBuf> {
+        self.selected_entries().into_iter().map(|e| e.path).collect()
+    }
+
+    /// O item principal da escolha (Enter, F2).
+    fn main_index(&self) -> Option<usize> {
+        self.selection.main().and_then(|name| self.index_of(name))
+    }
+
+    // ---------------------------------------------------------------------
+    // Ações
+    // ---------------------------------------------------------------------
 
     /// Abre o item: pasta → entra; arquivo → o app padrão do sistema (`xdg-open`).
     fn open(&mut self, index: usize) {
@@ -126,8 +243,8 @@ impl Files {
             Ok(()) => {
                 self.reload();
                 // Já entra renomeando, como no Windows.
-                if let Some(i) = self.entries.iter().position(|e| e.name == name) {
-                    self.selected = Some(i);
+                if let Some(i) = self.index_of(&name) {
+                    self.selection.set(&name);
                     self.renaming = Some((i, name, false));
                 }
             }
@@ -135,13 +252,9 @@ impl Files {
         }
     }
 
-    fn delete_selected(&mut self) {
-        let Some(entry) = self.selected.and_then(|i| self.entries.get(i)).cloned() else {
-            return;
-        };
-        match trash::move_to_trash(&entry.path, &trash::trash_dir()) {
-            Ok(()) => self.reload(),
-            Err(e) => self.message = Some(format!("Cannot delete {}: {e}", entry.name)),
+    fn start_rename(&mut self) {
+        if let Some(i) = self.main_index() {
+            self.renaming = Some((i, self.entries[i].name.clone(), false));
         }
     }
 
@@ -164,154 +277,127 @@ impl Files {
         match std::fs::rename(&entry.path, &target) {
             Ok(()) => {
                 self.reload();
-                self.selected = self.entries.iter().position(|e| e.name == new_name);
+                self.selection.set(&new_name);
             }
             Err(e) => self.message = Some(format!("Cannot rename: {e}")),
         }
     }
 
-    // ---------------------------------------------------------------------
-    // Tela
-    // ---------------------------------------------------------------------
-
-    fn toolbar(&mut self, ui: &mut Ui) {
-        ui.row(|ui| {
-            if ui.button("\u{2190}").clicked {
-                self.go_back();
-            }
-            if ui.button("\u{2192}").clicked {
-                self.go_forward();
-            }
-            if ui.button("\u{2191}").clicked {
-                self.go_up();
-            }
-            ui.text_input("address", &mut self.address, "Address");
-            if ui.button("Go").clicked {
-                let dir = PathBuf::from(self.address.trim());
-                self.go(dir);
-            }
-        });
-        ui.row(|ui| {
-            if ui.button("New folder").clicked {
-                self.new_folder();
-            }
-            if ui.button("Rename").clicked
-                && let Some(i) = self.selected
-            {
-                self.renaming = Some((i, self.entries[i].name.clone(), false));
-            }
-            if ui.button("Delete").clicked {
-                self.delete_selected();
-            }
-            let mut hidden = self.show_hidden;
-            if ui.checkbox("Hidden items", &mut hidden).changed {
-                self.show_hidden = hidden;
-                self.reload();
-            }
-        });
-    }
-
-    fn quick_access(&mut self, ui: &mut Ui) {
-        ui.padding(8.0);
-        ui.label_dim("Quick access");
-        let mut places = vec![("Home".to_string(), self.home.clone())];
-        places.extend(user_dirs(&self.home));
-        places.push(("Trash".to_string(), trash::trash_dir().join("files")));
-        places.push(("File system".to_string(), PathBuf::from("/")));
-        for (label, path) in places {
-            if ui.nav_item(&label, self.current == path).clicked {
-                self.go(path);
-            }
-        }
-    }
-
-    /// Cabeçalho das colunas e as linhas.
-    fn details(&mut self, ui: &mut Ui) {
-        let header = ui.allocate(0.0, 24.0);
-        let dim = ui.theme().colors.text_dim;
-        let cols = columns(header);
-        for (label, x) in [
-            ("Name", cols[0]),
-            ("Date modified", cols[1]),
-            ("Type", cols[2]),
-            ("Size", cols[3]),
-        ] {
-            ui.draw_text_in(label, header, x, 13.0, dim);
-        }
-        let mut open = None;
-        ui.scroll_area("list", 0.0, |ui| {
-            for i in 0..self.entries.len() {
-                if let Some(index) = self.row(ui, i) {
-                    open = Some(index);
-                }
-            }
-        });
-        if let Some(i) = open {
-            self.open(i);
-        }
-    }
-
-    /// Uma linha da lista. Devolve o índice se for para abrir (duplo clique).
-    fn row(&mut self, ui: &mut Ui, i: usize) -> Option<usize> {
-        let entry = self.entries[i].clone();
-        let r = ui.allocate(0.0, ROW_H);
-        let id = olwm_ui::widgets::id_from(&entry.name);
-        let resp = ui.interact(id, r);
-        let c = ui.theme().colors.clone();
-        let selected = self.selected == Some(i);
-        if selected {
-            ui.fill(r, c.control_pressed);
-        } else if resp.hovered {
-            ui.fill(r, c.control);
-        }
-        if resp.clicked {
-            self.selected = Some(i);
-        }
-        let cols = columns(r);
-        let icon = if entry.is_dir {
-            FileIcon::Folder
-        } else {
-            FileIcon::File
-        };
-        ui.file_icon(icon, r.x + 8.0, r.y + (ROW_H - 16.0) / 2.0, 16.0);
-
-        let renaming_this = matches!(&self.renaming, Some((index, _, _)) if *index == i);
-        if renaming_this {
-            self.rename_field(ui, r);
-        } else {
-            let name_box = Rect::new(r.x, r.y, cols[1] - r.x - 8.0, r.h);
-            ui.draw_text_in(&entry.name, name_box, cols[0], 14.0, c.window_text);
-        }
-        if let Some(time) = entry.modified {
-            let date = chrono::DateTime::<chrono::Local>::from(time)
-                .format("%d/%m/%Y %H:%M")
-                .to_string();
-            ui.draw_text_in(&date, r, cols[1], 14.0, c.text_dim);
-        }
-        ui.draw_text_in(&kind_label(&entry), r, cols[2], 14.0, c.text_dim);
-        if !entry.is_dir {
-            ui.draw_text_in(&human_size(entry.size), r, cols[3], 14.0, c.text_dim);
-        }
-        resp.double_clicked.then_some(i)
-    }
-
-    /// O campo de renomear, no lugar do nome.
-    fn rename_field(&mut self, ui: &mut Ui, row: Rect) {
-        let Some((_, name, focused)) = self.renaming.as_mut() else {
+    /// Delete: para a lixeira (dentro da lixeira, pergunta e apaga de vez).
+    fn delete_selected(&mut self) {
+        let names = self.selection.names_in(&self.names());
+        if names.is_empty() {
             return;
-        };
-        if !*focused {
-            ui.focus_text("rename");
-            *focused = true;
         }
-        // O campo é desenhado por cima da linha (sem ocupar espaço novo no layout).
-        let saved = ui.cursor();
-        ui.set_cursor(row.x + 30.0, row.y - 2.0);
-        // Cabe na coluna do nome (não cobre a data).
-        let width = columns(row)[1] - row.x - 40.0;
-        ui.text_input_width("rename", name, "Name", width);
-        ui.set_cursor(saved.0, saved.1);
+        if self.in_trash() {
+            self.confirm = Some(Confirm::DeleteForever(names));
+            return;
+        }
+        self.move_to_trash(self.selected_paths());
     }
+
+    fn move_to_trash(&mut self, paths: Vec<PathBuf>) {
+        let trash = trash::trash_dir();
+        for path in &paths {
+            if let Err(e) = trash::move_to_trash(path, &trash) {
+                let name = path.file_name().unwrap_or_default().to_string_lossy();
+                self.message = Some(format!("Cannot delete {name}: {e}"));
+                break;
+            }
+        }
+        self.reload();
+    }
+
+    /// A resposta "Delete" da pergunta.
+    fn confirmed(&mut self) {
+        let trash = trash::trash_dir();
+        let result = match self.confirm.take() {
+            Some(Confirm::EmptyTrash) => trash::empty(&trash),
+            Some(Confirm::DeleteForever(names)) => names
+                .iter()
+                .try_for_each(|name| trash::delete_forever(&trash, name)),
+            None => Ok(()),
+        };
+        if let Err(e) = result {
+            self.message = Some(format!("Cannot delete: {e}"));
+        }
+        self.reload();
+    }
+
+    /// Lixeira: devolve os itens escolhidos ao lugar de onde vieram.
+    fn restore_selected(&mut self) {
+        let trash = trash::trash_dir();
+        let names = self.selection.names_in(&self.names());
+        for name in &names {
+            if let Err(e) = trash::restore(&trash, name) {
+                self.message = Some(format!("Cannot restore {name}: {e}"));
+                break;
+            }
+        }
+        self.reload();
+    }
+
+    /// Ctrl+C / Ctrl+X: os caminhos vão para a área de transferência (os outros
+    /// gerenciadores de arquivos também colam).
+    fn copy(&mut self, ui: &mut Ui, cut: bool) {
+        let paths = self.selected_paths();
+        if paths.is_empty() {
+            return;
+        }
+        let verb = if cut { "Cut" } else { "Copied" };
+        self.message = Some(format!("{verb} {}", items_label(paths.len())));
+        ui.copy_files(paths, cut);
+    }
+
+    /// Colar: pede os arquivos; eles chegam num quadro seguinte (`pasted`).
+    fn paste(&mut self, ui: &mut Ui) {
+        if self.in_trash() {
+            self.message = Some("Cannot paste into the Trash".into());
+            return;
+        }
+        ui.request_paste_files();
+    }
+
+    /// Chegaram os arquivos colados: copia (ou move) para a pasta mostrada.
+    fn pasted(&mut self, list: FileList) {
+        let dest = self.current.clone();
+        self.start_job(list.paths, dest, list.cut);
+    }
+
+    /// Copia ou move numa thread (a janela segue respondendo).
+    fn start_job(&mut self, sources: Vec<PathBuf>, dest: PathBuf, cut: bool) {
+        if self.job.is_some() {
+            self.message = Some("Wait for the current copy to finish".into());
+            return;
+        }
+        let waker = self.waker.clone();
+        let wake = move || {
+            if let Some(waker) = &waker {
+                waker.wake();
+            }
+        };
+        let job = Job::start(sources, dest, cut, wake);
+        self.message = Some(job.label.clone());
+        self.job = Some(job);
+    }
+
+    /// Soltou itens arrastados numa pasta: move (com Ctrl, copia). Na lixeira, apaga.
+    fn dropped(&mut self, names: &[String], target: PathBuf, copy: bool) {
+        let paths: Vec<PathBuf> = names
+            .iter()
+            .filter_map(|name| self.index_of(name))
+            .map(|i| self.entries[i].path.clone())
+            .collect();
+        if target == trash::trash_dir().join("files") {
+            self.move_to_trash(paths);
+            return;
+        }
+        self.start_job(paths, target, !copy);
+    }
+
+    // ---------------------------------------------------------------------
+    // Teclado
+    // ---------------------------------------------------------------------
 
     fn keys(&mut self, ui: &mut Ui) {
         if self.renaming.is_some() {
@@ -330,31 +416,48 @@ impl Files {
             return;
         }
         if ui.key_pressed(Key::Enter)
-            && let Some(i) = self.selected
+            && let Some(i) = self.main_index()
         {
             self.open(i);
         }
         if ui.key_pressed(Key::Delete) {
             self.delete_selected();
         }
-        if ui.key_pressed(Key::F2)
-            && let Some(i) = self.selected
-        {
-            self.renaming = Some((i, self.entries[i].name.clone(), false));
+        if ui.key_pressed(Key::F2) {
+            self.start_rename();
         }
         if ui.key_pressed(Key::Backspace) {
             self.go_up();
         }
+        if ui.key_pressed(Key::Escape) {
+            self.selection.clear();
+            self.confirm = None;
+        }
+        self.ctrl_keys(ui);
     }
-}
 
-/// Onde começa cada coluna (nome, data, tipo, tamanho) numa linha.
-fn columns(r: Rect) -> [f32; 4] {
-    [r.x + 32.0, r.x + r.w * 0.46, r.x + r.w * 0.68, r.x + r.w * 0.86]
+    /// Ctrl+C, Ctrl+X, Ctrl+V e Ctrl+A.
+    fn ctrl_keys(&mut self, ui: &mut Ui) {
+        if ui.ctrl_pressed('c') {
+            self.copy(ui, false);
+        }
+        if ui.ctrl_pressed('x') {
+            self.copy(ui, true);
+        }
+        if ui.ctrl_pressed('v') {
+            self.paste(ui);
+        }
+        if ui.ctrl_pressed('a') {
+            self.selection.select_all(&self.names());
+        }
+    }
 }
 
 impl App for Files {
     fn title(&self) -> String {
+        if self.in_trash() {
+            return "Trash".into();
+        }
         let name = self.current.file_name().map(|n| n.to_string_lossy().to_string());
         name.unwrap_or_else(|| self.current.display().to_string())
     }
@@ -367,18 +470,39 @@ impl App for Files {
         (980, 620)
     }
 
+    fn set_waker(&mut self, waker: Waker) {
+        self.thumbs.start(waker.clone());
+        self.waker = Some(waker);
+    }
+
+    /// Miniaturas prontas e cópias terminadas pedem desenho.
+    fn tick(&mut self) -> bool {
+        let mut changed = self.thumbs.collect();
+        if let Some(result) = self.job.as_ref().and_then(Job::finished) {
+            self.job = None;
+            self.message = Some(match result {
+                Ok(count) => format!("Done: {}", items_label(count)),
+                Err(e) => format!("Stopped: {e}"),
+            });
+            self.reload();
+            changed = true;
+        }
+        changed
+    }
+
     fn ui(&mut self, ui: &mut Ui) {
+        if let Some(list) = ui.input().pasted_files.clone() {
+            self.pasted(list);
+        }
         self.keys(ui);
+        self.update_drag(ui);
         let menu_bg = ui.theme().colors.menu;
         ui.sidebar(200.0, menu_bg, |ui| self.quick_access(ui));
         ui.padding(12.0);
         self.toolbar(ui);
-        let status = match &self.message {
-            Some(m) => m.clone(),
-            None => format!("{} items", self.entries.len()),
-        };
-        ui.label_dim(&status);
-        self.details(ui);
+        self.status(ui);
+        self.items(ui);
+        self.finish_drag(ui);
     }
 }
 

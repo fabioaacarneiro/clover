@@ -1,6 +1,9 @@
 //! Lixeira no padrão do freedesktop (a mesma dos outros gerenciadores de arquivos):
 //! o arquivo vai para `~/.local/share/Trash/files/` e um `.trashinfo` em
 //! `Trash/info/` guarda de onde veio e quando (para poder restaurar).
+//!
+//! Na pasta da lixeira o gerenciador mostra `Trash/files/`; restaurar lê o `.trashinfo`
+//! do item e o devolve ao lugar; esvaziar apaga de vez as duas pastas.
 
 use std::path::{Path, PathBuf};
 
@@ -54,6 +57,54 @@ pub fn move_to_trash(path: &Path, trash: &Path) -> std::io::Result<()> {
     std::fs::rename(path, files.join(&name))
 }
 
+/// De onde veio o item `name` da lixeira (lido do `.trashinfo` dele).
+pub fn original_path(trash: &Path, name: &str) -> Option<PathBuf> {
+    let text = std::fs::read_to_string(trash.join("info").join(format!("{name}.trashinfo"))).ok()?;
+    let encoded = text.lines().find_map(|line| line.strip_prefix("Path="))?;
+    // O mesmo formato de um endereço `file://`.
+    olwm_ui::file_list::from_uri(&format!("file://{}", encoded.trim()))
+}
+
+/// Devolve o item `name` ao lugar de onde veio (recria a pasta, se ela sumiu). Não
+/// passa por cima de um arquivo que já esteja lá.
+pub fn restore(trash: &Path, name: &str) -> std::io::Result<PathBuf> {
+    let Some(original) = original_path(trash, name) else {
+        return Err(std::io::Error::other(format!(
+            "{name}: original location unknown"
+        )));
+    };
+    if original.exists() {
+        let message = format!("{} already exists", original.display());
+        return Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, message));
+    }
+    if let Some(parent) = original.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::rename(trash.join("files").join(name), &original)?;
+    let _ = std::fs::remove_file(trash.join("info").join(format!("{name}.trashinfo")));
+    Ok(original)
+}
+
+/// Apaga de vez um item da lixeira (e o `.trashinfo` dele).
+pub fn delete_forever(trash: &Path, name: &str) -> std::io::Result<()> {
+    crate::ops::remove_tree(&trash.join("files").join(name))?;
+    let _ = std::fs::remove_file(trash.join("info").join(format!("{name}.trashinfo")));
+    Ok(())
+}
+
+/// Esvazia a lixeira: apaga de vez tudo o que está nela.
+pub fn empty(trash: &Path) -> std::io::Result<()> {
+    for folder in ["files", "info"] {
+        let Ok(entries) = std::fs::read_dir(trash.join(folder)) else {
+            continue;
+        };
+        for entry in entries {
+            crate::ops::remove_tree(&entry?.path())?;
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,5 +130,49 @@ mod tests {
     #[test]
     fn encoding() {
         assert_eq!(percent_encode("/home/a b/ção"), "/home/a%20b/%C3%A7%C3%A3o");
+    }
+
+    #[test]
+    fn restaurar_e_esvaziar() {
+        let dir = tempfile::tempdir().unwrap();
+        let trash = dir.path().join("Trash");
+        let folder = dir.path().join("Docs de 2026");
+        std::fs::create_dir(&folder).unwrap();
+        let file = folder.join("ata.txt");
+        std::fs::write(&file, "1").unwrap();
+        move_to_trash(&file, &trash).unwrap();
+        assert_eq!(
+            original_path(&trash, "ata.txt"),
+            Some(std::fs::canonicalize(&folder).unwrap().join("ata.txt"))
+        );
+
+        // A pasta de origem sumiu: restaurar recria.
+        std::fs::remove_dir(&folder).unwrap();
+        restore(&trash, "ata.txt").unwrap();
+        assert!(file.exists());
+        assert!(!trash.join("files/ata.txt").exists());
+        assert!(!trash.join("info/ata.txt.trashinfo").exists());
+
+        // Já existe outro no lugar: não restaura.
+        move_to_trash(&file, &trash).unwrap();
+        std::fs::write(&file, "novo").unwrap();
+        assert!(restore(&trash, "ata.txt").is_err());
+
+        std::fs::create_dir(trash.join("files/pasta")).unwrap();
+        empty(&trash).unwrap();
+        assert_eq!(std::fs::read_dir(trash.join("files")).unwrap().count(), 0);
+        assert_eq!(std::fs::read_dir(trash.join("info")).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn apagar_de_vez() {
+        let dir = tempfile::tempdir().unwrap();
+        let trash = dir.path().join("Trash");
+        let file = dir.path().join("x");
+        std::fs::write(&file, "1").unwrap();
+        move_to_trash(&file, &trash).unwrap();
+        delete_forever(&trash, "x").unwrap();
+        assert!(!trash.join("files/x").exists());
+        assert!(!trash.join("info/x.trashinfo").exists());
     }
 }

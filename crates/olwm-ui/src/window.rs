@@ -48,7 +48,7 @@ use wayland_client::{
     protocol::{wl_keyboard, wl_output, wl_pointer, wl_seat, wl_shm, wl_surface},
 };
 
-use crate::clipboard::Clipboard;
+use crate::clipboard::{Clipboard, Pasted};
 use crate::input::{ButtonEvent, Input, Key, KeyPress, MouseButton};
 use crate::ui::{Memory, Ui};
 
@@ -158,8 +158,11 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
             runner.needs_redraw = true;
         }
         // Texto colado que chegou: vai para o próximo quadro.
-        if let Ok(text) = runner.clipboard.pasted.try_recv() {
-            runner.input.pasted = Some(text);
+        if let Ok(pasted) = runner.clipboard.pasted.try_recv() {
+            match pasted {
+                Pasted::Text(text) => runner.input.pasted = Some(text),
+                Pasted::Files(list) => runner.input.pasted_files = Some(list),
+            }
             runner.needs_redraw = true;
         }
         if runner.needs_redraw && runner.configured {
@@ -283,12 +286,12 @@ impl Runner {
 
     /// O app pediu para copiar ou colar neste quadro.
     fn clipboard_requests(&mut self) {
-        if let Some(text) = self.memory.copy_request.take() {
-            self.clipboard.copy(&self.qh, text, self.last_serial);
+        if let Some(request) = self.memory.copy_request.take() {
+            self.clipboard.copy(&self.qh, request, self.last_serial);
         }
-        if std::mem::take(&mut self.memory.paste_request) {
+        if let Some(request) = self.memory.paste_request.take() {
             let ping = self.ping.clone();
-            self.clipboard.paste(move || ping.ping());
+            self.clipboard.paste(request, move || ping.ping());
         }
     }
 
@@ -629,10 +632,10 @@ impl DataSourceHandler for Runner {
         _: &Connection,
         _: &QueueHandle<Self>,
         _: &WlDataSource,
-        _: String,
+        mime: String,
         pipe: WritePipe,
     ) {
-        self.clipboard.send(pipe);
+        self.clipboard.send(&mime, pipe);
     }
     fn cancelled(&mut self, _: &Connection, _: &QueueHandle<Self>, source: &WlDataSource) {
         self.clipboard.cancelled(source);

@@ -58,8 +58,8 @@ pub struct Memory {
     /// para a parte já desenhada mostrar o estado novo.
     pub repaint: bool,
     /// Pedidos à área de transferência neste quadro (a janela atende no fim).
-    pub copy_request: Option<String>,
-    pub paste_request: bool,
+    pub copy_request: Option<crate::clipboard::CopyRequest>,
+    pub paste_request: Option<crate::clipboard::PasteRequest>,
 }
 
 /// Resposta de um widget.
@@ -172,13 +172,25 @@ impl<'a> Ui<'a> {
 
     /// Copia o texto para a área de transferência (os outros apps podem colar).
     pub fn copy(&mut self, text: &str) {
-        self.mem.copy_request = Some(text.to_string());
+        self.mem.copy_request = Some(crate::clipboard::CopyRequest::Text(text.to_string()));
+    }
+
+    /// Copia (ou recorta, `cut`) arquivos, no formato dos gerenciadores de arquivos.
+    pub fn copy_files(&mut self, paths: Vec<std::path::PathBuf>, cut: bool) {
+        let list = crate::file_list::FileList { paths, cut };
+        self.mem.copy_request = Some(crate::clipboard::CopyRequest::Files(list));
     }
 
     /// Pede o texto da área de transferência: ele chega em `input().pasted` num
     /// quadro seguinte.
     pub fn request_paste(&mut self) {
-        self.mem.paste_request = true;
+        self.mem.paste_request = Some(crate::clipboard::PasteRequest::Text);
+    }
+
+    /// Pede os arquivos da área de transferência: chegam em `input().pasted_files`
+    /// num quadro seguinte (nada chega se o que foi copiado não for arquivo).
+    pub fn request_paste_files(&mut self) {
+        self.mem.paste_request = Some(crate::clipboard::PasteRequest::Files);
     }
 
     /// A entrada deste quadro (teclas, mouse).
