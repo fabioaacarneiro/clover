@@ -55,6 +55,7 @@ mod switcher;
 mod system_status;
 mod tiling;
 mod tiling_ops;
+mod tray;
 mod volume_flyout;
 
 mod wallpaper;
@@ -170,6 +171,10 @@ fn run(kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
     lock::init(&mut event_loop, &mut data.state);
 
     data.state.start_xwayland();
+    // A bandeja (na tela de login não há painel).
+    if !data.state.greeter {
+        tray::start(&mut event_loop, &mut data.state, matches!(kind, BackendKind::Drm));
+    }
     // Sessão de verdade: os apps iniciados pelo D-Bus/systemd (gnome-terminal e outros
     // apps GNOME) precisam saber onde está a tela do olwm.
     if matches!(kind, BackendKind::Drm) && !data.state.greeter {

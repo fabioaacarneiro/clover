@@ -30,6 +30,12 @@ pub enum ItemView<'a> {
     ShowDesktop {
         hover: bool,
     },
+    /// Um ícone da bandeja de um app (StatusNotifierItem). Sem ícone, a inicial.
+    TrayIcon {
+        icon: Option<&'a Pixmap>,
+        title: &'a str,
+        hover: bool,
+    },
     /// Um indicador da bandeja (rede, Bluetooth, volume, bateria).
     Indicator {
         indicator: crate::indicators::Indicator,
@@ -83,6 +89,9 @@ pub fn render_panel(
             ItemView::Clock { time, date, hover } => {
                 draw_clock(&mut pm, text, area, (time, date), *hover, scale, theme)
             }
+            ItemView::TrayIcon { icon, title, hover } => {
+                draw_tray_icon(&mut pm, text, area, (*icon, title), *hover, scale, theme)
+            }
             ItemView::Indicator { indicator, hover } => {
                 if *hover {
                     fill_rect(&mut pm, x0, 0, x1 - x0, h, c.panel_hover);
@@ -128,6 +137,58 @@ fn draw_start(pm: &mut Pixmap, area: [i32; 4], hover: bool, scale: f64, theme: &
 
 /// Botão de um app: só o ícone; sublinhado na cor de destaque (app aberto) e fundo
 /// mais claro quando é a janela em foco.
+/// Tamanho do ícone da bandeja (pontos lógicos), como os do Windows 10.
+pub const TRAY_ICON: i32 = 16;
+
+/// Um ícone da bandeja: a imagem de 16 pontos no meio; sem ela, a inicial do título.
+fn draw_tray_icon(
+    pm: &mut Pixmap,
+    text: &mut Text,
+    area: [i32; 4],
+    (icon, title): (Option<&Pixmap>, &str),
+    hover: bool,
+    scale: f64,
+    theme: &Theme,
+) {
+    let [x, y, w, h] = area;
+    let c = &theme.colors;
+    if hover {
+        fill_rect(pm, x, y, w, h, c.panel_hover);
+    }
+    let size = (TRAY_ICON as f64 * scale).round() as i32;
+    let (ix, iy) = (x + (w - size) / 2, y + (h - size) / 2);
+    if let Some(image) = icon {
+        // A imagem pode ter outra proporção: centraliza pelo tamanho real dela.
+        let (iw, ih) = (image.width() as i32, image.height() as i32);
+        let (cx, cy) = (x + (w - iw) / 2, y + (h - ih) / 2);
+        pm.draw_pixmap(
+            cx,
+            cy,
+            image.as_ref(),
+            &PixmapPaint::default(),
+            Transform::identity(),
+            None,
+        );
+        return;
+    }
+    let letter: String = title.chars().next().unwrap_or('?').to_uppercase().collect();
+    let style = Style {
+        family: &theme.font,
+        size: (11.0 * scale) as f32,
+        color: c.panel_text,
+    };
+    fill_rect(pm, ix, iy, size, size, c.accent);
+    let (lw, lh) = text.measure(&letter, &style);
+    text.draw(
+        pm,
+        &letter,
+        ix + ((size as f32 - lw) / 2.0) as i32,
+        iy + ((size as f32 - lh) / 2.0) as i32,
+        None,
+        &style,
+    );
+}
+
 fn draw_task(
     pm: &mut Pixmap,
     text: &mut Text,

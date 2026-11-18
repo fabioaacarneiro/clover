@@ -30,6 +30,7 @@ use crate::window_data::surface_origin;
 /// Botões do mouse (códigos do kernel Linux, `linux/input-event-codes.h`).
 pub const BTN_LEFT: u32 = 0x110;
 pub const BTN_RIGHT: u32 = 0x111;
+pub const BTN_MIDDLE: u32 = 0x112;
 
 /// Dois cliques na barra dentro deste tempo = duplo clique (maximiza/restaura).
 const DOUBLE_CLICK: Duration = Duration::from_millis(500);
@@ -174,6 +175,12 @@ impl Olwm {
                     self.suppressed_keys.insert(code);
                     return FilterResult::Intercept(Action::Nop);
                 }
+                // Menu da bandeja aberto: Esc fecha.
+                if self.tray.menu.is_some() && syms.contains(&Keysym::Escape) {
+                    self.close_tray_menu();
+                    self.suppressed_keys.insert(code);
+                    return FilterResult::Intercept(Action::Nop);
+                }
                 // Menu Iniciar aberto: as teclas são dele (digitar busca).
                 if self.start_menu.open {
                     let character = handle.modified_sym().key_char();
@@ -250,6 +257,7 @@ impl Olwm {
         };
         if !pointer.is_grabbed() && !self.is_locked() {
             self.start_menu_motion(pos);
+            self.tray_menu_motion(pos);
             self.calendar_motion(pos);
             self.volume_flyout_motion(pos);
             self.update_hover(pos);
@@ -344,6 +352,11 @@ impl Olwm {
         if self.is_locked() {
             return None;
         }
+        // Menu da bandeja aberto: clique numa linha dele, ou fora (fecha).
+        if self.tray.menu.is_some() {
+            self.tray_menu_press(pos);
+            return None;
+        }
         // Menu aberto: clique nele, ou fora (fecha). O botão Iniciar fecha também.
         if self.start_menu.open
             && !(self.over_panel(pos) && self.panel_at(pos) == Some(crate::panel::Slot::Start))
@@ -366,10 +379,11 @@ impl Olwm {
             return None;
         }
         if self.over_panel(pos) {
-            if button == BTN_LEFT
-                && let Some(slot) = self.panel_at(pos)
-            {
-                self.panel_clicked(slot);
+            match self.panel_at(pos) {
+                // A bandeja usa os três botões (ativar, menu, ação secundária).
+                Some(crate::panel::Slot::Tray(i)) => self.tray_clicked(i, button),
+                Some(slot) if button == BTN_LEFT => self.panel_clicked(slot),
+                _ => {}
             }
             return None;
         }

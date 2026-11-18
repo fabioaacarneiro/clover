@@ -2,6 +2,21 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.7.0 — 2026-11-18
+- **Etapa 6 concluída** (painel; MINOR = 7 etapas fechadas).
+- Bandeja (StatusNotifierItem, decisão D21): crate novo `olwm-tray` (zbus 5, API
+  síncrona, em threads). O olwm é o vigia (`org.kde.StatusNotifierWatcher`) e o
+  anfitrião: os ícones dos apps aparecem no painel antes dos indicadores (do tema pelo
+  nome, da pasta do app ou a imagem em pixels; os "Passive" ficam escondidos).
+  Clique esquerdo ativa o app, o do meio faz a ação secundária e o direito abre o menu
+  do app (dbusmenu), desenhado pelo compositor no estilo do Windows 10 escuro, com
+  submenus ("‹ Back"), marcas e linhas desativadas; Esc ou clique fora fecha.
+- `olwm-draw`: `menu.rs` (menu de contexto), `image::from_rgba`, ícone da bandeja no
+  painel.
+- Testes: cada cenário roda num `dbus-daemon` próprio (nunca no D-Bus da sessão);
+  comandos `right-click` e `middle-click`; exemplos `tray_testitem` e `tray_dump`;
+  cenário novo `26-tray`.
+
 ## v0.6.3 — 2026-11-17
 - Gerenciador de arquivos com a cara do Explorador do Windows 10 escuro: faixa de
   opções com as abas File (nova janela, abrir no terminal), Home (Clipboard, Organize,

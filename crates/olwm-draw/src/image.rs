@@ -42,6 +42,30 @@ pub fn thumbnail(path: &Path, size: u32) -> Option<Pixmap> {
     Some(out)
 }
 
+/// Uma imagem RGBA (pré-multiplicada, `width × height × 4` bytes) reduzida para
+/// caber num quadrado de `size` pixels, sem esticar (nunca aumenta). Para os ícones
+/// que os apps mandam em pixels (bandeja).
+pub fn from_rgba(width: u32, height: u32, rgba: &[u8], size: u32) -> Option<Pixmap> {
+    let image = Pixmap::from_vec(rgba.to_vec(), tiny_skia::IntSize::from_wh(width, height)?)?;
+    let scale = (size as f32 / width.max(height) as f32).min(1.0);
+    let out_w = ((width as f32 * scale).round() as u32).max(1);
+    let out_h = ((height as f32 * scale).round() as u32).max(1);
+    let mut out = Pixmap::new(out_w, out_h)?;
+    let paint = PixmapPaint {
+        quality: FilterQuality::Bicubic,
+        ..PixmapPaint::default()
+    };
+    out.draw_pixmap(
+        0,
+        0,
+        image.as_ref(),
+        &paint,
+        Transform::from_scale(scale, scale),
+        None,
+    );
+    Some(out)
+}
+
 fn svg_icon(data: &[u8], size: u32) -> Option<Pixmap> {
     let tree = resvg::usvg::Tree::from_data(data, &resvg::usvg::Options::default()).ok()?;
     let (w, h) = (tree.size().width(), tree.size().height());
@@ -112,5 +136,16 @@ mod tests {
         // Pequena continua do tamanho dela.
         let thumb = thumbnail(&png, 1000).unwrap();
         assert_eq!((thumb.width(), thumb.height()), (400, 200));
+    }
+
+    #[test]
+    fn imagem_em_pixels() {
+        let red = [200u8, 0, 0, 255].repeat(32 * 32);
+        let icon = from_rgba(32, 32, &red, 16).unwrap();
+        assert_eq!((icon.width(), icon.height()), (16, 16));
+        assert_eq!(icon.pixel(8, 8).unwrap().red(), 200);
+        // Menor que o pedido: fica do tamanho dela.
+        assert_eq!(from_rgba(32, 32, &red, 64).unwrap().width(), 32);
+        assert!(from_rgba(4, 4, &[0; 3], 16).is_none());
     }
 }

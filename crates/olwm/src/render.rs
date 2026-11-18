@@ -41,6 +41,7 @@ impl Olwm {
         }
         // Na frente: o menu Iniciar, depois o painel, depois as janelas.
         self.switcher_elements(renderer, scale, &mut out);
+        self.tray_menu_elements(renderer, scale, &mut out);
         self.start_menu_elements(renderer, scale, &mut out);
         self.calendar_elements(renderer, scale, &mut out);
         self.volume_flyout_elements(renderer, scale, &mut out);

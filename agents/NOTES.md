@@ -112,3 +112,11 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
 - Listas coladas (linhas do Explorador): `ui.allocate_tight`; o `allocate` comum deixa
   8 pontos entre os itens.
 - O `--help` do `install.sh` imprime até a linha `set ...` (não um número fixo de linhas).
+- Bandeja: o libappindicator (nm-applet, Ayatana) registra só um **caminho**; o nome
+  do item é o remetente da mensagem. Os apps só se registram se
+  `IsStatusNotifierHostRegistered` for `true`.
+- Testes com D-Bus: subir um `dbus-daemon --fork --print-address --print-pid` por
+  cenário e matar pelo PID. Embrulhar o olwm em `dbus-run-session` deixaria o olwm
+  órfão ao encerrar, e `kill %1` não funciona num `sh` sem controle de jobs.
+- `zvariant`: valores de `a{sv}` podem vir com variant dentro de variant; tirar todas
+  as camadas antes de converter.

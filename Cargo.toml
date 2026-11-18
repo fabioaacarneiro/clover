@@ -1,9 +1,9 @@
 [workspace]
 resolver = "3"
-members = ["crates/olwm", "crates/olwm-appcenter", "crates/olwm-apps", "crates/olwm-config", "crates/olwm-draw", "crates/olwm-files", "crates/olwm-greeter", "crates/olwm-settings", "crates/olwm-system", "crates/olwm-terminal", "crates/olwm-testclient", "crates/olwm-ui"]
+members = ["crates/olwm", "crates/olwm-appcenter", "crates/olwm-apps", "crates/olwm-config", "crates/olwm-draw", "crates/olwm-files", "crates/olwm-greeter", "crates/olwm-settings", "crates/olwm-system", "crates/olwm-terminal", "crates/olwm-testclient", "crates/olwm-tray", "crates/olwm-ui"]
 
 [workspace.package]
-version = "0.6.3"
+version = "0.7.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 rust-version = "1.88"
@@ -14,6 +14,7 @@ olwm-draw = { path = "crates/olwm-draw" }
 olwm-apps = { path = "crates/olwm-apps" }
 olwm-ui = { path = "crates/olwm-ui" }
 olwm-system = { path = "crates/olwm-system" }
+olwm-tray = { path = "crates/olwm-tray" }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 

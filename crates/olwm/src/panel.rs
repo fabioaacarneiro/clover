@@ -11,7 +11,7 @@ use olwm_apps::{entry_for_app_id, find_icon};
 use olwm_config::{Action, PanelPosition, WmMode};
 use olwm_draw::Pixmap;
 use olwm_draw::indicators::Indicator;
-use olwm_draw::panel::{ItemView, Placed, TASK_ICON, render_panel};
+use olwm_draw::panel::{ItemView, Placed, TASK_ICON, TRAY_ICON, render_panel};
 use smithay::{
     backend::{
         allocator::Fourcc,
@@ -50,6 +50,8 @@ pub enum Slot {
     Bluetooth,
     Volume,
     Battery,
+    /// O ícone número `n` da bandeja (apps com StatusNotifierItem).
+    Tray(usize),
 }
 
 /// Largura de cada item (pontos lógicos), como no Windows 10 com barra de 40 px.
@@ -60,20 +62,27 @@ fn item_width(name: &str) -> i32 {
         "show_desktop" => 5,
         "spacer" => 8,
         "network" | "bluetooth" | "volume" | "battery" => 32,
-        // Ainda não feitos (bandeja, busca, avisos): não ocupam espaço.
+        // Cada ícone da bandeja.
+        "tray" => 24,
+        // Ainda não feitos (busca, avisos): não ocupam espaço.
         _ => 0,
     }
 }
 
 /// Os itens de uma área em ordem, com o espaço de cada um. `tasks` vira um botão por
-/// janela.
-fn expand(names: &[String], task_count: usize) -> Vec<(Option<Slot>, i32)> {
+/// janela e `tray` um botão por ícone da bandeja.
+fn expand(names: &[String], task_count: usize, tray_count: usize) -> Vec<(Option<Slot>, i32)> {
     let mut out = Vec::new();
     for name in names {
         match name.as_str() {
             "tasks" => {
                 for i in 0..task_count {
                     out.push((Some(Slot::Task(i)), item_width("tasks")));
+                }
+            }
+            "tray" => {
+                for i in 0..tray_count {
+                    out.push((Some(Slot::Tray(i)), item_width("tray")));
                 }
             }
             "start" => out.push((Some(Slot::Start), item_width(name))),
@@ -98,16 +107,17 @@ pub fn layout(
     center: &[String],
     right: &[String],
     task_count: usize,
+    tray_count: usize,
 ) -> Vec<(Slot, i32, i32)> {
     let mut out = Vec::new();
     let mut x = 0;
-    for (slot, w) in expand(left, task_count) {
+    for (slot, w) in expand(left, task_count, tray_count) {
         if let Some(slot) = slot {
             out.push((slot, x, w));
         }
         x += w;
     }
-    let center_items = expand(center, task_count);
+    let center_items = expand(center, task_count, tray_count);
     let center_width: i32 = center_items.iter().map(|(_, w)| w).sum();
     let mut x = (width - center_width) / 2;
     for (slot, w) in center_items {
@@ -116,7 +126,7 @@ pub fn layout(
         }
         x += w;
     }
-    let right_items = expand(right, task_count);
+    let right_items = expand(right, task_count, tray_count);
     let right_width: i32 = right_items.iter().map(|(_, w)| w).sum();
     let mut x = width - right_width;
     for (slot, w) in right_items {
@@ -176,6 +186,7 @@ impl Olwm {
             &available(&cfg.center),
             &available(&cfg.right),
             self.task_windows().len(),
+            self.tray.items.len(),
         )
     }
 
@@ -274,6 +285,7 @@ impl Olwm {
             Slot::Bluetooth => self.spawn("olwm-settings bluetooth"),
             Slot::Volume => self.toggle_volume_flyout(),
             Slot::Battery => {}
+            Slot::Tray(i) => self.tray_clicked(i, crate::input::BTN_LEFT),
             Slot::Task(i) => {
                 if let Some(w) = self.task_windows().get(i).cloned() {
                     self.task_clicked(&w);
@@ -373,8 +385,8 @@ impl Olwm {
 
         // Tudo o que muda a imagem, num texto (refaz só quando muda).
         let mut key = format!(
-            "{}x{}@{scale}|{}|{time}|{date}|{hover:?}|{:?}",
-            rect.size.w, rect.size.h, self.theme_generation, self.system
+            "{}x{}@{scale}|{}|{time}|{date}|{hover:?}|{:?}|tray {}",
+            rect.size.w, rect.size.h, self.theme_generation, self.system, self.tray.generation
         );
         for w in &tasks {
             key.push_str(&format!(
@@ -392,6 +404,12 @@ impl Olwm {
                 .map(|w| self.task_icon(&app_id_of(w), icon_px))
                 .collect();
             let titles: Vec<String> = tasks.iter().map(title_of).collect();
+            let tray_px = (TRAY_ICON as f64 * scale).round() as u32;
+            let tray_items = self.tray.items.clone();
+            let tray_icons: Vec<Option<Pixmap>> = tray_items
+                .iter()
+                .map(|item| self.tray_icon(item, tray_px))
+                .collect();
             let mut placed = Vec::new();
             for (slot, x, w) in &items {
                 let is_hover = hover == Some(*slot);
@@ -413,6 +431,11 @@ impl Olwm {
                             hover: is_hover,
                         }
                     }
+                    Slot::Tray(i) => ItemView::TrayIcon {
+                        icon: tray_icons[*i].as_ref(),
+                        title: &tray_items[*i].title,
+                        hover: is_hover,
+                    },
                     Slot::Task(i) => ItemView::Task {
                         icon: icons[*i].as_ref(),
                         title: &titles[*i],
@@ -501,7 +524,7 @@ mod tests {
     fn default_layout() {
         let left = names(&["start", "search", "tasks"]);
         let right = names(&["tray", "network", "clock", "show_desktop"]);
-        let items = layout(1280, &left, &[], &right, 2);
+        let items = layout(1280, &left, &[], &right, 2, 0);
         assert_eq!(
             items,
             vec![
@@ -518,8 +541,18 @@ mod tests {
     #[test]
     fn centered_tasks() {
         // Tarefas no meio (como o Windows 11, se alguém quiser).
-        let items = layout(1000, &names(&["start"]), &names(&["tasks"]), &[], 2);
+        let items = layout(1000, &names(&["start"]), &names(&["tasks"]), &[], 2, 0);
         assert_eq!(items[1], (Slot::Task(0), 452, 48));
         assert_eq!(items[2], (Slot::Task(1), 500, 48));
+    }
+
+    #[test]
+    fn tray_icons_before_the_indicators() {
+        let right = names(&["tray", "network", "clock", "show_desktop"]);
+        let items = layout(1280, &[], &[], &right, 0, 2);
+        // Dois ícones de 24 antes da rede (que fica em 1163, como sem bandeja).
+        assert_eq!(items[0], (Slot::Tray(0), 1115, 24));
+        assert_eq!(items[1], (Slot::Tray(1), 1139, 24));
+        assert_eq!(items[2], (Slot::Network, 1163, 32));
     }
 }

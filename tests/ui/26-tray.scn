@@ -1,0 +1,47 @@
+# Bandeja (StatusNotifierItem) num D-Bus só do cenário: o item de teste é um quadrado
+# vermelho com menu ("Open", separador, "Quit"); o que ele recebe vai para ~/tray.log.
+# O ícone fica antes dos indicadores, em (1055, 780).
+exec tray_testitem AA0000
+sleep 2
+shot tray.png
+expect tray.png 1055 780 AA0000
+
+# Clique esquerdo: Activate (com a posição na tela). O item troca o ícone para verde e
+# avisa (NewIcon): o painel lê de novo.
+move 1055 780
+click
+sleep 1
+expect-file home/tray.log activate 1055 780
+shot activated.png
+expect activated.png 1055 780 00AA00
+
+# Botão do meio: a ação secundária.
+middle-click
+sleep 0.5
+expect-file home/tray.log secondary 1055 780
+
+# Clique direito: o menu do app abre acima do painel, encostado na direita (x 1040 a
+# 1280; linhas Open em y 705, separador, Quit em y 742).
+right-click
+sleep 1
+shot menu.png
+expect menu.png 1100 705 2B2B2B
+move 1100 742
+sleep 0.2
+shot menu-hover.png
+expect menu-hover.png 1200 742 414141
+click
+sleep 0.5
+expect-file home/tray.log menu 3 clicked
+shot closed.png
+expect closed.png 1100 705 0063B1
+
+# Clique fora fecha o menu sem fazer nada.
+move 1055 780
+right-click
+sleep 1
+move 600 400
+click
+sleep 0.3
+shot outside.png
+expect outside.png 1100 705 0063B1

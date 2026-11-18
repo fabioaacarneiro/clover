@@ -27,6 +27,7 @@ olwm/
 │   ├── olwm-system/        rede, Bluetooth, som, bateria, contas, PAM (pelas ferramentas do sistema)
 │   ├── olwm-terminal/      terminal (núcleo escrito do zero + a janela)
 │   ├── olwm-testclient/    app mínimo usado nos testes (uma janela de cor sólida)
+│   ├── olwm-tray/          bandeja (StatusNotifierItem pelo D-Bus); exemplos: tray_testitem, tray_dump
 │   └── olwm-ui/            toolkit dos apps (modo imediato, como o egui)
 ├── tests/ui/               cenários dos testes de interface (*.scn)
 ├── tools/
@@ -149,6 +150,12 @@ posição, ligar/desligar). Para aparecer na tela de login: `tools/install.sh`.
 **Pela tela de login** (instalado), a sessão é o `olwm-session`: o log do olwm e dos
 apps que ele abre fica em `~/.local/state/olwm/session.log` (o da sessão anterior em
 `session.log.old`). É o primeiro lugar a olhar quando algo não abre.
+
+**Bandeja:** cada cenário roda num `dbus-daemon` só dele (o executor sobe e derruba),
+então os testes nunca encostam no D-Bus da sua sessão. Para ver o que a bandeja enxerga:
+`dbus-run-session -- target/debug/examples/tray_dump` (com
+`target/debug/examples/tray_testitem AA0000` no mesmo barramento). No `--winit` a
+bandeja não liga (o nome dela é do desktop por baixo).
 
 Diferenças da sessão de verdade que os testes sem tela **não** pegam:
 - quem desenha a seta do mouse é o olwm, num quadro novo: o que mexe na seta tem

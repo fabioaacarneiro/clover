@@ -141,6 +141,8 @@ pub struct Olwm {
     pub greeter_pid: Option<u32>,
     /// O menu Iniciar.
     pub start_menu: crate::start_menu::StartMenu,
+    /// A bandeja (ícones dos apps no painel e o menu do clique direito).
+    pub tray: crate::tray::TrayState,
     /// Janelas minimizadas pelo "mostrar área de trabalho" (voltam no próximo clique).
     pub desktop_hidden: Vec<Window>,
     /// `DISPLAY` dos apps X11 (`:N` do xwayland-satellite), se estiver rodando.
@@ -258,6 +260,7 @@ impl Olwm {
             panel_cache: Default::default(),
             desktop_hidden: Vec::new(),
             start_menu: Default::default(),
+            tray: Default::default(),
             lock: None,
             lock_results: None,
             greeter: false,

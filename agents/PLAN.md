@@ -55,10 +55,10 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [~] 5.3 Widgets flat Win10 — feitos: título, texto, botão (normal e destaque), interruptor, caixa de seleção, rádio, deslizante, campo de texto, item de lista, item do menu lateral, separador, área com rolagem, imagem; faltam: árvore, abas, menu suspenso
 - [x] 5.4 Tema lido do `config.lua` (cores novas `window`, `control`... e a de destaque)
 
-## Etapa 6 — Painel (barra de tarefas)
+## Etapa 6 — Painel (barra de tarefas) ✅
 - [x] 6.1 Botão Iniciar, ícones dos programas (só ícone), clique minimiza/restaura
 - [x] 6.2 Áreas configuráveis esquerda/centro/direita
-- [ ] 6.3 Bandeja (StatusNotifierItem)
+- [x] 6.3 Bandeja (StatusNotifierItem): ícones dos apps, ativar, ação secundária, menu do app (dbusmenu, com submenus)
 - [x] 6.4 Indicadores: rede, Wi-Fi, Bluetooth, volume (com controle e rodinha), bateria
 - [x] 6.5 Relógio (formato configurável) com calendário grande (setas de mês, hoje destacado)
 

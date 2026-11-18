@@ -43,6 +43,23 @@ except ImportError:
     Image = None
 
 
+def start_private_bus(env: dict) -> int | None:
+    """Sobe um dbus-daemon só para o cenário e põe o endereço em `env`. Devolve o PID."""
+    env.pop("DBUS_SESSION_BUS_ADDRESS", None)
+    if not shutil.which("dbus-daemon"):
+        return None
+    out = subprocess.run(
+        ["dbus-daemon", "--session", "--fork", "--print-address=1", "--print-pid=1"],
+        capture_output=True, text=True, env=env,
+    )
+    lines = out.stdout.split()
+    if out.returncode != 0 or len(lines) < 2:
+        return None
+    env["DBUS_SESSION_BUS_ADDRESS"] = lines[0]
+    env["OLWM_TRAY"] = "1"
+    return int(lines[1])
+
+
 def run_scenario(path: Path) -> list[str]:
     errors = []
     out_dir = ROOT / "target" / "ui-test" / path.stem
@@ -111,6 +128,9 @@ def run_scenario(path: Path) -> list[str]:
         if l.startswith("env "):
             k, _, v = l[4:].partition("=")
             env[k.strip()] = v.strip()
+    # D-Bus só deste cenário: a bandeja do olwm e os apps de teste nunca encostam no
+    # barramento da sessão de verdade. Sem dbus-daemon, sem bandeja (e nenhum D-Bus).
+    bus_pid = start_private_bus(env)
     log = open(out_dir / "olwm.log", "w")
     extra = [a for l in lines if l.startswith("args ") for a in l[5:].split()]
     proc = subprocess.Popen([str(BIN / "olwm"), "--headless", *extra], env=env, stdout=log, stderr=subprocess.STDOUT)
@@ -197,6 +217,11 @@ def run_scenario(path: Path) -> list[str]:
         except subprocess.TimeoutExpired:
             proc.kill()
         log.close()
+        if bus_pid:
+            try:
+                os.kill(bus_pid, 15)
+            except ProcessLookupError:
+                pass
         shutil.rmtree(runtime, ignore_errors=True)
     if not errors and not os.environ.get("OLWM_UI_KEEP"):
         shutil.rmtree(out_dir, ignore_errors=True)

@@ -28,7 +28,7 @@ use smithay::{
 };
 
 use crate::backend::CalloopData;
-use crate::input::BTN_LEFT;
+use crate::input::{BTN_LEFT, BTN_MIDDLE, BTN_RIGHT};
 use crate::state::Olwm;
 use smithay::backend::input::KeyState;
 use smithay::input::keyboard::{FilterResult, Keysym, xkb};
@@ -165,6 +165,16 @@ impl Olwm {
             }
             "down" => self.pointer_button(BTN_LEFT, ButtonState::Pressed, now),
             "up" => self.pointer_button(BTN_LEFT, ButtonState::Released, now),
+            // Os outros botões (bandeja: menu e ação secundária).
+            "right-click" | "middle-click" => {
+                let button = if cmd == "right-click" {
+                    BTN_RIGHT
+                } else {
+                    BTN_MIDDLE
+                };
+                self.pointer_button(button, ButtonState::Pressed, now);
+                self.pointer_button(button, ButtonState::Released, now);
+            }
             "click" => {
                 self.pointer_button(BTN_LEFT, ButtonState::Pressed, now);
                 self.pointer_button(BTN_LEFT, ButtonState::Released, now);
