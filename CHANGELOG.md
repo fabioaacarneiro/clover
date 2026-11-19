@@ -2,6 +2,10 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.9.0 — 2026-11-19
+- **Etapas 5 (toolkit) e 9 (Configurações) concluídas** (MINOR = 9 etapas fechadas:
+  0, 1, 3, 4, 5, 6, 7, 9, 10).
+
 ## v0.7.3 — 2026-11-19
 - `olwm-ui`: widgets novos — **abas** (`tabs`, sublinhado na cor de destaque), **menu
   suspenso** (`dropdown`, a lista abre embaixo com rolagem), **linha de árvore**

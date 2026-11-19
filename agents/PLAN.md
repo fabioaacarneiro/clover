@@ -49,7 +49,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 4.7 Alternar float ⇄ tiling em tempo real sem perder janelas
 - [x] 4.8 Tela "Shortcuts" nas Configurações: ver, mudar, criar, tirar e voltar aos padrões (grava no `settings.lua`; o `config.lua` vence)
 
-## Etapa 5 — Toolkit próprio (`olwm-draw` + `olwm-ui`)
+## Etapa 5 — Toolkit próprio (`olwm-draw` + `olwm-ui`) ✅
 - [x] 5.1 Desenho: retângulos, traços de 1 px, texto (`cosmic-text`), ícones dos botões
 - [x] 5.2 Cliente Wayland (smithay-client-toolkit): janelas com a barra do olwm, teclado (com repetição), mouse, rolagem, escala (layer-shell não é preciso: o painel é do compositor, D13)
 - [x] 5.3 Widgets flat Win10 — título, texto, botão (normal e destaque), interruptor, caixa de seleção, rádio, deslizante, campo de texto, item de lista, item do menu lateral, separador, área com rolagem (com barra), imagem, abas, menu suspenso, árvore, seletor de arquivo
@@ -71,7 +71,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 8.1 Modos esticar, ajustar, preencher, centralizar (JPEG e PNG)
 - [~] 8.2 Um por monitor, o mesmo para todos, ou um só panorâmico cobrindo todos — implementado; `per_output` e `span` sem teste automático (o headless tem um monitor só)
 
-## Etapa 9 — Configurações (app `olwm-settings`; grava no `settings.lua`, D15)
+## Etapa 9 — Configurações (app `olwm-settings`; grava no `settings.lua`, D15) ✅
 - [x] 9.1 Wi-Fi (ligar, listar, conectar com senha), rede (estado), Bluetooth (ligar, conectar aparelhos pareados); som (volume, mudo)
 - [x] 9.2 Visual: papel de parede (caminho ou seletor de arquivos, encaixe, vários monitores), cor de destaque, painel (posição, mostrar), fonte e tamanho
 - [x] 9.3 Teclado (layout, repetição), mouse, touchpad, atalhos (editar na página Shortcuts)
