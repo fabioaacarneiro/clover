@@ -2,6 +2,18 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.7.3 — 2026-11-19
+- `olwm-ui`: widgets novos — **abas** (`tabs`, sublinhado na cor de destaque), **menu
+  suspenso** (`dropdown`, a lista abre embaixo com rolagem), **linha de árvore**
+  (`tree_node`, setinha que abre/fecha) e **seletor de arquivo** (`FileChooser`, como
+  um diálogo dentro da janela: Up, pastas, duplo clique, Open/Cancel). Galeria com a
+  página "Choosers".
+- Configurações → Personalization em abas (Background, Colors, Taskbar, Fonts):
+  - "Browse" escolhe o papel de parede num seletor (começa em `~/Pictures`);
+  - aba **Fonts**: a fonte da interface num menu suspenso (as instaladas, pelo
+    `fc-list`, depois das genéricas sans-serif/serif/monospace) e o tamanho.
+- `tools/ui-test.py`: `$RUNTIME` também nas linhas `write`.
+
 ## v0.7.2 — 2026-11-19
 - **layer-shell** (wlr-layer-shell): programas de terceiros presos às bordas da tela
   funcionam no olwm — avisos (mako, dunst), lançadores (wofi, fuzzel), barras (waybar),

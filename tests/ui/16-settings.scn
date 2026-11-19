@@ -1,7 +1,11 @@
 # App de Configurações: abre dentro do olwm; mudar uma opção grava o settings.lua e
 # o olwm aplica sozinho. Janela 980x720 centralizada: conteúdo em (150, 55).
 png wall.png 400 200 AA0000 0000AA
-config return { panel = { enabled = false }, wallpaper = { path = "$RUNTIME/wall.png" } }
+mkdir Pictures/Trips
+png home/Pictures/beach.png 400 200 00AA00 00AA00
+# O papel de parede vem do settings.lua (do config.lua, as Configurações não mudariam).
+write settings.lua return { wallpaper = { path = "$RUNTIME/wall.png" } }
+config return { panel = { enabled = false } }
 exec olwm-settings personalization
 sleep 2
 shot open.png
@@ -12,19 +16,53 @@ expect open.png 164 314 0078D7
 expect open.png 60 400 AA0000
 expect open.png 1220 400 0000AA
 
-# "Center" no encaixe do papel de parede (rádio em 448,370): o olwm centraliza.
-move 448 370
+# Abas da página (y 154): Background 482, Colors 559, Taskbar 621, Fonts 680.
+# "Browse" (917, 259) abre o seletor em ~/Pictures (Trips em y 222, beach.png em 250):
+# duplo clique na foto e ela vira o papel de parede (verde, em "fill").
+move 917 259
+click
+sleep 0.5
+shot chooser.png
+expect chooser.png 454 222 FFC83D
+move 600 250
+click
+click
+sleep 2.5
+shot browsed.png
+expect browsed.png 60 400 00AA00
+expect-file settings.lua beach.png
+
+# "Center" no encaixe do papel de parede (rádio em 448,418): o olwm centraliza.
+move 448 418
 click
 sleep 2.5
 shot center.png
 expect center.png 60 400 0063B1
 
-# Cor de destaque vermelha (quinto quadrado, em 650,582): a barra do menu fica vermelha.
-move 650 582
+# Cor de destaque vermelha (aba Colors; quinto quadrado, em 650,237): a barra do menu
+# fica vermelha.
+move 559 154
+click
+sleep 0.3
+move 650 237
 click
 sleep 2.5
 shot accent.png
 expect accent.png 164 314 E81123
+
+# Fonte (aba Fonts): o menu suspenso (600, 260) abre a lista; "serif" é a segunda
+# linha (y 318).
+move 680 154
+click
+sleep 0.5
+move 600 260
+click
+sleep 0.3
+shot dropdown.png
+move 600 318
+click
+sleep 0.5
+expect-file settings.lua serif
 
 # Páginas de sistema (sistema "falso" dos testes: as ações viram linhas em
 # ~/system.log; nada muda de verdade).

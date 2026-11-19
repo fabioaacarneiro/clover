@@ -60,6 +60,8 @@ pub struct Memory {
     /// Pedidos à área de transferência neste quadro (a janela atende no fim).
     pub copy_request: Option<crate::clipboard::CopyRequest>,
     pub paste_request: Option<crate::clipboard::PasteRequest>,
+    /// O menu suspenso aberto (só um por vez).
+    pub open_dropdown: Option<Id>,
 }
 
 /// Resposta de um widget.

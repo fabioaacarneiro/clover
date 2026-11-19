@@ -9,6 +9,7 @@
 //! em segundo plano), `pages/` (uma página por arquivo).
 
 mod background;
+mod fonts;
 mod pages;
 mod store;
 
@@ -97,6 +98,12 @@ pub struct Settings {
     page: Page,
     /// Campos de texto (só gravam com "Save"/"Add").
     wallpaper_path: String,
+    /// A aba da página Personalization (Background, Colors, Taskbar, Fonts).
+    personalization_tab: usize,
+    /// O seletor de imagem aberto ("Browse" do papel de parede).
+    picture_chooser: Option<olwm_ui::FileChooser>,
+    /// As fontes instaladas (lidas na primeira vez que a aba Fonts abre).
+    font_families: Vec<String>,
     keyboard_layout: String,
     new_autostart: String,
     new_user: String,
@@ -124,6 +131,9 @@ impl Settings {
             store,
             page,
             wallpaper_path,
+            personalization_tab: 0,
+            picture_chooser: None,
+            font_families: Vec::new(),
             keyboard_layout,
             new_autostart: String::new(),
             new_user: String::new(),

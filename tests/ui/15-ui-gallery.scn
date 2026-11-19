@@ -22,3 +22,25 @@ sleep 0.5
 shot lists.png
 expect lists.png 192 197 0078D7
 expect lists.png 192 145 1F1F1F
+
+# Página "Choosers" (terceiro item, y 249): abas, menu suspenso e árvore.
+move 300 249
+click
+sleep 0.5
+shot choosers.png
+# Aba "Advanced" (558, 202): o sublinhado azul vai para ela.
+move 558 202
+click
+sleep 0.3
+# A setinha da árvore (466, 291) abre "Documents"; "Letters" aparece embaixo (y 319)
+# e fica escolhida (fundo cinza) ao clicar.
+move 466 291
+click
+sleep 0.3
+move 700 319
+click
+sleep 0.3
+shot tree.png
+expect tree.png 558 218 0078D7
+expect tree.png 484 218 000000
+expect tree.png 1000 319 454545

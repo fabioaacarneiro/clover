@@ -12,6 +12,10 @@ struct Gallery {
     choice: usize,
     name: String,
     clicks: u32,
+    tab: usize,
+    font: usize,
+    folder_open: bool,
+    tree_selected: usize,
 }
 
 impl App for Gallery {
@@ -24,7 +28,7 @@ impl App for Gallery {
     }
 
     fn ui(&mut self, ui: &mut Ui) {
-        let pages = ["Controls", "Lists"];
+        let pages = ["Controls", "Lists", "Choosers"];
         let left_bg = ui.theme().colors.menu;
         ui.sidebar(240.0, left_bg, |ui| {
             ui.space(12.0);
@@ -49,12 +53,45 @@ impl App for Gallery {
                 ui.accent_button("Apply");
                 ui.label(&format!("Clicks: {}", self.clicks));
             });
+        } else if self.page == 2 {
+            self.choosers(ui);
         } else {
             ui.scroll_area("items", 0.0, |ui| {
                 for i in 0..40 {
                     ui.list_item(&format!("Item number {i}"), i == 3);
                 }
             });
+        }
+    }
+}
+
+impl Gallery {
+    /// Abas, menu suspenso e árvore.
+    fn choosers(&mut self, ui: &mut Ui) {
+        ui.tabs(&["General", "Advanced", "About"], &mut self.tab);
+        let fonts: Vec<String> = ["sans-serif", "serif", "monospace"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        ui.dropdown("font", &fonts, &mut self.font);
+        ui.space(8.0);
+        if ui
+            .tree_node(
+                "Documents",
+                0,
+                Some(&mut self.folder_open),
+                self.tree_selected == 0,
+            )
+            .clicked
+        {
+            self.tree_selected = 0;
+        }
+        if self.folder_open {
+            for (i, name) in ["Letters", "Taxes"].iter().enumerate() {
+                if ui.tree_node(name, 1, None, self.tree_selected == i + 1).clicked {
+                    self.tree_selected = i + 1;
+                }
+            }
         }
     }
 }

@@ -1,19 +1,45 @@
-//! Personalização: papel de parede, cor de destaque, painel.
+//! Personalização, em abas como no Windows 10: papel de parede (com "Browse" para
+//! escolher a imagem), cor de destaque, painel e fontes.
+
+use std::path::PathBuf;
 
 use olwm_config::{Color, Fit, PanelPosition, WallpaperMode};
-use olwm_ui::{Rect, Ui};
+use olwm_ui::{Choice, FileChooser, Rect, Ui};
 
 use crate::Settings;
+use crate::fonts::installed_families;
 
 /// Cores de destaque oferecidas (as do Windows 10).
 const ACCENTS: [u32; 8] = [
     0x0078D7, 0x0063B1, 0x8E8CD8, 0x6B69D6, 0xE81123, 0xCA5010, 0x10893E, 0x00B7C3,
 ];
 
+/// As imagens que o olwm sabe mostrar como papel de parede.
+const PICTURE_TYPES: [&str; 4] = ["png", "jpg", "jpeg", "svg"];
+
+const TABS: [&str; 4] = ["Background", "Colors", "Taskbar", "Fonts"];
+
 impl Settings {
     pub fn page_personalization(&mut self, ui: &mut Ui) {
+        // Escolhendo a imagem: o seletor fica no lugar da página.
+        if self.picture_chooser.is_some() {
+            self.choose_picture(ui);
+            return;
+        }
+        ui.tabs(&TABS, &mut self.personalization_tab);
+        ui.space(4.0);
+        match self.personalization_tab {
+            0 => self.background(ui),
+            1 => self.colors(ui),
+            2 => self.taskbar(ui),
+            _ => self.fonts(ui),
+        }
+    }
+
+    fn background(&mut self, ui: &mut Ui) {
         ui.subheading("Background");
-        ui.label("Picture (path)");
+        ui.label("Picture");
+        let mut browse = false;
         ui.row(|ui| {
             ui.text_input(
                 "wallpaper",
@@ -24,7 +50,11 @@ impl Settings {
                 let path = self.wallpaper_path.clone();
                 self.store.set_text("wallpaper.path", &path);
             }
+            browse = ui.button("Browse").clicked;
         });
+        if browse {
+            self.picture_chooser = Some(FileChooser::new(self.pictures_folder(), &PICTURE_TYPES));
+        }
         let fit = match self.store.config.wallpaper.fit {
             Fit::Fill => "fill",
             Fit::Fit => "fit",
@@ -49,7 +79,42 @@ impl Settings {
             ("span", "Span across displays"),
         ];
         self.choice(ui, "Multiple displays", "wallpaper.mode", &modes, mode);
+    }
 
+    /// Onde o seletor começa: `~/Pictures` (como o "Browse" do Windows), senão a pasta
+    /// da imagem atual, senão a pasta pessoal.
+    fn pictures_folder(&self) -> PathBuf {
+        let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
+        let pictures = home.join("Pictures");
+        if pictures.is_dir() {
+            return pictures;
+        }
+        let current = PathBuf::from(&self.wallpaper_path);
+        match current.parent().filter(|d| d.is_dir()) {
+            Some(dir) => dir.to_path_buf(),
+            None => home,
+        }
+    }
+
+    /// O seletor de imagem: escolher grava o papel de parede na hora.
+    fn choose_picture(&mut self, ui: &mut Ui) {
+        ui.subheading("Choose a picture");
+        let Some(chooser) = self.picture_chooser.as_mut() else {
+            return;
+        };
+        match chooser.show(ui) {
+            Some(Choice::Picked(path)) => {
+                self.wallpaper_path = path.display().to_string();
+                let path = self.wallpaper_path.clone();
+                self.store.set_text("wallpaper.path", &path);
+                self.picture_chooser = None;
+            }
+            Some(Choice::Cancelled) => self.picture_chooser = None,
+            None => {}
+        }
+    }
+
+    fn colors(&mut self, ui: &mut Ui) {
         ui.subheading("Accent color");
         let current = self.store.config.theme.colors.accent;
         let mut picked = None;
@@ -73,7 +138,9 @@ impl Settings {
             self.store
                 .set_text("theme.colors.tiling_focused", &color.to_string());
         }
+    }
 
+    fn taskbar(&mut self, ui: &mut Ui) {
         ui.subheading("Taskbar");
         let position = match self.store.config.panel.position {
             PanelPosition::Top => "top",
@@ -88,5 +155,32 @@ impl Settings {
         );
         let enabled = self.store.config.panel.enabled;
         self.toggle(ui, "Show the taskbar", "panel.enabled", enabled);
+    }
+
+    /// A fonte da interface (barras de título, painel, menus, apps do olwm) e o
+    /// tamanho.
+    fn fonts(&mut self, ui: &mut Ui) {
+        ui.subheading("Fonts");
+        if self.font_families.is_empty() {
+            self.font_families = installed_families();
+        }
+        ui.label("Font for windows, the taskbar and menus");
+        let current = self.store.config.theme.font.clone();
+        let mut index = self.font_families.iter().position(|f| *f == current).unwrap_or(0);
+        let families = self.font_families.clone();
+        let changed = ui.dropdown("font", &families, &mut index);
+        let fixed = self.fixed_note(ui, "theme.font");
+        if changed && !fixed {
+            self.store.set_text("theme.font", &families[index]);
+        }
+        ui.space(8.0);
+        let size = self.store.config.theme.font_size as f64;
+        let mut value = size;
+        ui.label(&format!("Font size: {size:.0}"));
+        let slider_changed = ui.slider("Size", &mut value, 9.0, 20.0).changed;
+        let size_fixed = self.fixed_note(ui, "theme.font_size");
+        if slider_changed && !size_fixed {
+            self.store.set_number("theme.font_size", value.round());
+        }
     }
 }

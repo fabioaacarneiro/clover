@@ -134,3 +134,8 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   `non_exclusive_zone` do `LayerMap`, que é relativo ao monitor: somar a posição dele).
   Para testar a zona, use uma barra **Bottom** (atrás das janelas): se a janela
   maximizada ficasse por cima, a barra sumiria da captura.
+- Cenários das Configurações: o que vem do `config.lua` não muda pelas Configurações
+  (D15). Para testar uma escolha que grava, pôr o valor inicial no `settings.lua`
+  (`write settings.lua return {...}`), não no `config`.
+- Menu suspenso no modo imediato: a lista abre empurrando a página (sem desenhar por
+  cima do que vem depois); só um aberto por vez (`Memory::open_dropdown`).

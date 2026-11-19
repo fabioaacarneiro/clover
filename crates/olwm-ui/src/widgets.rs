@@ -611,7 +611,7 @@ pub fn id_from(name: &str) -> Id {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::input::Input;
     use crate::ui::Memory;
@@ -619,7 +619,7 @@ mod tests {
     use olwm_draw::text::Text;
 
     /// Roda um quadro com a entrada dada e devolve o que `f` devolver.
-    fn frame<T>(mem: &mut Memory, input: &Input, f: impl FnOnce(&mut Ui) -> T) -> (T, Pixmap) {
+    pub(crate) fn frame<T>(mem: &mut Memory, input: &Input, f: impl FnOnce(&mut Ui) -> T) -> (T, Pixmap) {
         let theme = Theme::default();
         let mut text = Text::new();
         let mut pm = Pixmap::new(400, 300).unwrap();
@@ -629,7 +629,7 @@ mod tests {
         (out, pm)
     }
 
-    fn at(x: f32, y: f32) -> Input {
+    pub(crate) fn at(x: f32, y: f32) -> Input {
         Input {
             pointer: Some((x, y)),
             ..Input::default()

@@ -24,7 +24,8 @@ Linhas do cenário:
                                   `png home/foto.png ...` põe no HOME de teste
   mkdir CAMINHO / touch CAMINHO   (só no começo) cria pasta/arquivo no HOME de teste
   write CAMINHO TEXTO             (só no começo) escreve TEXTO num arquivo da pasta
-                                  temporária do teste (ex.: terminal.lua, home/x.sh)
+                                  temporária do teste (ex.: terminal.lua, home/x.sh;
+                                  $RUNTIME vira a pasta)
                                   (os apps de teste nunca veem o seu HOME de verdade)
   app ID|Nome|Comando             (só no começo) um app instalado de teste (.desktop);
                                   o olwm só enxerga os apps de teste, nunca os do sistema
@@ -97,7 +98,7 @@ def run_scenario(path: Path) -> list[str]:
             name, _, text = l[6:].partition(" ")
             target = runtime / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(text + "\n")
+            target.write_text(text.replace("$RUNTIME", str(runtime)) + "\n")
 
     # Apps de teste: o olwm não vê os apps instalados no computador.
     share = runtime / "share"

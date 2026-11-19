@@ -17,9 +17,13 @@
 //! - `window.rs`: a janela Wayland (smithay-client-toolkit) que roda o app;
 //! - `clipboard.rs`: copiar e colar entre apps;
 //! - `file_list.rs`: arquivos na área de transferência (o formato dos gerenciadores);
-//! - `wrap.rs`: quebrar texto em linhas (parágrafos).
+//! - `wrap.rs`: quebrar texto em linhas (parágrafos);
+//! - `choosers.rs`: abas, menu suspenso e linha de árvore;
+//! - `file_chooser.rs`: escolher um arquivo (como um diálogo, dentro da janela).
 
+mod choosers;
 mod clipboard;
+pub mod file_chooser;
 pub mod file_list;
 pub mod input;
 pub mod ui;
@@ -28,6 +32,7 @@ pub mod window;
 mod wrap;
 
 pub use clipboard::{CopyRequest, PasteRequest};
+pub use file_chooser::{Choice, FileChooser};
 pub use file_list::FileList;
 pub use input::{ButtonEvent, Input, Key, KeyPress, MouseButton, TextEdit};
 pub use olwm_config::{Color, Theme};

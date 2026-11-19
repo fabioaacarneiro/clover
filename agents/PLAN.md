@@ -52,7 +52,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 ## Etapa 5 — Toolkit próprio (`olwm-draw` + `olwm-ui`)
 - [x] 5.1 Desenho: retângulos, traços de 1 px, texto (`cosmic-text`), ícones dos botões
 - [x] 5.2 Cliente Wayland (smithay-client-toolkit): janelas com a barra do olwm, teclado (com repetição), mouse, rolagem, escala (layer-shell não é preciso: o painel é do compositor, D13)
-- [~] 5.3 Widgets flat Win10 — feitos: título, texto, botão (normal e destaque), interruptor, caixa de seleção, rádio, deslizante, campo de texto, item de lista, item do menu lateral, separador, área com rolagem, imagem; faltam: árvore, abas, menu suspenso
+- [x] 5.3 Widgets flat Win10 — título, texto, botão (normal e destaque), interruptor, caixa de seleção, rádio, deslizante, campo de texto, item de lista, item do menu lateral, separador, área com rolagem (com barra), imagem, abas, menu suspenso, árvore, seletor de arquivo
 - [x] 5.4 Tema lido do `config.lua` (cores novas `window`, `control`... e a de destaque)
 
 ## Etapa 6 — Painel (barra de tarefas) ✅
@@ -73,7 +73,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 
 ## Etapa 9 — Configurações (app `olwm-settings`; grava no `settings.lua`, D15)
 - [x] 9.1 Wi-Fi (ligar, listar, conectar com senha), rede (estado), Bluetooth (ligar, conectar aparelhos pareados); som (volume, mudo)
-- [~] 9.2 Visual: papel de parede (caminho, encaixe, vários monitores), cor de destaque, painel (posição, mostrar) — faltam fontes e escolher a imagem num seletor de arquivos
+- [x] 9.2 Visual: papel de parede (caminho ou seletor de arquivos, encaixe, vários monitores), cor de destaque, painel (posição, mostrar), fonte e tamanho
 - [x] 9.3 Teclado (layout, repetição), mouse, touchpad, atalhos (editar na página Shortcuts)
 - [x] 9.4 Monitores: resolução, escala, ligar/desligar (aplicado pelo backend DRM — sem teste em hardware ainda)
 - [x] 9.5 Contas: listar, trocar a senha, adicionar/remover (terminal com sudo à vista)
