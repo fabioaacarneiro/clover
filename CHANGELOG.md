@@ -2,6 +2,9 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.12.1 — 2026-11-19
+- Notas para agentes: conferir o código de saída do `tools/check.sh` antes do commit.
+
 ## v0.12.0 — 2026-11-19
 - **Etapa 14 concluída** (terminal; MINOR = 12 etapas fechadas).
 - Terminal: **ligaduras** opcionais (`ligatures = true` no `terminal.lua`): trechos de

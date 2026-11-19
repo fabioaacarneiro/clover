@@ -147,3 +147,6 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   para simular um serviço do sistema num cenário.
 - Vários monitores nos testes: `env OLWM_HEADLESS_OUTPUTS=2` (e `OLWM_HEADLESS_SIZE`
   menor, para a captura não ficar enorme); a captura vem com os monitores lado a lado.
+- Antes do commit, conferir o **código de saída** do `tools/check.sh` (`tools/check.sh;
+  echo $?`). Encadear `tools/check.sh | grep ... && git commit` faz o commit mesmo com
+  falha (o `grep` acha a linha do erro e dá sucesso).
