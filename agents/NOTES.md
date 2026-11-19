@@ -130,3 +130,7 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
 - O usuário reclamou do visual antigo porque a versão instalada (0.6.2) era anterior
   à mudança: ao entregar mudança visual, lembrar de pedir para rodar o
   `tools/install.sh` de novo (e conferir `olwm --version`).
+- layer-shell: a zona exclusiva entra em `work_area_at` (intersecção com o
+  `non_exclusive_zone` do `LayerMap`, que é relativo ao monitor: somar a posição dele).
+  Para testar a zona, use uma barra **Bottom** (atrás das janelas): se a janela
+  maximizada ficasse por cima, a barra sumiria da captura.

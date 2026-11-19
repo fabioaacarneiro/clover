@@ -2,6 +2,17 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.7.2 — 2026-11-19
+- **layer-shell** (wlr-layer-shell): programas de terceiros presos às bordas da tela
+  funcionam no olwm — avisos (mako, dunst), lançadores (wofi, fuzzel), barras (waybar),
+  papéis de parede (swaybg). Ordem de desenho: menus do olwm → Overlay → painel → Top
+  → janelas → Bottom → Background → papel de parede do olwm. A borda reservada por uma
+  barra ("zona exclusiva") vale para maximizar, Aero Snap e tiling. O mouse chega à
+  superfície da frente; quem pede o teclado só para si (lançadores) recebe o foco ao
+  aparecer, e as outras ao serem clicadas; ao fechar, o foco volta para a janela.
+- `olwm-testclient --layer CAMADA [--anchor ...] [--exclusive N] [--keyboard ...]`.
+- Cenário novo `27-layer-shell`.
+
 ## v0.7.1 — 2026-11-19
 - Gerenciador de arquivos refeito pela imagem do Explorador do Windows 10 escuro que o
   usuário mandou:

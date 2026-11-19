@@ -27,7 +27,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 2.4 Teclado e mouse; foco por clique; atalhos globais
 - [~] 2.5 Backend DRM/KMS + libinput + libseat (sessão de verdade), vários monitores — implementado e compilando; caminho de desenho testado no headless; **falta o teste do usuário numa TTY** (não dá para testar sem tomar a tela, regra 17)
 - [~] 2.6 Xwayland (decisão D12: pelo `xwayland-satellite`; o olwm já o inicia e passa o `DISPLAY` — falta instalar o satellite, etapa 13, e testar com um app X11)
-- [ ] 2.7 layer-shell (para painel, papel de parede e menus do próprio olwm)
+- [x] 2.7 layer-shell (o painel, o papel de parede e os menus do olwm são desenhados pelo compositor, D13; o protocolo serve aos programas de terceiros: mako, wofi, waybar, swaybg)
 - [x] 2.8 Testes automáticos **sem tela** (regra 17): backend `--headless` (GPU pelo render node), comandos de depuração (`OLWM_DEBUG_CTL`), `tools/ui-test.py` + cenários `tests/ui/*.scn`, app `olwm-testclient`
 
 ## Etapa 3 — Modo float estilo Windows 10 ✅

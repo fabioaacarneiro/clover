@@ -1,5 +1,6 @@
 //! Respostas aos protocolos Wayland.
 
+pub mod layer_shell;
 mod xdg_shell;
 
 use smithay::{
@@ -63,6 +64,7 @@ impl CompositorHandler for Olwm {
             }
         }
         xdg_shell::handle_commit(&mut self.popups, &self.space, surface);
+        self.layer_commit(surface);
         self.dirty = true;
     }
 }

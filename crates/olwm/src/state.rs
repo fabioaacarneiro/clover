@@ -22,7 +22,10 @@ use smithay::{
         compositor::{CompositorClientState, CompositorState},
         output::OutputManagerState,
         selection::data_device::DataDeviceState,
-        shell::xdg::{XdgShellState, decoration::XdgDecorationState},
+        shell::{
+            wlr_layer::WlrLayerShellState,
+            xdg::{XdgShellState, decoration::XdgDecorationState},
+        },
         shm::ShmState,
         socket::ListeningSocketSource,
         viewporter::ViewporterState,
@@ -51,6 +54,8 @@ pub struct Olwm {
     // Só precisa existir: enquanto este campo vive, o protocolo fica anunciado aos apps.
     #[allow(dead_code)]
     pub xdg_decoration_state: XdgDecorationState,
+    /// Barras, avisos e lançadores de terceiros (ver `handlers/layer_shell.rs`).
+    pub layer_shell_state: WlrLayerShellState,
     pub shm_state: ShmState,
     // Só precisa existir: enquanto este campo vive, o protocolo fica anunciado aos apps.
     #[allow(dead_code)]
@@ -174,6 +179,7 @@ impl Olwm {
         let compositor_state = CompositorState::new::<Self>(&dh);
         let xdg_shell_state = XdgShellState::new::<Self>(&dh);
         let xdg_decoration_state = XdgDecorationState::new::<Self>(&dh);
+        let layer_shell_state = WlrLayerShellState::new::<Self>(&dh);
         let shm_state = ShmState::new::<Self>(&dh, vec![]);
         let output_manager_state = OutputManagerState::new_with_xdg_output::<Self>(&dh);
         let data_device_state = DataDeviceState::new::<Self>(&dh);
@@ -222,6 +228,7 @@ impl Olwm {
             compositor_state,
             xdg_shell_state,
             xdg_decoration_state,
+            layer_shell_state,
             shm_state,
             output_manager_state,
             seat_state,
@@ -312,7 +319,8 @@ impl Olwm {
         socket_name
     }
 
-    /// Área útil do monitor em que está o ponto: o monitor sem o painel.
+    /// Área útil do monitor em que está o ponto: o monitor sem o painel (e sem as
+    /// bordas reservadas por barras de terceiros).
     pub fn work_area_at(&self, p: Point<f64, Logical>) -> Rectangle<i32, Logical> {
         let output = self
             .space
@@ -320,22 +328,23 @@ impl Olwm {
             .next()
             .or_else(|| self.space.outputs().next())
             .cloned();
-        let Some(area) = output.and_then(|o| self.space.output_geometry(&o)) else {
+        let Some(output) = output else {
             return Rectangle::from_size((1280, 800).into());
         };
-        let Some(panel) = self.panel_rect(area) else {
-            return area;
+        let Some(area) = self.space.output_geometry(&output) else {
+            return Rectangle::from_size((1280, 800).into());
         };
-        let free_h = area.size.h - panel.size.h;
-        if panel.loc.y == area.loc.y {
+        let without_panel = match self.panel_rect(area) {
+            None => area,
             // Painel em cima: a área começa abaixo dele.
-            Rectangle::new(
+            Some(panel) if panel.loc.y == area.loc.y => Rectangle::new(
                 (area.loc.x, area.loc.y + panel.size.h).into(),
-                (area.size.w, free_h).into(),
-            )
-        } else {
-            Rectangle::new(area.loc, (area.size.w, free_h).into())
-        }
+                (area.size.w, area.size.h - panel.size.h).into(),
+            ),
+            Some(panel) => Rectangle::new(area.loc, (area.size.w, area.size.h - panel.size.h).into()),
+        };
+        // Barras de terceiros (layer-shell) também reservam a borda delas.
+        self.without_layer_zones(&output, without_panel)
     }
 
     /// A janela (na tela) cuja superfície principal é `surface`.

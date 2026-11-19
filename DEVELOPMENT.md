@@ -26,7 +26,7 @@ olwm/
 │   ├── olwm-settings/      Configurações
 │   ├── olwm-system/        rede, Bluetooth, som, bateria, contas, PAM (pelas ferramentas do sistema)
 │   ├── olwm-terminal/      terminal (núcleo escrito do zero + a janela)
-│   ├── olwm-testclient/    app mínimo usado nos testes (uma janela de cor sólida)
+│   ├── olwm-testclient/    app mínimo usado nos testes (uma janela de cor sólida; `--layer` = superfície do layer-shell)
 │   ├── olwm-tray/          bandeja (StatusNotifierItem pelo D-Bus); exemplos: tray_testitem, tray_dump
 │   └── olwm-ui/            toolkit dos apps (modo imediato, como o egui)
 ├── tests/ui/               cenários dos testes de interface (*.scn)
@@ -49,7 +49,7 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 | `main.rs` | Lê os argumentos, cria o estado, escolhe o backend e roda o laço de eventos. Tem no topo a lista "onde está o quê". |
 | `state.rs` | A struct `Olwm`: todo o estado (janelas, teclado, configuração...) e o foco. |
 | `backend/` | Onde desenhar: `winit.rs` (janela no seu desktop), `headless.rs` (GPU, sem tela, para testes) e `drm.rs` (direto nos monitores, a sessão de verdade). |
-| `handlers/` | Respostas aos protocolos Wayland (o que fazer quando um app pede algo). |
+| `handlers/` | Respostas aos protocolos Wayland (o que fazer quando um app pede algo). `layer_shell.rs`: barras, avisos e lançadores de terceiros (waybar, mako, wofi). |
 | `input.rs` | Teclado e mouse: cliques, foco, barra de título, bordas. |
 | `bindings.rs` | Atalhos prontos para comparar com as teclas apertadas. |
 | `actions.rs` | O que cada atalho faz (`kill`, `maximize toggle`...). |

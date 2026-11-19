@@ -23,6 +23,7 @@ use smithay::{
 
 use crate::bindings::{has_mods, mods_of};
 use crate::decorations::{Hit, ResizeEdge};
+use crate::handlers::layer_shell;
 use crate::outputs::clamp_to_outputs;
 use crate::state::Olwm;
 use crate::window_data::surface_origin;
@@ -228,15 +229,23 @@ impl Olwm {
     /// superfície na tela.
     pub fn surface_under(&self, p: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)> {
         // Tela bloqueada: o mouse não chega a nenhum app.
-        if self.is_locked()
-            || self.over_panel(p)
-            || self.over_start_menu(p)
-            || self.over_calendar(p)
-            || self.over_volume_flyout(p)
+        if self.is_locked() || self.over_start_menu(p) || self.over_calendar(p) || self.over_volume_flyout(p)
         {
             return None;
         }
-        let (window, hit) = self.frame_at(p)?;
+        // Na ordem do desenho: Overlay, painel, Top, janelas, Bottom e Background.
+        if let Some(found) = self.layer_surface_under(p, &layer_shell::OVER_PANEL) {
+            return Some(found);
+        }
+        if self.over_panel(p) {
+            return None;
+        }
+        if let Some(found) = self.layer_surface_under(p, &layer_shell::UNDER_PANEL) {
+            return Some(found);
+        }
+        let Some((window, hit)) = self.frame_at(p) else {
+            return self.layer_surface_under(p, &layer_shell::BEHIND_WINDOWS);
+        };
         if hit != Hit::Content {
             return None;
         }
@@ -378,6 +387,10 @@ impl Olwm {
             self.calendar_click(pos);
             return None;
         }
+        // Superfícies de camada (barras, lançadores): o clique é delas.
+        if self.layer_press(pos, &layer_shell::OVER_PANEL) {
+            return None;
+        }
         if self.over_panel(pos) {
             match self.panel_at(pos) {
                 // A bandeja usa os três botões (ativar, menu, ação secundária).
@@ -387,7 +400,13 @@ impl Olwm {
             }
             return None;
         }
+        if self.layer_press(pos, &layer_shell::UNDER_PANEL) {
+            return None;
+        }
         let Some((window, hit)) = self.frame_at(pos) else {
+            if self.layer_press(pos, &layer_shell::BEHIND_WINDOWS) {
+                return None;
+            }
             // Clique na área de trabalho: nenhuma janela ativa (como no Windows).
             self.focus_window(None);
             return None;

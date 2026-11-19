@@ -18,6 +18,7 @@ use smithay::{
     utils::{Physical, Rectangle, Scale, Size},
 };
 
+use crate::handlers::layer_shell;
 use crate::state::Olwm;
 use crate::window_data::surface_origin;
 
@@ -45,7 +46,9 @@ impl Olwm {
         self.start_menu_elements(renderer, scale, &mut out);
         self.calendar_elements(renderer, scale, &mut out);
         self.volume_flyout_elements(renderer, scale, &mut out);
+        self.layer_elements(renderer, scale, &layer_shell::OVER_PANEL, &mut out);
         self.panel_elements(renderer, scale, &mut out);
+        self.layer_elements(renderer, scale, &layer_shell::UNDER_PANEL, &mut out);
         self.snap_preview_elements(scale, &mut out);
         let windows: Vec<_> = self.space.elements().rev().cloned().collect();
         for w in windows {
@@ -64,6 +67,8 @@ impl Olwm {
         if self.mode == olwm_config::WmMode::Tiling {
             self.tiling_elements(renderer, scale, &mut out);
         }
+        // Barras e papéis de parede de terceiros, atrás das janelas.
+        self.layer_elements(renderer, scale, &layer_shell::BEHIND_WINDOWS, &mut out);
         // Por último (atrás de tudo): o papel de parede.
         self.wallpaper_elements(renderer, scale, &mut out);
         out
@@ -174,6 +179,7 @@ pub fn send_frames(state: &Olwm, output: &Output) {
             Some(output.clone())
         });
     }
+    state.send_layer_frames(output);
 }
 
 /// Lê o quadro desenhado e salva como PNG.
