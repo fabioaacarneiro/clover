@@ -120,3 +120,13 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   órfão ao encerrar, e `kill %1` não funciona num `sh` sem controle de jobs.
 - `zvariant`: valores de `a{sv}` podem vir com variant dentro de variant; tirar todas
   as camadas antes de converter.
+- Gerenciador de arquivos: This PC e Quick access são caminhos especiais (`::this-pc`),
+  não um tipo novo de lugar — o histórico, as abas e o título funcionam sem mudança.
+  Toda ação que mexe em disco (colar, nova pasta, renomear, apagar) confere
+  `in_virtual()` antes.
+- O que depende da máquina (discos) entra nos cenários pela via falsa
+  (`OLWM_SYSTEM_BACKEND=fake`): senão as posições do painel mudam de um computador
+  para outro.
+- O usuário reclamou do visual antigo porque a versão instalada (0.6.2) era anterior
+  à mudança: ao entregar mudança visual, lembrar de pedir para rodar o
+  `tools/install.sh` de novo (e conferir `olwm --version`).

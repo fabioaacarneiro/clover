@@ -52,6 +52,20 @@ pub fn read_dir(dir: &Path, show_hidden: bool) -> std::io::Result<Vec<Entry>> {
     Ok(entries)
 }
 
+/// Uma pasta como item da lista, com o nome dado (para as telas This PC e Quick
+/// access, que mostram pastas de lugares diferentes). `None` se ela não existir.
+pub fn folder_entry(path: &Path, name: &str) -> Option<Entry> {
+    let meta = std::fs::metadata(path).ok().filter(|m| m.is_dir())?;
+    Some(Entry {
+        name: name.to_string(),
+        path: path.to_path_buf(),
+        is_dir: true,
+        size: 0,
+        modified: meta.modified().ok(),
+        executable: false,
+    })
+}
+
 /// Tamanho como no Explorador: sempre em KB arredondado para cima (1 byte = "1 KB");
 /// a partir de 1 GB, com uma casa ("1.5 GB").
 pub fn human_size(bytes: u64) -> String {

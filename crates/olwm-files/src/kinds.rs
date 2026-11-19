@@ -7,6 +7,8 @@
 
 use std::path::Path;
 
+use crate::drives::DriveKind;
+
 /// Os nomes de ícone de uma pasta. `home` e `trash` deixam a pasta pessoal e a lixeira
 /// com o ícone delas; as pastas do usuário (Documents...) também têm o seu.
 pub fn folder_icons(path: &Path, home: &Path, trash: &Path, trash_full: bool) -> Vec<&'static str> {
@@ -39,6 +41,18 @@ pub fn folder_icons(path: &Path, home: &Path, trash: &Path, trash_full: bool) ->
     match special {
         Some(name) if path.parent() == Some(home) => vec![name, "folder"],
         _ => vec!["folder"],
+    }
+}
+
+/// Os nomes de ícone de um disco: o do sistema, um pendrive ou uma pasta de rede.
+pub fn drive_icons(kind: DriveKind, path: &Path) -> Vec<&'static str> {
+    match kind {
+        DriveKind::Local if path == Path::new("/") => {
+            vec!["drive-harddisk-system", "drive-harddisk", "folder"]
+        }
+        DriveKind::Local => vec!["drive-harddisk", "folder"],
+        DriveKind::Removable => vec!["drive-removable-media", "drive-harddisk", "folder"],
+        DriveKind::Network => vec!["network-server", "folder-remote", "folder"],
     }
 }
 

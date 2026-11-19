@@ -12,6 +12,16 @@ pub const SUBHEADING: f32 = 18.0;
 /// Altura padrão de uma linha de controle.
 pub const ROW: f32 = 32.0;
 
+/// O jeito de um campo de texto.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Field {
+    Text,
+    /// Sem fundo nem borda (o app desenha a moldura).
+    Frameless,
+    /// Senha: `•` no lugar das letras.
+    Secret,
+}
+
 impl Ui<'_> {
     // ---------------------------------------------------------------------
     // Texto
@@ -284,13 +294,25 @@ impl Ui<'_> {
         placeholder: &str,
         width: f32,
     ) -> Response {
-        self.edit_field(id_name, value, placeholder, width, false)
+        self.edit_field(id_name, value, placeholder, width, Field::Text)
+    }
+
+    /// Campo de texto sem fundo nem borda: para quem desenha a moldura (a busca do
+    /// gerenciador de arquivos, com a lupa ao lado).
+    pub fn text_input_frameless(
+        &mut self,
+        id_name: &str,
+        value: &mut String,
+        placeholder: &str,
+        width: f32,
+    ) -> Response {
+        self.edit_field(id_name, value, placeholder, width, Field::Frameless)
     }
 
     /// Campo de senha: mostra `•` no lugar das letras e não deixa copiar.
     pub fn password_input(&mut self, id_name: &str, value: &mut String, placeholder: &str) -> Response {
         let width = self.available_width().min(360.0);
-        self.edit_field(id_name, value, placeholder, width, true)
+        self.edit_field(id_name, value, placeholder, width, Field::Secret)
     }
 
     /// Campo de senha com a largura escolhida (pontos).
@@ -301,7 +323,7 @@ impl Ui<'_> {
         placeholder: &str,
         width: f32,
     ) -> Response {
-        self.edit_field(id_name, value, placeholder, width, true)
+        self.edit_field(id_name, value, placeholder, width, Field::Secret)
     }
 
     /// Ctrl+`letter` foi apertado neste quadro (com ou sem Shift).
@@ -314,15 +336,16 @@ impl Ui<'_> {
             .any(|k| k.ctrl && !k.alt && (k.keysym == lower || k.keysym == upper))
     }
 
-    /// O campo de uma linha (texto comum ou senha, `secret`).
+    /// O campo de uma linha (texto comum, sem moldura ou senha).
     fn edit_field(
         &mut self,
         id_name: &str,
         value: &mut String,
         placeholder: &str,
         width: f32,
-        secret: bool,
+        kind: Field,
     ) -> Response {
+        let secret = kind == Field::Secret;
         // Identificador só pelo nome: o app pode dar o foco (`focus_text`).
         let id = self.stable_id(id_name);
         let r = self.allocate(width, ROW);
@@ -353,8 +376,10 @@ impl Ui<'_> {
         let c = &self.theme.colors;
         let (bg, accent, border, text_color, dim) =
             (c.window, c.accent, c.control_border, c.window_text, c.text_dim);
-        self.fill(r, bg);
-        self.stroke(r, 2.0, if focused { accent } else { border });
+        if kind != Field::Frameless {
+            self.fill(r, bg);
+            self.stroke(r, 2.0, if focused { accent } else { border });
+        }
         if value.is_empty() && !focused {
             self.draw_text_in(placeholder, r, r.x + 10.0, TEXT, dim);
         } else {
@@ -482,8 +507,20 @@ impl Ui<'_> {
         if hovered {
             scroll += self.input.scroll;
         }
+        // Barra de rolagem (só quando o conteúdo não cabe): arrastar o pegador rola.
+        let scrollable = max_scroll > 0.0;
+        let bar = Rect::new(rect.x + rect.w - SCROLLBAR_W, rect.y, SCROLLBAR_W, rect.h);
+        let bar_id = id ^ 0x5C2011;
+        let bar_resp = self.interact(bar_id, bar);
+        if scrollable
+            && bar_resp.pressed
+            && let Some((_, y)) = self.pointer()
+        {
+            scroll = scroll_for_pointer(y - rect.y, rect.h, content);
+        }
         scroll = scroll.clamp(0.0, max_scroll);
         self.mem.scroll.insert(id, scroll);
+        let content_w = if scrollable { rect.w - SCROLLBAR_W } else { rect.w };
 
         // Desenha num quadro à parte do tamanho da área: o que passar fica de fora.
         let (pw, ph) = (self.px(rect.w).max(1) as u32, self.px(rect.h).max(1) as u32);
@@ -498,7 +535,7 @@ impl Ui<'_> {
             mem: &mut *self.mem,
             scale: self.scale,
             origin: (self.origin.0 + rect.x, self.origin.1 + rect.y - scroll),
-            area: Rect::new(0.0, 0.0, rect.w, f32::MAX / 4.0),
+            area: Rect::new(0.0, 0.0, content_w, f32::MAX / 4.0),
             cursor: (0.0, 0.0),
             horizontal: false,
             row_height: 0.0,
@@ -521,7 +558,44 @@ impl Ui<'_> {
             Default::default(),
             None,
         );
+        if scrollable {
+            let (thumb_y, thumb_h) = thumb_span(scroll, rect.h, content);
+            let color = if bar_resp.pressed || bar_resp.hovered {
+                SCROLL_THUMB_HOVER
+            } else {
+                SCROLL_THUMB
+            };
+            self.fill(
+                Rect::new(bar.x + 3.0, rect.y + thumb_y, SCROLLBAR_W - 6.0, thumb_h),
+                color,
+            );
+        }
     }
+}
+
+/// Largura da barra de rolagem e as cores do pegador (cinza chapado do Windows 10).
+const SCROLLBAR_W: f32 = 12.0;
+const SCROLL_THUMB: Color = Color::hex(0x4D4D4D);
+const SCROLL_THUMB_HOVER: Color = Color::hex(0x7A7A7A);
+/// O pegador nunca fica menor que isto (dá para pegar com o mouse).
+const MIN_THUMB: f32 = 24.0;
+
+/// O pegador da barra: (topo, altura) dentro da área de `view` pontos de altura que
+/// mostra `content` pontos de conteúdo, rolada `scroll` pontos.
+fn thumb_span(scroll: f32, view: f32, content: f32) -> (f32, f32) {
+    let height = (view * view / content).clamp(MIN_THUMB.min(view), view);
+    let max_scroll = (content - view).max(1.0);
+    let top = (scroll / max_scroll) * (view - height);
+    (top, height)
+}
+
+/// Quanto rolar com o mouse em `y` (a partir do topo da área): o meio do pegador
+/// fica sob o mouse.
+fn scroll_for_pointer(y: f32, view: f32, content: f32) -> f32 {
+    let (_, height) = thumb_span(0.0, view, content);
+    let free = (view - height).max(1.0);
+    let fraction = ((y - height / 2.0) / free).clamp(0.0, 1.0);
+    fraction * (content - view).max(0.0)
 }
 
 /// Espaço padrão entre widgets (para quem monta layouts próprios).
@@ -646,6 +720,20 @@ mod tests {
         frame(&mut mem, &outside, |ui| ui.text_input("name", &mut value, "Name"));
         frame(&mut mem, &typing, |ui| ui.text_input("name", &mut value, "Name"));
         assert_eq!(value, "ab");
+    }
+
+    #[test]
+    fn scrollbar_thumb() {
+        // Metade do conteúdo cabe: o pegador tem metade da altura.
+        assert_eq!(thumb_span(0.0, 100.0, 200.0), (0.0, 50.0));
+        // No fim da rolagem, o pegador encosta embaixo.
+        assert_eq!(thumb_span(100.0, 100.0, 200.0), (50.0, 50.0));
+        // Conteúdo enorme: o pegador não some.
+        assert_eq!(thumb_span(0.0, 100.0, 100_000.0).1, MIN_THUMB);
+        // Mouse no meio da barra: metade da rolagem.
+        assert_eq!(scroll_for_pointer(50.0, 100.0, 200.0), 50.0);
+        assert_eq!(scroll_for_pointer(0.0, 100.0, 200.0), 0.0);
+        assert_eq!(scroll_for_pointer(100.0, 100.0, 200.0), 100.0);
     }
 
     #[test]

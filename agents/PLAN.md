@@ -85,6 +85,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 10.3 Abrir (duplo clique/Enter; arquivos com `xdg-open`), nova pasta, renomear (F2), apagar para a lixeira (Delete)
 - [x] 10.4 Copiar/recortar/colar, arrastar, ícones grandes, miniaturas de imagens (também seleção de vários itens; colar entre o olwm-files e outros gerenciadores pela área de transferência)
 - [x] 10.5 Restaurar e esvaziar a lixeira
+- [x] 10.6 Visual da imagem do usuário (Explorador do Windows 10 escuro): faixa recolhida, abas de pastas, tela This PC com os discos e o espaço livre, Quick access com pastas fixadas
 ## Etapa 11 — Central de apps (`olwm-appcenter`; apt / dnf / pacman / zypper)
 - [x] 11.1 Detectar o gerenciador da distro; buscar (sem travar a janela); mostrar o que já está instalado
 - [x] 11.2 Instalar, remover e atualizar tudo pelo terminal com `sudo` à vista

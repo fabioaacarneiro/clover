@@ -11,6 +11,7 @@ olwm-ui.workspace = true
 olwm-draw.workspace = true
 olwm-apps.workspace = true
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+rustix = { version = "1", features = ["fs"] }
 
 [dev-dependencies]
 tempfile = "3"

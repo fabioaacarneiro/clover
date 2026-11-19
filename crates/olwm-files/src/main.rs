@@ -1,24 +1,36 @@
 //! Gerenciador de arquivos do olwm, no estilo do Explorador do Windows 10 escuro:
-//! faixa de opções (File, Home, View), barra com voltar/avançar/subir, o caminho e a
-//! busca, o painel de navegação à esquerda e a lista em detalhes (nome, data, tipo,
-//! tamanho) ou em ícones grandes com miniaturas. Ícones do tema (Win11-dark).
+//! faixa de opções recolhida (só as abas File, Home, View; abre ao clicar), barra com
+//! voltar/avançar/subir, o caminho e a busca, abas de pastas, o painel de navegação
+//! (Quick access, This PC, Trash) e a lista em detalhes ou em ícones grandes. A tela
+//! This PC mostra as pastas do usuário e os discos com o espaço livre. Ícones do tema
+//! (Win11-dark).
 //!
-//! Uso: `olwm-files [pasta]` (sem pasta: a pasta pessoal).
+//! Uso: `olwm-files [pasta]` (sem pasta: o lugar da opção `files.start`, This PC).
 //!
 //! Partes:
-//! - `main.rs`: o estado e as ações (abrir, renomear, copiar, colar, lixeira);
-//! - `view.rs`: o desenho (faixa de opções, endereço, painel, lista, arrastar);
+//! - `main.rs`: o estado e as ações (abrir, renomear, copiar, colar, lixeira, abas);
+//! - `view.rs`: o desenho da janela e da lista; `top.rs`: faixa de opções, endereço
+//!   e abas; `nav.rs`: o painel da esquerda; `pc_view.rs`: as telas This PC e Quick
+//!   access;
+//! - `places.rs`: os lugares This PC e Quick access; `drives.rs`: os discos;
+//!   `tabs.rs`: as abas;
 //! - `kinds.rs`: qual ícone cada item usa; `icons.rs`: os ícones do tema;
 //! - `listing.rs`: ler pastas; `selection.rs`: os itens escolhidos;
 //! - `ops.rs`: copiar e mover (numa thread); `trash.rs`: a lixeira;
 //! - `thumbs.rs`: miniaturas das fotos (numa thread).
 
+mod drives;
 mod icons;
 mod kinds;
 mod listing;
+mod nav;
 mod ops;
+mod pc_view;
+mod places;
 mod selection;
+mod tabs;
 mod thumbs;
+mod top;
 mod trash;
 mod view;
 
@@ -27,10 +39,13 @@ use std::path::{Path, PathBuf};
 
 use olwm_ui::{App, FileList, Key, Ui, Waker};
 
+use drives::DriveScan;
 use icons::Icons;
-use listing::{Entry, read_dir, unique_name};
+use listing::{Entry, folder_entry, read_dir, unique_name, user_dirs};
+use olwm_config::settings::{self, SettingValue};
 use ops::{Job, items_label};
 use selection::Selection;
+use tabs::Tab;
 use thumbs::Thumbnails;
 
 /// Lista em detalhes ou ícones grandes.
@@ -40,11 +55,13 @@ enum ViewMode {
     Icons,
 }
 
-/// As abas da faixa de opções.
+/// As abas da faixa de opções (Computer aparece no lugar de Home em This PC e
+/// Quick access, como no Windows).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RibbonTab {
     File,
     Home,
+    Computer,
     View,
 }
 
@@ -53,9 +70,19 @@ impl RibbonTab {
         match self {
             RibbonTab::File => "File",
             RibbonTab::Home => "Home",
+            RibbonTab::Computer => "Computer",
             RibbonTab::View => "View",
         }
     }
+}
+
+/// A faixa de opções: recolhida (só as abas, o padrão do Windows), aberta por um
+/// clique numa aba (fecha depois de usar um botão) ou fixa aberta (pela setinha).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Ribbon {
+    Collapsed,
+    Peek,
+    Pinned,
 }
 
 /// Pergunta antes de apagar de vez.
@@ -77,15 +104,20 @@ struct Drag {
 
 struct Files {
     home: PathBuf,
+    /// O lugar mostrado (uma pasta ou This PC / Quick access, ver `places.rs`).
     current: PathBuf,
-    /// Pastas visitadas (para voltar) e as de onde se voltou (para avançar).
+    /// Lugares visitados (para voltar) e os de onde se voltou (para avançar).
     back: Vec<PathBuf>,
     forward: Vec<PathBuf>,
+    /// As abas de pastas; a aberta (`active_tab`) vive nos três campos acima.
+    tabs: Vec<Tab>,
+    active_tab: usize,
     entries: Vec<Entry>,
     selection: Selection,
     show_hidden: bool,
     view: ViewMode,
     ribbon_tab: RibbonTab,
+    ribbon: Ribbon,
     /// O texto da barra de endereço, e se ela está virada campo de digitar.
     address: String,
     editing_address: bool,
@@ -104,24 +136,39 @@ struct Files {
     icons: Icons,
     /// A lixeira tem algo (o ícone dela fica cheio).
     trash_full: bool,
+    /// Os discos (lidos numa thread).
+    drives: DriveScan,
+    /// As pastas fixadas no Quick access (opção `files.quick_access`).
+    pinned: Vec<PathBuf>,
+    /// Os grupos fechados na tela This PC (clicando no título).
+    collapsed: Vec<String>,
     waker: Option<Waker>,
 }
 
 impl Files {
-    fn new(start: PathBuf) -> Self {
-        let home = std::env::var_os("HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("/"));
+    fn new(start: Option<PathBuf>) -> Self {
+        let home = home_dir();
+        let config = olwm_config::Config::load();
+        let start = start.unwrap_or_else(|| places::start_place(&config.files.start, &home));
+        let pinned = config
+            .files
+            .quick_access
+            .iter()
+            .map(|text| places::expand_home(text, &home))
+            .collect();
         let mut files = Files {
             home,
             current: start.clone(),
             back: Vec::new(),
             forward: Vec::new(),
+            tabs: vec![Tab::new(start.clone())],
+            active_tab: 0,
             entries: Vec::new(),
             selection: Selection::default(),
-            show_hidden: false,
+            show_hidden: config.files.show_hidden,
             view: ViewMode::Details,
             ribbon_tab: RibbonTab::Home,
+            ribbon: Ribbon::Collapsed,
             address: String::new(),
             editing_address: false,
             filter: String::new(),
@@ -132,8 +179,11 @@ impl Files {
             confirm: None,
             origins: HashMap::new(),
             thumbs: Thumbnails::new(),
-            icons: Icons::new(olwm_config::Config::load().theme.icon_theme),
+            icons: Icons::new(config.theme.icon_theme),
             trash_full: false,
+            drives: DriveScan::new(),
+            pinned,
+            collapsed: Vec::new(),
             waker: None,
         };
         files.load(start);
@@ -146,11 +196,20 @@ impl Files {
 
     /// Mostra uma pasta (sem mexer no histórico).
     fn load(&mut self, dir: PathBuf) {
-        // Outra pasta: a busca começa vazia.
+        // Outra pasta: a busca começa vazia. Entrando em This PC, lê os discos de novo
+        // (um pendrive pode ter chegado).
         if dir != self.current {
             self.filter.clear();
+            if dir == places::this_pc() {
+                self.drives.refresh();
+            }
         }
-        match read_dir(&dir, self.show_hidden) {
+        let listing = if places::is_virtual(&dir) {
+            Ok(self.virtual_entries(&dir))
+        } else {
+            read_dir(&dir, self.show_hidden)
+        };
+        match listing {
             Ok(mut entries) => {
                 let filter = self.filter.trim().to_lowercase();
                 entries.retain(|e| filter.is_empty() || e.name.to_lowercase().contains(&filter));
@@ -160,7 +219,7 @@ impl Files {
             }
             Err(e) => self.message = Some(format!("Cannot open {}: {e}", dir.display())),
         }
-        self.address = self.current.display().to_string();
+        self.address = self.address_text();
         self.editing_address = false;
         self.trash_full =
             std::fs::read_dir(trash::trash_dir().join("files")).is_ok_and(|mut items| items.next().is_some());
@@ -168,6 +227,36 @@ impl Files {
         self.renaming = None;
         self.confirm = None;
         self.load_origins();
+    }
+
+    /// Os itens de This PC (a pasta pessoal, as pastas do usuário e os discos) ou do
+    /// Quick access (as pastas fixadas).
+    fn virtual_entries(&self, place: &Path) -> Vec<Entry> {
+        let trash = trash::trash_dir().join("files");
+        let label = |path: &Path| places::title_of(path, &self.home, &trash);
+        let mut entries = Vec::new();
+        if place == places::quick_access() {
+            for path in &self.pinned {
+                entries.extend(folder_entry(path, &label(path)));
+            }
+            return entries;
+        }
+        entries.extend(folder_entry(&self.home, "Home"));
+        for (name, path) in user_dirs(&self.home) {
+            entries.extend(folder_entry(&path, &name));
+        }
+        for drive in &self.drives.list {
+            entries.extend(folder_entry(&drive.path, &drive.name));
+        }
+        entries
+    }
+
+    /// O texto da barra de endereço quando vira campo de digitar.
+    fn address_text(&self) -> String {
+        if places::is_virtual(&self.current) {
+            return self.title();
+        }
+        self.current.display().to_string()
     }
 
     /// Na lixeira, a coluna "Original location".
@@ -209,7 +298,7 @@ impl Files {
     }
 
     fn go_up(&mut self) {
-        if let Some(parent) = self.current.parent().map(Path::to_path_buf) {
+        if let Some(parent) = places::parent(&self.current, &self.home) {
             self.go(parent);
         }
     }
@@ -230,6 +319,137 @@ impl Files {
     /// A pasta mostrada é a da lixeira.
     fn in_trash(&self) -> bool {
         self.current == trash::trash_dir().join("files")
+    }
+
+    /// Mostrando This PC ou Quick access (não dá para criar, colar nem apagar).
+    fn in_virtual(&self) -> bool {
+        places::is_virtual(&self.current)
+    }
+
+    // ---------------------------------------------------------------------
+    // Abas
+    // ---------------------------------------------------------------------
+
+    /// Guarda a aba aberta na lista (antes de abrir outra).
+    fn save_tab(&mut self) {
+        self.tabs[self.active_tab] = Tab {
+            current: self.current.clone(),
+            back: self.back.clone(),
+            forward: self.forward.clone(),
+        };
+    }
+
+    /// Mostra a aba `index` (sem guardar a de agora).
+    fn show_tab(&mut self, index: usize) {
+        self.active_tab = index;
+        let tab = self.tabs[index].clone();
+        self.back = tab.back;
+        self.forward = tab.forward;
+        self.load(tab.current);
+    }
+
+    fn switch_tab(&mut self, index: usize) {
+        if index == self.active_tab || index >= self.tabs.len() {
+            return;
+        }
+        self.save_tab();
+        self.show_tab(index);
+    }
+
+    /// Abre uma aba nova (Ctrl+T, o "+") já mostrando `place`.
+    fn new_tab(&mut self, place: PathBuf) {
+        self.save_tab();
+        self.tabs.push(Tab::new(place));
+        self.show_tab(self.tabs.len() - 1);
+    }
+
+    /// Fecha uma aba (Ctrl+W, o "×", o botão do meio). A última não fecha.
+    fn close_tab(&mut self, index: usize) {
+        if self.tabs.len() < 2 || index >= self.tabs.len() {
+            return;
+        }
+        self.save_tab();
+        let next = tabs::active_after_close(self.active_tab, index, self.tabs.len());
+        self.tabs.remove(index);
+        self.show_tab(next);
+    }
+
+    /// O lugar mostrado por uma aba (a aberta está nos campos do `Files`).
+    fn tab_place(&self, index: usize) -> PathBuf {
+        if index == self.active_tab {
+            return self.current.clone();
+        }
+        self.tabs[index].current.clone()
+    }
+
+    // ---------------------------------------------------------------------
+    // Quick access
+    // ---------------------------------------------------------------------
+
+    fn is_pinned(&self, path: &Path) -> bool {
+        self.pinned.iter().any(|p| p == path)
+    }
+
+    /// "Pin to Quick access": fixa as pastas escolhidas (ou a mostrada, sem escolha);
+    /// se todas já estão fixadas, tira. Grava no `settings.lua`.
+    fn toggle_pin(&mut self) {
+        let mut folders: Vec<PathBuf> = self
+            .selected_entries()
+            .into_iter()
+            .filter(|e| e.is_dir)
+            .map(|e| e.path)
+            .collect();
+        if folders.is_empty() && !self.in_virtual() {
+            folders.push(self.current.clone());
+        }
+        if folders.is_empty() {
+            return;
+        }
+        let all_pinned = folders.iter().all(|f| self.is_pinned(f));
+        let mut pinned = self.pinned.clone();
+        if all_pinned {
+            pinned.retain(|p| !folders.contains(p));
+        } else {
+            for folder in folders {
+                if !pinned.contains(&folder) {
+                    pinned.push(folder);
+                }
+            }
+        }
+        self.set_pinned(pinned);
+    }
+
+    /// Tira uma pasta do Quick access (o alfinete do painel).
+    fn unpin(&mut self, path: &Path) {
+        let mut pinned = self.pinned.clone();
+        pinned.retain(|p| p != path);
+        self.set_pinned(pinned);
+    }
+
+    /// Troca a lista e grava em `files.quick_access` no `settings.lua` (o `config.lua`
+    /// vence: se ele define a lista, nada muda — decisão D15).
+    fn set_pinned(&mut self, pinned: Vec<PathBuf>) {
+        let config_path = olwm_config::Config::default_path().unwrap_or_else(|| PathBuf::from("config.lua"));
+        let fixed = settings::fixed_by_config(&config_path);
+        if fixed.iter().any(|f| f == "files" || f == "files.quick_access") {
+            self.message = Some("Quick access is set in config.lua".into());
+            return;
+        }
+        let settings_path = settings::settings_path(&config_path);
+        let mut values = settings::read_file(&settings_path);
+        let list = pinned
+            .iter()
+            .map(|p| places::contract_home(p, &self.home))
+            .collect();
+        values.insert("files.quick_access".into(), SettingValue::List(list));
+        if let Err(e) = settings::write_file(&settings_path, &values) {
+            self.message = Some(format!("Cannot save Quick access: {e}"));
+            return;
+        }
+        self.pinned = pinned;
+        if self.current == places::quick_access() {
+            self.reload();
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -302,6 +522,9 @@ impl Files {
     }
 
     fn new_folder(&mut self) {
+        if self.in_virtual() {
+            return;
+        }
         let name = unique_name(&self.current, "New folder");
         match std::fs::create_dir(self.current.join(&name)) {
             Ok(()) => {
@@ -317,6 +540,9 @@ impl Files {
     }
 
     fn start_rename(&mut self) {
+        if self.in_virtual() {
+            return;
+        }
         if let Some(i) = self.main_index() {
             self.renaming = Some((i, self.entries[i].name.clone(), false));
         }
@@ -350,7 +576,7 @@ impl Files {
     /// Delete: para a lixeira (dentro da lixeira, pergunta e apaga de vez).
     fn delete_selected(&mut self) {
         let names = self.selection.names_in(&self.names());
-        if names.is_empty() {
+        if names.is_empty() || self.in_virtual() {
             return;
         }
         if self.in_trash() {
@@ -415,8 +641,8 @@ impl Files {
 
     /// Colar: pede os arquivos; eles chegam num quadro seguinte (`pasted`).
     fn paste(&mut self, ui: &mut Ui) {
-        if self.in_trash() {
-            self.message = Some("Cannot paste into the Trash".into());
+        if self.in_trash() || self.in_virtual() {
+            self.message = Some(format!("Cannot paste into {}", self.title()));
             return;
         }
         ui.request_paste_files();
@@ -474,7 +700,7 @@ impl Files {
         }
         if self.editing_address {
             if ui.key_pressed(Key::Enter) {
-                let dir = PathBuf::from(self.address.trim());
+                let dir = places::typed_place(&self.address, &self.home);
                 self.editing_address = false;
                 self.go(dir);
             } else if ui.key_pressed(Key::Escape) || !ui.typing() {
@@ -507,8 +733,19 @@ impl Files {
         self.ctrl_keys(ui);
     }
 
-    /// Ctrl+C, Ctrl+X, Ctrl+V e Ctrl+A.
+    /// Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A; abas: Ctrl+T, Ctrl+W; Ctrl+L: digitar o caminho.
     fn ctrl_keys(&mut self, ui: &mut Ui) {
+        if ui.ctrl_pressed('t') {
+            self.new_tab(self.current.clone());
+        }
+        if ui.ctrl_pressed('w') {
+            self.close_tab(self.active_tab);
+        }
+        if ui.ctrl_pressed('l') {
+            self.editing_address = true;
+            self.address = self.address_text();
+            ui.focus_text("address");
+        }
         if ui.ctrl_pressed('c') {
             self.copy(ui, false);
         }
@@ -526,17 +763,7 @@ impl Files {
 
 impl App for Files {
     fn title(&self) -> String {
-        if self.in_trash() {
-            return "Trash".into();
-        }
-        if self.current == self.home {
-            return "Home".into();
-        }
-        if self.current == Path::new("/") {
-            return "File system".into();
-        }
-        let name = self.current.file_name().map(|n| n.to_string_lossy().to_string());
-        name.unwrap_or_else(|| self.current.display().to_string())
+        places::title_of(&self.current, &self.home, &trash::trash_dir().join("files"))
     }
 
     fn app_id(&self) -> String {
@@ -549,12 +776,20 @@ impl App for Files {
 
     fn set_waker(&mut self, waker: Waker) {
         self.thumbs.start(waker.clone());
+        self.drives.start(waker.clone());
         self.waker = Some(waker);
     }
 
-    /// Miniaturas prontas e cópias terminadas pedem desenho.
+    /// Miniaturas prontas, discos lidos e cópias terminadas pedem desenho.
     fn tick(&mut self) -> bool {
         let mut changed = self.thumbs.collect();
+        if self.drives.collect() {
+            // Os discos aparecem na tela This PC e no painel.
+            if self.current == places::this_pc() {
+                self.reload();
+            }
+            changed = true;
+        }
         if let Some(result) = self.job.as_ref().and_then(Job::finished) {
             self.job = None;
             self.message = Some(match result {
@@ -578,12 +813,19 @@ impl App for Files {
     }
 }
 
-fn main() {
-    let start = std::env::args()
-        .nth(1)
+/// A pasta pessoal (`$HOME`).
+fn home_dir() -> PathBuf {
+    std::env::var_os("HOME")
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(PathBuf::from))
-        .unwrap_or_else(|| PathBuf::from("/"));
+        .unwrap_or_else(|| PathBuf::from("/"))
+}
+
+fn main() {
+    // Uma pasta dada (relativa à pasta atual, `~` aceito); sem nada, a opção `files.start`.
+    let start = std::env::args().nth(1).map(|arg| {
+        let path = places::expand_home(&arg, &home_dir());
+        std::fs::canonicalize(&path).unwrap_or(path)
+    });
     if let Err(e) = olwm_ui::run(Files::new(start)) {
         eprintln!("olwm-files: {e}");
         std::process::exit(1);

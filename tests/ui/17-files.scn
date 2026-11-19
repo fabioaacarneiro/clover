@@ -1,67 +1,78 @@
 # Gerenciador de arquivos (layout do Explorador), no HOME de teste (nunca o seu de
 # verdade). Um tema de ícones falso tem só a pasta (magenta): as pastas usam o tema e
-# os arquivos caem no ícone desenhado (branco).
-# Janela em (150, 75). Faixa de opções (aba Home, y 170): Cut 182, Copy 236, Paste 290,
-# Delete 352, Rename 411, New folder 492. Endereço (y 241): voltar 170, avançar 200,
-# subir 230, caminho de 254 a 874, busca de 882 a 1122. Lista: linhas de 24 a partir
-# de y 289 (centros 301, 325, 349, 373); ícone em x 377. Lista vazia: fundo 191919.
+# os arquivos caem no ícone desenhado (branco). Discos inventados (OLWM_SYSTEM_BACKEND=fake).
+# Janela em (150, 75). Abas da faixa (y 117): Home 231. Faixa aberta (y 160): Pin 217,
+# Cut 307, Copy 361, Paste 415, Delete 477, Rename 537, New folder 617. Endereço (y 151):
+# voltar 163, avançar 193, subir 223, "Home" 315, busca 980. Abas de pastas (y 190):
+# primeira 210, "+" 284. Lista: linhas de 24 a partir de y 235 (centros 247, 271, 295,
+# 319); ícone em x 377. Lista vazia: fundo 202020. Painel: This PC 311, Home 335.
 mkdir Documents
 mkdir Pictures/Trip
 touch notes.txt
 touch todo.txt
 touch Documents/report.txt
 write share/icons/Win11-dark/places/scalable/folder.svg <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#FF00FF"/></svg>
-config return { panel = { enabled = false } }
+config return { panel = { enabled = false }, files = { start = "home" } }
 exec olwm-files
 sleep 1.5
 shot home.png
-expect home.png 377 301 FF00FF
-expect home.png 377 325 FF00FF
-expect home.png 377 349 F2F2F2
-# Faixa de opções (2B2B2B) e painel de navegação com a pasta pessoal marcada (4D4D4D).
-expect home.png 800 200 2B2B2B
-expect home.png 300 306 4D4D4D
+expect home.png 377 247 FF00FF
+expect home.png 377 271 FF00FF
+expect home.png 377 295 F2F2F2
+# Faixa recolhida (só as abas, fundo preto) e a pasta pessoal marcada no painel.
+expect home.png 800 117 000000
+expect home.png 300 335 333333
 
-# Escolhe notes.txt (com o mouse em cima: 5A5A5A) e apaga pelo Delete da faixa (vai para a lixeira).
-move 600 349
+# Escolhe notes.txt (com o mouse em cima: 5A5A5A); a aba Home abre a faixa e o Delete
+# dela manda para a lixeira (a faixa fecha de novo depois do clique).
+move 600 295
 click
 sleep 0.3
 shot selected.png
-expect selected.png 1000 349 5A5A5A
-move 352 170
+expect selected.png 1000 295 5A5A5A
+move 231 117
+click
+sleep 0.3
+shot ribbon.png
+expect ribbon.png 800 160 2B2B2B
+move 477 160
 click
 sleep 0.5
 shot deleted.png
-expect deleted.png 377 349 F2F2F2
-expect deleted.png 377 373 191919
+expect deleted.png 800 160 191919
+expect deleted.png 377 295 F2F2F2
+expect deleted.png 377 319 202020
 
 # Duplo clique em Pictures: entra (Trip é a primeira linha).
-move 600 325
+move 600 271
 click
 click
 sleep 0.5
 shot pictures.png
-expect pictures.png 377 301 FF00FF
-expect pictures.png 377 325 191919
+expect pictures.png 377 247 FF00FF
+expect pictures.png 377 271 202020
 
-# New folder: aparece (já renomeando) junto com Trip.
-move 492 170
+# New folder (pela faixa): aparece (já renomeando) junto com Trip.
+move 231 117
+click
+sleep 0.3
+move 617 160
 click
 sleep 0.5
 shot newfolder.png
-expect newfolder.png 377 325 FF00FF
+expect newfolder.png 377 271 FF00FF
 
 # Voltar: a pasta pessoal de novo.
-move 170 241
+move 163 151
 click
 sleep 0.5
 shot back.png
-expect back.png 377 301 FF00FF
-expect back.png 377 325 FF00FF
-expect back.png 377 349 F2F2F2
+expect back.png 377 247 FF00FF
+expect back.png 377 271 FF00FF
+expect back.png 377 295 F2F2F2
 
 # Teclado de verdade: F2 no todo.txt, apaga o nome, ".todo" e Enter: vira oculto.
-move 600 349
+move 600 295
 click
 send-key F2
 send-key BackSpace
@@ -76,43 +87,87 @@ send-text .todo
 send-key Return
 sleep 0.5
 shot renamed.png
-expect renamed.png 377 349 191919
+expect renamed.png 377 295 202020
 
 # Enter entra na pasta escolhida; Delete apaga; Backspace sobe.
-move 600 325
+move 600 271
 click
 send-key Return
 sleep 0.4
-move 600 301
+move 600 247
 click
 send-key Delete
 sleep 0.4
 shot keys.png
-expect keys.png 377 301 FF00FF
-expect keys.png 377 325 191919
+expect keys.png 377 247 FF00FF
+expect keys.png 377 271 202020
 send-key BackSpace
 sleep 0.4
 shot up.png
-expect up.png 377 325 FF00FF
+expect up.png 377 271 FF00FF
 
-# Caminho em partes: dentro de Documents, clicar em "Home" (x 300) volta.
-move 600 301
+# Caminho em partes: dentro de Documents, clicar em "Home" volta.
+move 600 247
 click
 click
 sleep 0.4
 shot documents.png
-expect documents.png 377 301 F2F2F2
-move 300 241
+expect documents.png 377 247 F2F2F2
+move 315 151
 click
 sleep 0.4
 shot crumb.png
-expect crumb.png 377 325 FF00FF
+expect crumb.png 377 271 FF00FF
 
 # Busca: "pic" deixa só Pictures.
-move 1000 241
+move 980 151
 click
 send-text pic
 sleep 0.4
 shot search.png
-expect search.png 377 301 FF00FF
-expect search.png 377 325 191919
+expect search.png 377 247 FF00FF
+expect search.png 377 271 202020
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+sleep 0.3
+
+# Pictures já está no Quick access (o padrão): "Pin to Quick access" tira. Some do
+# painel (o ícone dela em y 277) e a lista vai para o settings.lua.
+move 600 271
+click
+move 231 117
+click
+sleep 0.3
+move 217 160
+click
+sleep 0.5
+shot unpinned.png
+expect unpinned.png 182 277 191919
+expect-file settings.lua quick_access
+
+# This PC (no painel, que subiu: y 287): as pastas em blocos e o disco inventado
+# (250 GB, 100 livres) com a barra azul.
+move 210 287
+click
+sleep 0.5
+shot thispc.png
+expect thispc.png 400 270 FF00FF
+expect thispc.png 470 370 26A0DA
+expect thispc.png 580 370 E6E6E6
+
+# Abas de pastas: "+" abre outra (em This PC também); nela, Home (painel, y 311). A
+# aba 1 guardou a sua pasta: voltando nela, This PC de novo.
+move 284 190
+click
+sleep 0.4
+move 210 311
+click
+sleep 0.4
+shot tab2.png
+expect tab2.png 377 271 FF00FF
+move 210 190
+click
+sleep 0.4
+shot tab1.png
+expect tab1.png 470 370 26A0DA

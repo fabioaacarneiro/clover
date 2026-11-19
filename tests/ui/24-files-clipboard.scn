@@ -1,127 +1,141 @@
 # Gerenciador de arquivos: copiar/recortar/colar, ícones grandes com miniatura,
 # arrastar para uma pasta e a lixeira (restaurar, esvaziar). HOME de teste, sem tema de
 # ícones (os desenhados: pasta amarela FFC83D, arquivo branco F2F2F2).
-# Lista: Documents (y 301), notes.txt (325), photo.png (349); ícone em x 377.
-# Faixa (y 170): Cut 182, Copy 236, Paste 290. Painel (x 220): Home 306, Documents 332,
-# Trash 368 (342 quando Documents não existe). Modos (y 712): detalhes 1081, ícones 1108.
+# Lista: Documents (y 247), notes.txt (271), photo.png (295); ícone em x 377.
+# Aba Home da faixa (231, 117); faixa aberta (y 160): Cut 307, Paste 415.
+# Painel (x 220): Home 311, Documents 335, Trash 393 (sem Documents: Home 287, Trash 345).
+# Modos (y 712): detalhes 1085, ícones 1109.
 mkdir Documents
 touch notes.txt
 png home/photo.png 120 80 FF0000 0000FF
-config return { panel = { enabled = false } }
+config return { panel = { enabled = false }, files = { start = "home" } }
 exec olwm-files
 sleep 1.5
 
 # Ctrl+C no notes.txt, entra em Documents, Ctrl+V: a cópia aparece lá.
-move 600 325
+move 600 271
 click
 send-key ctrl+c
-move 600 301
+move 600 247
 click
 click
 sleep 0.4
 send-key ctrl+v
 sleep 1.0
 shot pasted.png
-expect pasted.png 377 301 F2F2F2
+expect pasted.png 377 247 F2F2F2
 
 # Recortar a foto pela faixa, colar em Documents: sai da pasta pessoal.
-move 220 306
+move 220 311
 click
 sleep 0.4
-move 600 349
+move 600 295
 click
-move 182 170
+move 231 117
 click
-move 220 332
+sleep 0.3
+move 307 160
+click
+move 220 335
 click
 sleep 0.4
-move 290 170
+move 231 117
+click
+sleep 0.3
+move 415 160
 click
 sleep 1.0
 shot cutpaste.png
-expect cutpaste.png 377 325 F2F2F2
-move 220 306
+expect cutpaste.png 377 271 F2F2F2
+move 220 311
 click
 sleep 0.4
 shot home-after-cut.png
-expect home-after-cut.png 377 325 F2F2F2
-expect home-after-cut.png 377 349 191919
+expect home-after-cut.png 377 271 F2F2F2
+expect home-after-cut.png 377 295 202020
 
 # Ícones grandes em Documents (botão da barra de estado): a foto vira miniatura.
-move 220 332
+move 220 335
 click
 sleep 0.4
-move 1108 712
+move 1109 712
 click
 sleep 1.5
 shot icons.png
-expect icons.png 500 300 FF0000
-expect icons.png 540 300 0000FF
-move 1081 712
+expect icons.png 500 246 FF0000
+expect icons.png 540 246 0000FF
+move 1085 712
 click
 sleep 0.3
 
 # Arrastar: o notes.txt da pasta pessoal solto em cima de Documents (move para lá).
-move 220 306
+move 220 311
 click
 sleep 0.4
-move 600 325
+move 600 271
 down
-move 600 320
-move 600 312
-move 600 305
-move 600 301
+move 600 266
+move 600 258
+move 600 251
+move 600 247
 sleep 0.2
 shot dragging.png
-expect dragging.png 1000 301 333333
+expect dragging.png 1000 247 333333
 up
 sleep 1.0
 shot dropped.png
-expect dropped.png 377 301 FFC83D
-expect dropped.png 377 325 191919
+expect dropped.png 377 247 FFC83D
+expect dropped.png 377 271 202020
 
-# Delete manda Documents para a lixeira (ele sai do painel: a Lixeira sobe para 342).
-move 600 301
+# Delete manda Documents para a lixeira (ele sai do painel: a Lixeira sobe para 345).
+move 600 247
 click
 send-key Delete
 sleep 0.4
-move 220 342
+move 220 345
 click
 sleep 0.4
 shot trash.png
-expect trash.png 377 301 FFC83D
-# Na lixeira a faixa é "Manage" (y 170): Restore 185, Delete permanently 281,
-# Empty trash 388. Restore devolve Documents à pasta pessoal; a lixeira fica vazia.
-move 600 301
+expect trash.png 377 247 FFC83D
+# Na lixeira a faixa (aba Home) é "Manage": Restore 188, Delete permanently 285,
+# Empty trash 391. Restore devolve Documents à pasta pessoal; a lixeira fica vazia.
+move 600 247
 click
-move 185 170
+move 231 117
+click
+sleep 0.3
+shot trash-ribbon.png
+move 188 160
 click
 sleep 0.4
 shot restored.png
-expect restored.png 377 301 191919
-move 220 306
+expect restored.png 377 247 202020
+move 220 311
 click
 sleep 0.4
 shot home-restored.png
-expect home-restored.png 377 301 FFC83D
+expect home-restored.png 377 247 FFC83D
 
 # Esvaziar: apaga de novo, Empty trash pergunta numa faixa no alto da lista.
-move 600 301
+move 600 247
 click
 send-key Delete
 sleep 0.4
-move 220 342
+move 220 345
 click
 sleep 0.4
-move 388 170
+move 231 117
+click
+sleep 0.3
+move 391 160
 click
 sleep 0.3
 shot confirm.png
-# A faixa empurra a lista (Documents em y 345); "Delete" (584, 283) confirma.
-expect confirm.png 377 345 FFC83D
-move 584 283
+# A faixa empurra a lista (Documents em y 291); "Delete" (584, 229) confirma.
+expect confirm.png 377 291 FFC83D
+move 584 229
 click
 sleep 0.4
 shot emptied.png
-expect emptied.png 377 301 191919
-expect emptied.png 377 345 191919
+expect emptied.png 377 247 202020
+expect emptied.png 377 291 202020

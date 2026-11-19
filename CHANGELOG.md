@@ -2,6 +2,33 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.7.1 — 2026-11-19
+- Gerenciador de arquivos refeito pela imagem do Explorador do Windows 10 escuro que o
+  usuário mandou:
+  - faixa de opções **recolhida** (só as abas; clicar numa aba abre a faixa, que fecha
+    depois de usar um botão; a setinha da direita deixa sempre aberta); aba
+    **Computer** em This PC (Open Settings, Apps & features);
+  - barra de endereço com `›` antes de cada parte, botão de recarregar e busca com
+    lupa; Ctrl+L para digitar o caminho (aceita `~`, "This PC", "Quick access");
+  - **abas de pastas** (cada uma com o seu histórico): "+", Ctrl+T, Ctrl+W, "×" e botão
+    do meio para fechar; soltar itens arrastados numa aba move para a pasta dela;
+  - tela **This PC** (o lugar onde a janela abre, opção `files.start`): grupos
+    "Folders", "Devices and drives" e "Network locations" (fecham pelo título), os
+    discos com a barra azul de espaço usado (vermelha acima de 90%) e
+    "X free of Y";
+  - **Quick access** com as pastas fixadas (alfinete no painel; "Pin to Quick access"
+    fixa/tira; grava `files.quick_access` no `settings.lua`) e a tela "Frequent
+    folders";
+  - painel com Quick access, This PC (pasta pessoal, pastas do usuário, discos) e
+    Trash; cores do Explorador escuro (lista `#202020`, painel `#191919`, abas em
+    preto); barra de estado `12 items │ 1 item selected │`.
+- Opções novas no `config.lua`: `files.start`, `files.quick_access`, `files.show_hidden`.
+- `olwm-ui`: barra de rolagem (cinza, arrastável) nas áreas que rolam; campo de texto
+  sem moldura (`text_input_frameless`).
+- Testes: discos inventados com `OLWM_SYSTEM_BACKEND=fake`; cenários `17-files` (faixa
+  recolhida, This PC com a barra, tirar do Quick access, abas) e `24-files-clipboard`
+  refeitos para o layout novo.
+
 ## v0.7.0 — 2026-11-18
 - **Etapa 6 concluída** (painel; MINOR = 7 etapas fechadas).
 - Bandeja (StatusNotifierItem, decisão D21): crate novo `olwm-tray` (zbus 5, API
