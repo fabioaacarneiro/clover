@@ -20,6 +20,7 @@ pub mod cell;
 mod csi;
 pub mod grid;
 pub mod keys;
+pub mod ligature;
 pub mod palette;
 pub mod parser;
 pub mod pty;

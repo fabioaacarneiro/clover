@@ -160,7 +160,13 @@ impl Text {
 
     /// Desenha um caractere numa máscara (posições relativas à célula).
     pub fn glyph_mask(&mut self, c: char, font: &CellFont) -> GlyphMask {
-        let mut buf = self.cell_buffer(c.encode_utf8(&mut [0; 4]), font);
+        self.text_mask(c.encode_utf8(&mut [0; 4]), font)
+    }
+
+    /// Desenha um texto inteiro numa máscara (a partir da primeira célula). Com a
+    /// fonte formando o texto de uma vez, as ligaduras dela aparecem (`->` vira seta).
+    pub fn text_mask(&mut self, text: &str, font: &CellFont) -> GlyphMask {
+        let mut buf = self.cell_buffer(text, font);
         // Junta os pixels que o cosmic-text entrega (cada um com a sua cobertura).
         let mut points = Vec::new();
         let white = cosmic_text::Color::rgb(255, 255, 255);

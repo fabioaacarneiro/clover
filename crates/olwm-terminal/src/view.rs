@@ -39,6 +39,8 @@ pub struct View {
     /// Espaço em volta do texto (pontos).
     pub padding: f32,
     bold_is_bright: bool,
+    /// Desenhar os trechos de símbolos de uma vez (ver `ligature.rs`).
+    ligatures: bool,
     selection: Rgb,
     /// O formato do cursor quando o programa não pede outro.
     default_cursor: CursorShape,
@@ -46,6 +48,8 @@ pub struct View {
     made_for: (f64, f32),
     cell: CellSize,
     cache: HashMap<GlyphKey, GlyphMask>,
+    /// Os trechos de símbolos já desenhados (texto, negrito, itálico).
+    run_cache: HashMap<(String, bool, bool), GlyphMask>,
 }
 
 impl View {
@@ -63,11 +67,13 @@ impl View {
             line_height: config.line_height.clamp(0.8, 3.0),
             padding: config.padding as f32,
             bold_is_bright: config.bold_is_bright,
+            ligatures: config.ligatures,
             selection: (s.r, s.g, s.b),
             default_cursor,
             made_for: (0.0, 0.0),
             cell: CellSize { width: 1, height: 1 },
             cache: HashMap::new(),
+            run_cache: HashMap::new(),
         }
     }
 
@@ -93,6 +99,7 @@ impl View {
         if self.made_for != (scale, size) {
             self.made_for = (scale, size);
             self.cache.clear();
+            self.run_cache.clear();
             self.cell.height = (size * self.line_height).round().max(1.0) as i32;
             let font = self.font(false, false);
             self.cell.width = text.cell_width(&font).round().max(1.0) as i32;
@@ -142,6 +149,11 @@ impl View {
         for row in 0..grid.rows {
             let line = grid.view_line(row, scroll);
             let y = pad + row as i32 * cell.height;
+            let runs = if self.ligatures {
+                olwm_terminal::ligature::runs(&line.cells)
+            } else {
+                Vec::new()
+            };
             for (col, c) in line.cells.iter().enumerate() {
                 // A metade direita de um caractere largo: a esquerda já desenhou.
                 if c.width == 0 {
@@ -156,8 +168,18 @@ impl View {
                     let width = c.width as i32 * cell.width;
                     fill_rect(pm, x, y, width, cell.height, color(bg));
                 }
-                if fg != bg {
-                    self.draw_text(pm, text, c, x, y, fg);
+                if fg == bg {
+                    continue;
+                }
+                // Num trecho de ligadura, o começo desenha o trecho inteiro; as outras
+                // células só as linhas (sublinhado, riscado).
+                match runs.iter().find(|run| run.contains(&col)) {
+                    Some(run) if run.start == col => {
+                        self.draw_run(pm, text, &line.cells[run.clone()], x, y, fg);
+                        self.draw_lines(pm, c, x, y, fg);
+                    }
+                    Some(_) => self.draw_lines(pm, c, x, y, fg),
+                    None => self.draw_text(pm, text, c, x, y, fg),
                 }
             }
         }
@@ -191,10 +213,28 @@ impl View {
 
     /// O caractere de uma célula e as linhas (sublinhado, riscado).
     fn draw_text(&mut self, pm: &mut Pixmap, text: &mut Text, c: &Cell, x: i32, y: i32, fg: Rgb) {
-        let width = c.width as i32 * self.cell.width;
         if c.c != ' ' {
             self.draw_glyph(pm, text, c, x, y, fg);
         }
+        self.draw_lines(pm, c, x, y, fg);
+    }
+
+    /// Um trecho de símbolos desenhado de uma vez (ligaduras), do cache.
+    fn draw_run(&mut self, pm: &mut Pixmap, text: &mut Text, cells: &[Cell], x: i32, y: i32, fg: Rgb) {
+        let style = cells[0].style;
+        let content: String = cells.iter().map(|c| c.c).collect();
+        let key = (content, style.bold, style.italic);
+        if !self.run_cache.contains_key(&key) {
+            let font = self.font(style.bold, style.italic);
+            let mask = text.text_mask(&key.0, &font);
+            self.run_cache.insert(key.clone(), mask);
+        }
+        paint_mask(pm, &self.run_cache[&key], x, y, fg);
+    }
+
+    /// O sublinhado e o riscado de uma célula.
+    fn draw_lines(&mut self, pm: &mut Pixmap, c: &Cell, x: i32, y: i32, fg: Rgb) {
+        let width = c.width as i32 * self.cell.width;
         let thickness = self.made_for.0.round().max(1.0) as i32;
         if c.style.underline {
             fill_rect(

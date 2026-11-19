@@ -2,6 +2,14 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.12.0 — 2026-11-19
+- **Etapa 14 concluída** (terminal; MINOR = 12 etapas fechadas).
+- Terminal: **ligaduras** opcionais (`ligatures = true` no `terminal.lua`): trechos de
+  símbolos seguidos (`->`, `!=`, `===`, `<=`, `=>`...) com o mesmo estilo são
+  desenhados de uma vez pela fonte, que junta os que ela conhece (JetBrains Mono,
+  Fira Code...). Desligadas por padrão.
+- `olwm-draw`: `Text::text_mask` (um texto inteiro numa máscara).
+
 ## v0.11.0 — 2026-11-19
 - **Etapa 8 concluída** (papel de parede; MINOR = 11 etapas fechadas).
 - Backend sem tela com vários monitores: `OLWM_HEADLESS_OUTPUTS=2` cria monitores lado

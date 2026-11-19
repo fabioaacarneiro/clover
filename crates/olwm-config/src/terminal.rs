@@ -47,6 +47,9 @@ pub struct TerminalConfig {
     pub cursor: String,
     /// Texto em negrito usa a versão clara das 8 cores básicas (como terminais antigos).
     pub bold_is_bright: bool,
+    /// Ligaduras: sequências como `->`, `!=` e `===` viram um símbolo só, nas fontes
+    /// que têm isso (JetBrains Mono, Fira Code...).
+    pub ligatures: bool,
     pub colors: TerminalColors,
     /// Atalhos do terminal (`ctrl+shift+c`...). Ver [`TerminalKeys`].
     pub keys: TerminalKeys,
@@ -96,6 +99,7 @@ impl Default for TerminalConfig {
             shell: String::new(),
             cursor: "block".into(),
             bold_is_bright: false,
+            ligatures: false,
             colors: TerminalColors::default(),
             keys: TerminalKeys::default(),
             errors: Vec::new(),

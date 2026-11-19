@@ -21,6 +21,7 @@ return {
   -- shell = "",                 -- program to run ("" = your $SHELL)
   -- cursor = "block",           -- "block", "bar" or "underline"
   -- bold_is_bright = false,     -- bold text uses the bright colors
+  -- ligatures = false,          -- join -> != === into one symbol (fonts that have them)
 
   colors = {
     -- foreground = "#CCCCCC",
