@@ -26,6 +26,7 @@ olwm/
 │   ├── olwm-settings/      Configurações
 │   ├── olwm-system/        rede, Bluetooth, som, bateria, contas, PAM (pelas ferramentas do sistema)
 │   ├── olwm-terminal/      terminal (núcleo escrito do zero + a janela)
+│   ├── olwm-polkit/        agente do polkit: a janela da senha de administrador (D22)
 │   ├── olwm-testclient/    app mínimo usado nos testes (uma janela de cor sólida; `--layer` = superfície do layer-shell)
 │   ├── olwm-tray/          bandeja (StatusNotifierItem pelo D-Bus); exemplos: tray_testitem, tray_dump
 │   └── olwm-ui/            toolkit dos apps (modo imediato, como o egui)

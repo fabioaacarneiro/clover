@@ -30,7 +30,7 @@ fn run(program: &str, args: &[&str]) -> String {
 }
 
 /// Procura um programa nas pastas do `PATH`.
-fn installed(program: &str) -> bool {
+pub fn installed(program: &str) -> bool {
     let path = std::env::var_os("PATH").unwrap_or_default();
     std::env::split_paths(&path).any(|dir| dir.join(program).is_file())
 }
@@ -93,6 +93,32 @@ impl Manager {
                 .filter(|p| p.name.contains(query))
                 .collect(),
         }
+    }
+
+    /// O comando para rodar como root sem perguntas, pelo `pkexec` (que pede a senha na
+    /// janela do agente do polkit): `apt-get install -y gimp`.
+    pub fn root_command(self, action: Action, name: &str) -> Vec<String> {
+        const APT: [&str; 2] = ["env", "DEBIAN_FRONTEND=noninteractive"];
+        let words: Vec<&str> = match (self, action) {
+            (Manager::Apt, Action::Install) => [&APT[..], &["apt-get", "install", "-y", name]].concat(),
+            (Manager::Apt, Action::Remove) => [&APT[..], &["apt-get", "remove", "-y", name]].concat(),
+            (Manager::Apt, Action::Upgrade) => vec![
+                "sh",
+                "-c",
+                "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y",
+            ],
+            (Manager::Dnf, Action::Install) => vec!["dnf", "install", "-y", name],
+            (Manager::Dnf, Action::Remove) => vec!["dnf", "remove", "-y", name],
+            (Manager::Dnf, Action::Upgrade) => vec!["dnf", "upgrade", "-y"],
+            (Manager::Pacman, Action::Install) => vec!["pacman", "-S", "--noconfirm", name],
+            (Manager::Pacman, Action::Remove) => vec!["pacman", "-R", "--noconfirm", name],
+            (Manager::Pacman, Action::Upgrade) => vec!["pacman", "-Syu", "--noconfirm"],
+            (Manager::Zypper, Action::Install) => vec!["zypper", "--non-interactive", "install", name],
+            (Manager::Zypper, Action::Remove) => vec!["zypper", "--non-interactive", "remove", name],
+            (Manager::Zypper, Action::Upgrade) => vec!["zypper", "--non-interactive", "update"],
+            (Manager::Fake, _) => vec!["true"],
+        };
+        words.into_iter().map(str::to_string).collect()
     }
 
     /// O comando (com `sudo`) para rodar num terminal: o usuário vê e digita a senha.
@@ -306,5 +332,20 @@ mod tests {
             "sudo pacman -R vlc"
         );
         assert!(Manager::Dnf.command(Action::Upgrade, "").contains("upgrade"));
+        assert_eq!(
+            Manager::Apt.root_command(Action::Install, "gimp"),
+            [
+                "env",
+                "DEBIAN_FRONTEND=noninteractive",
+                "apt-get",
+                "install",
+                "-y",
+                "gimp"
+            ]
+        );
+        assert_eq!(
+            Manager::Pacman.root_command(Action::Upgrade, ""),
+            ["pacman", "-Syu", "--noconfirm"]
+        );
     }
 }

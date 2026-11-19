@@ -182,6 +182,10 @@ fn run(kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
             &data.state.socket_name.to_string_lossy(),
             data.state.x11_display.as_deref(),
         );
+        // O agente do polkit (D22): a janela que pede a senha de administrador. Se
+        // outro agente já estiver registrado, ele só termina.
+        data.state
+            .spawn("command -v olwm-polkit-agent >/dev/null && exec olwm-polkit-agent");
     }
     if !data.state.greeter {
         for cmd in data.state.config.autostart.clone() {

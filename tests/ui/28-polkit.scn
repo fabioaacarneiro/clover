@@ -1,0 +1,33 @@
+# Agente do polkit (D22) no D-Bus do cenário (sem o polkit de verdade): o pedido chega
+# por `gdbus call` como chegaria do polkit; um programa falso faz o papel do
+# polkit-agent-helper-1 (senha "secret"; anota o bilhete e o usuário em ~/helper.log).
+write fake-helper read cookie; echo "$cookie $1" >> "$HOME/helper.log"; echo 'PAM_PROMPT_ECHO_OFF Password: '; read pw; if [ "$pw" = secret ]; then echo SUCCESS; else echo 'PAM_ERROR_MSG Wrong password'; echo FAILURE; fi
+config return { panel = { enabled = false } }
+exec env OLWM_POLKIT_BUS=session OLWM_POLKIT_HELPER="sh $XDG_RUNTIME_DIR/fake-helper" olwm-polkit-agent
+sleep 1
+exec gdbus call --session --timeout 60 --dest org.olwm.PolkitAgent --object-path /org/olwm/PolkitAgent --method org.freedesktop.PolicyKit1.AuthenticationAgent.BeginAuthentication org.olwm.test 'Authentication is required to run a test' icon "{'command_line': '/usr/bin/true --test'}" cookie-1 "[('unix-user', {'uid': <uint32 0>})]" > "$HOME/reply" 2>&1
+sleep 1.5
+shot dialog.png
+
+# Senha errada: a janela avisa e continua aberta.
+send-text wrong
+send-key Return
+sleep 0.8
+shot wrong.png
+expect wrong.png 430 489 0078D7
+
+# Senha certa: a janela fecha e o polkit (aqui, o gdbus) recebe a resposta.
+send-text secret
+send-key Return
+sleep 1
+shot accepted.png
+expect accepted.png 430 489 0063B1
+expect-file home/helper.log cookie-1 root
+expect-file home/reply ()
+
+# Outro pedido, e o usuário desiste (Esc): o polkit recebe um erro.
+exec gdbus call --session --timeout 60 --dest org.olwm.PolkitAgent --object-path /org/olwm/PolkitAgent --method org.freedesktop.PolicyKit1.AuthenticationAgent.BeginAuthentication org.olwm.test 'Second' icon "{}" cookie-2 "[('unix-user', {'uid': <uint32 0>})]" > "$HOME/reply2" 2>&1
+sleep 1.5
+send-key Escape
+sleep 1
+expect-file home/reply2 cancelled

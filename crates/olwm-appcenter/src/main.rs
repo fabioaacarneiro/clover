@@ -1,12 +1,15 @@
 //! Central de apps do olwm: procura apps no catálogo da distro (AppStream: nome,
 //! ícone, resumo, descrição, categorias) e nos pacotes (apt, dnf, pacman, zypper), e
-//! instala/remove/atualiza abrindo o terminal com o comando `sudo` à vista (o usuário
-//! vê o progresso e digita a senha lá; decisão D16).
+//! instala/remove/atualiza sem terminal pelo `pkexec`: a senha é pedida na janela do
+//! agente do polkit do olwm e o andamento aparece aqui (decisão D22). Sem `pkexec`, o
+//! jeito antigo: o terminal com o comando `sudo` à vista (D16).
 //!
 //! Partes: `main.rs` (a tela), `appstream.rs` (o catálogo), `packages.rs` (o
-//! gerenciador de pacotes). Buscar é lento: roda numa thread e volta por um canal.
+//! gerenciador de pacotes), `job.rs` (o comando rodando). Buscar é lento: roda numa
+//! thread e volta por um canal.
 
 mod appstream;
+mod job;
 mod packages;
 
 use std::collections::HashMap;
@@ -17,6 +20,7 @@ use olwm_draw::Pixmap;
 use olwm_ui::{App, Key, Rect, Ui};
 
 use appstream::{CATEGORIES, Component};
+use job::Job;
 use packages::{Action, Manager, Package, detect};
 
 /// Altura de uma linha da lista de apps e tamanho do ícone nela.
@@ -106,6 +110,11 @@ struct AppCenter {
     status: String,
     /// O resultado do último Install/Remove (mostrado nos detalhes).
     action_message: Option<String>,
+    /// Instalar/remover/atualizar em andamento.
+    job: Option<Job>,
+    /// O último pedido (para o "Run in terminal instead" quando falha).
+    last_action: Option<(Action, String)>,
+    job_failed: bool,
 }
 
 impl AppCenter {
@@ -127,6 +136,9 @@ impl AppCenter {
             icons: HashMap::new(),
             status,
             action_message: None,
+            job: None,
+            last_action: None,
+            job_failed: false,
         }
     }
 
@@ -184,28 +196,99 @@ impl AppCenter {
         self.pending_details = Some((item, receiver));
     }
 
-    /// Roda o comando num terminal (no modo de teste, só anota num arquivo).
+    /// Instala, remove ou atualiza: pelo `pkexec`, sem terminal (D22); sem `pkexec`,
+    /// no terminal. No modo de teste, só anota o comando num arquivo.
     fn run(&mut self, action: Action, name: &str) {
         let Some(manager) = self.manager else { return };
-        let command = manager.command(action, name);
-        let result = if manager == Manager::Fake {
-            let log = std::env::var("HOME").unwrap_or_default() + "/appcenter.log";
-            std::process::Command::new("sh")
-                .arg("-c")
-                .arg(format!("{command} >> '{log}'"))
-                .spawn()
-        } else {
-            let config = Config::load();
-            let terminal = olwm_config::resolve_terminal(&config.general.terminal);
-            let wait = format!("{command}; echo; echo 'Press Enter to close'; read _");
-            let args = olwm_config::terminal_command(&terminal, &wait);
-            std::process::Command::new(&args[0]).args(&args[1..]).spawn()
+        if self.job.is_some() {
+            self.status = "Wait for the current task to finish.".into();
+            return;
+        }
+        self.last_action = Some((action, name.to_string()));
+        self.job_failed = false;
+        let label = match action {
+            Action::Install => format!("Installing {name}"),
+            Action::Remove => format!("Removing {name}"),
+            Action::Upgrade => "Updating all apps".to_string(),
         };
+        let command = if manager == Manager::Fake {
+            let log = std::env::var("HOME").unwrap_or_default() + "/appcenter.log";
+            let line = format!("{} >> '{log}'", manager.command(action, name));
+            vec!["sh".to_string(), "-c".to_string(), line]
+        } else if packages::installed("pkexec") {
+            let mut command = vec!["pkexec".to_string()];
+            command.extend(manager.root_command(action, name));
+            command
+        } else {
+            self.run_in_terminal(action, name);
+            return;
+        };
+        self.status = format!("{label}...");
+        self.action_message = Some(self.status.clone());
+        self.job = Some(Job::start(label, command));
+    }
+
+    /// O jeito antigo (D16): o terminal com o comando `sudo` à vista.
+    fn run_in_terminal(&mut self, action: Action, name: &str) {
+        let Some(manager) = self.manager else { return };
+        let command = manager.command(action, name);
+        let config = Config::load();
+        let terminal = olwm_config::resolve_terminal(&config.general.terminal);
+        let wait = format!("{command}; echo; echo 'Press Enter to close'; read _");
+        let args = olwm_config::terminal_command(&terminal, &wait);
+        let result = std::process::Command::new(&args[0]).args(&args[1..]).spawn();
         self.status = match result {
-            Ok(_) => format!("Running: {command}"),
+            Ok(_) => format!("Running in the terminal: {command}"),
             Err(e) => format!("Cannot run {command}: {e}"),
         };
         self.action_message = Some(self.status.clone());
+    }
+
+    /// O comando em andamento: mostra a última linha e, no fim, o resultado.
+    fn poll_job(&mut self) -> bool {
+        let Some(job) = self.job.as_mut() else {
+            return false;
+        };
+        let (changed, done) = job.poll();
+        let label = job.label.clone();
+        if changed {
+            self.status = format!("{label}... {}", job.last_line);
+        }
+        if let Some(result) = done {
+            self.job = None;
+            self.job_failed = result.is_err();
+            self.status = match &result {
+                Ok(()) => format!("{label}: done."),
+                Err(e) => format!("{label}: {e}"),
+            };
+            if result.is_ok() {
+                self.mark_installed();
+            }
+        }
+        if changed {
+            self.action_message = Some(self.status.clone());
+        }
+        changed
+    }
+
+    /// Deu certo: os botões passam a mostrar "Remove" (ou "Install").
+    fn mark_installed(&mut self) {
+        let Some((action, name)) = self.last_action.clone() else {
+            return;
+        };
+        let installed = match action {
+            Action::Install => true,
+            Action::Remove => false,
+            Action::Upgrade => return,
+        };
+        for item in self.items.iter_mut().filter(|i| i.package == name) {
+            item.installed = installed;
+        }
+        if let Some((item, _)) = self.details.as_mut()
+            && item.package == name
+        {
+            item.installed = installed;
+        }
     }
 
     /// Instalar ou remover, conforme o app já esteja instalado.
@@ -245,6 +328,7 @@ impl AppCenter {
             self.search();
         }
         ui.label_dim(&self.status.clone());
+        self.terminal_fallback(ui);
         self.item_list(ui);
     }
 
@@ -374,6 +458,7 @@ impl AppCenter {
         if let Some(message) = self.action_message.clone() {
             ui.label_dim(&message);
         }
+        self.terminal_fallback(ui);
         ui.space(8.0);
         ui.scroll_area("details", 0.0, |ui| {
             ui.paragraph(&component.description);
@@ -383,6 +468,21 @@ impl AppCenter {
             }
             ui.label_dim(&format!("Package: {}", component.package));
         });
+    }
+}
+
+impl AppCenter {
+    /// Depois de uma falha: o mesmo pedido pelo terminal (com `sudo`).
+    fn terminal_fallback(&mut self, ui: &mut Ui) {
+        if !self.job_failed {
+            return;
+        }
+        if ui.button("Run in terminal instead").clicked
+            && let Some((action, name)) = self.last_action.clone()
+        {
+            self.job_failed = false;
+            self.run_in_terminal(action, &name);
+        }
     }
 }
 
@@ -405,7 +505,7 @@ impl App for AppCenter {
     }
 
     fn tick(&mut self) -> bool {
-        let mut changed = false;
+        let mut changed = self.poll_job();
         if let Some(receiver) = &self.pending
             && let Ok(items) = receiver.try_recv()
         {

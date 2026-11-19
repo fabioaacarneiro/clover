@@ -139,3 +139,9 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   (`write settings.lua return {...}`), não no `config`.
 - Menu suspenso no modo imediato: a lista abre empurrando a página (sem desenhar por
   cima do que vem depois); só um aberto por vez (`Memory::open_dropdown`).
+- polkit: o `polkit-agent-helper-1` (126) recebe o usuário na linha de comando e o
+  bilhete (cookie) na **primeira linha da entrada**; responde `PAM_PROMPT_ECHO_OFF`,
+  `SUCCESS`/`FAILURE`. O método `BeginAuthentication` só pode responder quando a senha
+  terminar: no zbus, método `async` com `blocking::unblock` esperando a janela.
+- `gdbus call` monta tipos aninhados (`a(sa{sv})`) que o `dbus-send` não monta: bom
+  para simular um serviço do sistema num cenário.

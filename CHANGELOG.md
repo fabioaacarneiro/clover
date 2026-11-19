@@ -2,6 +2,21 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.10.0 — 2026-11-19
+- **Etapa 11 concluída** (central de apps; MINOR = 10 etapas fechadas).
+- **Agente do polkit** (decisão D22), crate novo `olwm-polkit`:
+  `olwm-polkit-agent` (registrado no polkit pelo D-Bus do sistema; o olwm o inicia na
+  sessão) e a janela `olwm-polkit-dialog` ("Do you want to allow this action?": a
+  mensagem, o comando que vai rodar como root, a ação, o usuário — menu suspenso
+  quando o grupo de administradores tem mais de um —, a senha, Yes/No; senha errada
+  avisa e deixa tentar de novo). A senha vai direto para o `polkit-agent-helper-1`.
+- Central de apps: instalar, remover e "Update everything" **sem terminal** pelo
+  `pkexec` (apt-get/dnf/pacman/zypper sem perguntas), com o andamento na tela e o
+  botão "Install" virando "Remove" no fim; falhou, "Run in terminal instead".
+- `tools/install.sh` instala os dois programas novos.
+- Cenário novo `28-polkit` (pedido por `gdbus call`, senha errada e certa, Esc
+  cancela).
+
 ## v0.9.0 — 2026-11-19
 - **Etapas 5 (toolkit) e 9 (Configurações) concluídas** (MINOR = 9 etapas fechadas:
   0, 1, 3, 4, 5, 6, 7, 9, 10).
