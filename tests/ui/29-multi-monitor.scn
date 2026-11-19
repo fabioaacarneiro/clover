@@ -1,0 +1,30 @@
+# Dois monitores sem tela (OLWM_HEADLESS_OUTPUTS=2, 640×400 cada, lado a lado): a
+# captura junta os dois (1280×400). Papel de parede nos três modos (etapa 8.2).
+env OLWM_HEADLESS_OUTPUTS=2
+env OLWM_HEADLESS_SIZE=640x400
+png red.png 64 40 AA0000 AA0000
+png blue.png 64 40 0000AA 0000AA
+png halves.png 128 40 00AA00 AA00AA
+config return { panel = { enabled = false }, wallpaper = { mode = "per_output", outputs = { ["HEADLESS-1"] = { path = "$RUNTIME/red.png" }, ["HEADLESS-2"] = { path = "$RUNTIME/blue.png" } } } }
+sleep 1
+shot per-output.png
+expect per-output.png 320 200 AA0000
+expect per-output.png 960 200 0000AA
+
+# Panorâmico: uma imagem só cobrindo os dois (metade verde no primeiro, rosa no segundo).
+rewrite-config return { panel = { enabled = false }, wallpaper = { mode = "span", path = "$RUNTIME/halves.png" } }
+sleep 2
+shot span.png
+expect span.png 100 200 00AA00
+expect span.png 540 200 00AA00
+expect span.png 740 200 AA00AA
+expect span.png 1180 200 AA00AA
+
+# A mesma em cada um: as duas metades aparecem nos dois monitores.
+rewrite-config return { panel = { enabled = false }, wallpaper = { mode = "same", path = "$RUNTIME/halves.png" } }
+sleep 2
+shot same.png
+expect same.png 100 200 00AA00
+expect same.png 540 200 AA00AA
+expect same.png 740 200 00AA00
+expect same.png 1180 200 AA00AA

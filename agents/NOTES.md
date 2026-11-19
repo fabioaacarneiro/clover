@@ -145,3 +145,5 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   terminar: no zbus, método `async` com `blocking::unblock` esperando a janela.
 - `gdbus call` monta tipos aninhados (`a(sa{sv})`) que o `dbus-send` não monta: bom
   para simular um serviço do sistema num cenário.
+- Vários monitores nos testes: `env OLWM_HEADLESS_OUTPUTS=2` (e `OLWM_HEADLESS_SIZE`
+  menor, para a captura não ficar enorme); a captura vem com os monitores lado a lado.

@@ -331,6 +331,7 @@ Crie `tests/ui/NN-nome.scn`. Uma linha por comando:
 # comentário
 env OLWM_HEADLESS_SIZE=1280x800     # (opcional, no começo) tamanho da tela
 env OLWM_HEADLESS_SCALE=1.25        # (opcional) escala
+env OLWM_HEADLESS_OUTPUTS=2         # (opcional) monitores lado a lado (a captura junta todos)
 env OLWM_HEADLESS_CURSOR=1          # (opcional) desenha a seta do mouse
 config return { general = { mode = "tiling" } }   # (opcional) config de teste
 app atom|Atom|olwm-testclient --title Atom          # (opcional) app de teste no menu

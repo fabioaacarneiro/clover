@@ -190,6 +190,17 @@ fn save_screenshot(
     flipped: bool,
     path: &std::path::Path,
 ) -> Result<(), String> {
+    let rgba = read_frame(renderer, fb, size, flipped)?;
+    save_png(rgba, size.w as u32, size.h as u32, path)
+}
+
+/// Os pixels do quadro desenhado (RGBA, de cima para baixo, sem transparência).
+pub fn read_frame(
+    renderer: &mut GlesRenderer,
+    fb: &GlesTarget<'_>,
+    size: Size<i32, Physical>,
+    flipped: bool,
+) -> Result<Vec<u8>, String> {
     use smithay::backend::{allocator::Fourcc, renderer::ExportMem};
     let region = Rectangle::from_size((size.w, size.h).into());
     let mapping = renderer
@@ -209,11 +220,13 @@ fn save_screenshot(
     for px in rgba.as_chunks_mut::<4>().0 {
         px[3] = 255;
     }
-    let pm = olwm_draw::Pixmap::from_vec(
-        rgba,
-        olwm_draw::IntSize::from_wh(w as u32, h as u32).ok_or("size")?,
-    )
-    .ok_or("pixmap")?;
+    Ok(rgba)
+}
+
+/// Grava pixels RGBA como PNG.
+pub fn save_png(rgba: Vec<u8>, w: u32, h: u32, path: &std::path::Path) -> Result<(), String> {
+    let pm = olwm_draw::Pixmap::from_vec(rgba, olwm_draw::IntSize::from_wh(w, h).ok_or("size")?)
+        .ok_or("pixmap")?;
     // Grava ao lado e renomeia: quem espera o arquivo (os testes) nunca lê uma
     // captura pela metade.
     let partial = path.with_extension("png.part");

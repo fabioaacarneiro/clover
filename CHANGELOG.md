@@ -2,6 +2,13 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.11.0 — 2026-11-19
+- **Etapa 8 concluída** (papel de parede; MINOR = 11 etapas fechadas).
+- Backend sem tela com vários monitores: `OLWM_HEADLESS_OUTPUTS=2` cria monitores lado
+  a lado (`HEADLESS-1`, `HEADLESS-2`...); a captura junta todos numa imagem.
+- Cenário novo `29-multi-monitor`: papel de parede `per_output` (um em cada),
+  `span` (um só cobrindo os dois) e `same` (o mesmo em cada).
+
 ## v0.10.0 — 2026-11-19
 - **Etapa 11 concluída** (central de apps; MINOR = 10 etapas fechadas).
 - **Agente do polkit** (decisão D22), crate novo `olwm-polkit`:

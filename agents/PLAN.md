@@ -67,9 +67,9 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 7.2 Coluna da esquerda: usuário (configurações da conta, bloquear, sair), documentos, imagens, configurações, energia
 - [x] 7.3 Blocos fixados (flat, sem live tiles animados) — pelo `start_menu.pinned` do config
 
-## Etapa 8 — Papel de parede
+## Etapa 8 — Papel de parede ✅
 - [x] 8.1 Modos esticar, ajustar, preencher, centralizar (JPEG e PNG)
-- [~] 8.2 Um por monitor, o mesmo para todos, ou um só panorâmico cobrindo todos — implementado; `per_output` e `span` sem teste automático (o headless tem um monitor só)
+- [x] 8.2 Um por monitor, o mesmo para todos, ou um só panorâmico cobrindo todos (testados com dois monitores sem tela)
 
 ## Etapa 9 — Configurações (app `olwm-settings`; grava no `settings.lua`, D15) ✅
 - [x] 9.1 Wi-Fi (ligar, listar, conectar com senha), rede (estado), Bluetooth (ligar, conectar aparelhos pareados); som (volume, mudo)
