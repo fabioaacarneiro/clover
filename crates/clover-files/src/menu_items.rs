@@ -7,6 +7,9 @@ use std::path::Path;
 use clover_ui::MenuItem;
 
 use crate::app::Explorer;
+use crate::arrange::GroupBy;
+use crate::columns::Column;
+use crate::view_mode::ViewMode;
 
 /// Os menus da barra, na ordem.
 pub fn menu_bar(explorer: &Explorer) -> Vec<(&'static str, Vec<MenuItem>)> {
@@ -87,12 +90,67 @@ fn view_menu(explorer: &Explorer) -> Vec<MenuItem> {
         MenuItem::action("view.display_window", "Display Window").checked(layout.display_window),
         MenuItem::submenu("Toolbars", toolbars),
         MenuItem::separator(),
+        MenuItem::submenu("View Mode", view_mode_items(explorer)),
+        MenuItem::submenu("Sort By", sort_items(explorer)),
+        MenuItem::submenu("Group By", group_items(explorer)),
+        MenuItem::action("view.select_columns", "Select Columns..."),
+        MenuItem::separator(),
         MenuItem::action("view.show_hidden", "Show Hidden Files")
             .shortcut("Ctrl+H")
             .checked(explorer.show_hidden),
         MenuItem::separator(),
         MenuItem::action("view.refresh", "Refresh").shortcut("F5"),
     ]
+}
+
+/// Os seis modos, com a marca no da aba aberta.
+pub fn view_mode_items(explorer: &Explorer) -> Vec<MenuItem> {
+    let mut items = Vec::new();
+    for mode in ViewMode::ALL {
+        let id = format!("view.mode.{}", mode.id());
+        items.push(MenuItem::action(&id, mode.label()).checked(explorer.tab().view == mode));
+    }
+    items
+}
+
+/// Ordenar pelas colunas visíveis, e a direção.
+fn sort_items(explorer: &Explorer) -> Vec<MenuItem> {
+    let tab = explorer.tab();
+    let mut items = Vec::new();
+    for setting in &explorer.columns {
+        if setting.visible {
+            let id = format!("sort.{}", setting.column.id());
+            items.push(MenuItem::action(&id, setting.column.title()).checked(tab.sort == setting.column));
+        }
+    }
+    items.push(MenuItem::separator());
+    items.push(MenuItem::action("sort.ascending", "Ascending").checked(tab.ascending));
+    items.push(MenuItem::action("sort.descending", "Descending").checked(!tab.ascending));
+    items
+}
+
+fn group_items(explorer: &Explorer) -> Vec<MenuItem> {
+    let mut items = Vec::new();
+    for group in GroupBy::ALL {
+        let id = format!("group.{}", group.id());
+        items.push(MenuItem::action(&id, group.label()).checked(explorer.tab().group_by == group));
+    }
+    items
+}
+
+/// Botão direito no título das colunas: mostrar/esconder cada uma.
+pub fn header_menu(explorer: &Explorer) -> Vec<MenuItem> {
+    let mut items = Vec::new();
+    for setting in &explorer.columns {
+        let id = format!("column.{}", setting.column.id());
+        let item = MenuItem::action(&id, setting.column.title())
+            .checked(setting.visible)
+            .enabled(setting.column != Column::Name);
+        items.push(item);
+    }
+    items.push(MenuItem::separator());
+    items.push(MenuItem::action("view.select_columns", "Select Columns..."));
+    items
 }
 
 fn go_menu(explorer: &Explorer) -> Vec<MenuItem> {
@@ -136,6 +194,9 @@ pub fn list_menu(explorer: &Explorer, on_item: bool) -> Vec<MenuItem> {
     let in_trash = explorer.in_trash();
     if !on_item {
         return vec![
+            MenuItem::submenu("View", view_mode_items(explorer)),
+            MenuItem::submenu("Sort By", sort_items(explorer)),
+            MenuItem::submenu("Group By", group_items(explorer)),
             MenuItem::action("view.refresh", "Refresh"),
             MenuItem::separator(),
             MenuItem::action("edit.paste", "Paste").enabled(!in_virtual && !in_trash),

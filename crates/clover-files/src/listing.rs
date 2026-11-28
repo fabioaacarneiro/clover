@@ -1,20 +1,25 @@
 //! Ler pastas e mostrar como o Explorador do Windows: pastas primeiro, nomes em
 //! ordem alfabética, tamanho em KB, tipo pela extensão. Sem desenho: fácil de testar.
 
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 /// Um item de uma pasta.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Entry {
     pub name: String,
     pub path: PathBuf,
     pub is_dir: bool,
     pub size: u64,
     pub modified: Option<SystemTime>,
+    /// Quando foi criado (nem todo sistema de arquivos guarda).
+    pub created: Option<SystemTime>,
     /// Arquivo com permissão de rodar (programa ou script).
     pub executable: bool,
+    /// As permissões do Unix (`0o755`...) e o número do dono.
+    pub mode: u32,
+    pub uid: u32,
 }
 
 /// Os itens de uma pasta: pastas primeiro, depois arquivos, cada grupo em ordem
@@ -34,6 +39,9 @@ pub fn read_dir(dir: &Path, show_hidden: bool) -> std::io::Result<Vec<Entry>> {
         let executable = meta
             .as_ref()
             .is_some_and(|m| !m.is_dir() && m.permissions().mode() & 0o111 != 0);
+        let mode = meta.as_ref().map(|m| m.permissions().mode()).unwrap_or(0);
+        let uid = meta.as_ref().map(|m| m.uid()).unwrap_or(0);
+        let created = meta.as_ref().and_then(|m| m.created().ok());
         let modified = meta.and_then(|m| m.modified().ok());
         entries.push(Entry {
             name,
@@ -41,7 +49,10 @@ pub fn read_dir(dir: &Path, show_hidden: bool) -> std::io::Result<Vec<Entry>> {
             is_dir,
             size,
             modified,
+            created,
             executable,
+            mode,
+            uid,
         });
     }
     entries.sort_by(|a, b| {
@@ -60,9 +71,11 @@ pub fn folder_entry(path: &Path, name: &str) -> Option<Entry> {
         name: name.to_string(),
         path: path.to_path_buf(),
         is_dir: true,
-        size: 0,
         modified: meta.modified().ok(),
-        executable: false,
+        created: meta.created().ok(),
+        mode: meta.permissions().mode(),
+        uid: meta.uid(),
+        ..Entry::default()
     })
 }
 
@@ -179,9 +192,7 @@ mod tests {
             name: name.into(),
             path: name.into(),
             is_dir,
-            size: 0,
-            modified: None,
-            executable: false,
+            ..Entry::default()
         };
         assert_eq!(kind_label(&e("x", true)), "File folder");
         assert_eq!(kind_label(&e("notes.txt", false)), "Text Document");

@@ -3,8 +3,11 @@
 
 use std::path::PathBuf;
 
+use crate::arrange::GroupBy;
+use crate::columns::Column;
 use crate::listing::Entry;
 use crate::selection::Selection;
+use crate::view_mode::ViewMode;
 
 #[derive(Clone, Debug)]
 pub struct Tab {
@@ -16,6 +19,12 @@ pub struct Tab {
     /// Os itens do lugar, na ordem da lista.
     pub entries: Vec<Entry>,
     pub selection: Selection,
+    /// Como a lista aparece, a ordem e os grupos (cada aba tem os seus, como no
+    /// Explorer++).
+    pub view: ViewMode,
+    pub sort: Column,
+    pub ascending: bool,
+    pub group_by: GroupBy,
 }
 
 impl Tab {
@@ -27,6 +36,10 @@ impl Tab {
             forward: Vec::new(),
             entries: Vec::new(),
             selection: Selection::default(),
+            view: ViewMode::Details,
+            sort: Column::Name,
+            ascending: true,
+            group_by: GroupBy::None,
         }
     }
 
@@ -94,10 +107,7 @@ mod tests {
         let entry = |name: &str| Entry {
             name: name.into(),
             path: PathBuf::from("/x").join(name),
-            is_dir: false,
-            size: 0,
-            modified: None,
-            executable: false,
+            ..Entry::default()
         };
         let mut tab = Tab::new(PathBuf::from("/x"));
         tab.entries = vec![entry("a"), entry("b"), entry("c")];

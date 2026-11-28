@@ -20,6 +20,7 @@
 //! - `wrap.rs`: quebrar texto em linhas (parágrafos);
 //! - `choosers.rs`: abas, menu suspenso e linha de árvore;
 //! - `menus.rs`: barra de menus, menu de contexto e submenus (numa camada por cima);
+//! - `hscroll.rs`: área com rolagem para os lados;
 //! - `panels.rs`: painéis presos às bordas com divisor arrastável e a caixa de diálogo;
 //! - `file_chooser.rs`: escolher um arquivo (como um diálogo, dentro da janela);
 //! - `gpu.rs`: o desenho pela placa de vídeo (OpenGL ES; decisão D23).
@@ -29,6 +30,7 @@ mod clipboard;
 pub mod file_chooser;
 pub mod file_list;
 mod gpu;
+mod hscroll;
 pub mod input;
 pub mod menus;
 mod panels;

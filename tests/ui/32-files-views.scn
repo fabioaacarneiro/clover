@@ -1,0 +1,133 @@
+# Gerenciador de arquivos (15.3): ordenar pelo título da coluna, mostrar uma coluna
+# pelo menu do título, modos de visão (Thumbnails com a miniatura, List em colunas),
+# setas na grade, agrupar por tipo e a caixa Select Columns. Tema falso: .txt verde,
+# .pdf ciano (as pastas, sem ícone no tema, ficam com a desenhada, amarela).
+# Medidas como no 17-files; título das colunas em y 227 (Name 360..640, Type ..790,
+# Size ..880, Date modified ..1020); menu View em x 301..563 (View Mode y 248,
+# Group By 300, Select Columns 326), submenus a partir de x 563.
+mkdir Documents
+touch a.txt
+write home/big.pdf xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+png home/photo.png 120 80 FF0000 0000FF
+write share/icons/Win11-dark/mimes/scalable/text-x-generic.svg <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#00FF00"/></svg>
+write share/icons/Win11-dark/mimes/scalable/application-pdf.svg <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#00FFFF"/></svg>
+config return { panel = { enabled = false }, files = { start = "home" } }
+env CLOVER_SYSTEM_BACKEND=fake
+exec clover-files
+sleep 1.5
+shot start.png
+expect start.png 374 272 00FF00
+expect start.png 374 294 00FFFF
+
+# Dois cliques em "Size": do maior para o menor (big.pdf em cima, logo depois da pasta).
+move 830 227
+click
+sleep 0.6
+click
+sleep 0.4
+shot by-size.png
+expect by-size.png 374 272 00FFFF
+
+# Botão direito no título → "Owner" (y 397): a coluna nova aparece depois de Date
+# modified (a linha da borda dela em x 1109).
+move 700 227
+right-click
+sleep 0.3
+move 750 397
+click
+sleep 0.3
+shot owner.png
+expect owner.png 1109 227 3F3F3F
+
+# Botão "Views" da barra (437, 135): Thumbnails. A foto (terceira célula, x 620..744)
+# mostra a miniatura: vermelha à esquerda, azul à direita.
+move 437 135
+click
+sleep 0.8
+shot thumbnails.png
+expect thumbnails.png 650 270 FF0000
+expect thumbnails.png 715 270 0000FF
+# Clique na pasta e seta para a direita: a escolha vai para big.pdf (segunda célula).
+move 426 290
+click
+send-key Right
+sleep 0.3
+shot right.png
+expect right.png 600 340 4D4D4D
+
+# View → View Mode → Details, depois View → Group By → Type: o grupo "File folder"
+# (título em 239..269) com a pasta e o "PDF File" com big.pdf (y 332).
+move 325 107
+click
+sleep 0.3
+move 360 248
+sleep 0.3
+move 361 248
+sleep 0.3
+move 610 378
+click
+sleep 0.3
+move 325 107
+click
+sleep 0.3
+move 360 300
+sleep 0.3
+move 361 300
+sleep 0.3
+move 610 352
+click
+sleep 0.4
+shot grouped.png
+expect grouped.png 374 280 FFC83D
+expect grouped.png 374 332 00FFFF
+
+# View → Select Columns...: Reset e OK escondem a Owner de novo.
+move 325 107
+click
+sleep 0.3
+move 360 326
+click
+sleep 0.4
+shot columns.png
+expect columns.png 470 262 000000
+# Escolhe a linha "Owner" (y 484) e "Move Up" três vezes: ela passa para antes de
+# Date modified (a borda da Owner, de 90, vai para x 969).
+move 560 484
+click
+sleep 0.2
+move 510 525
+click
+sleep 0.2
+click
+sleep 0.2
+click
+sleep 0.3
+shot moved.png
+expect moved.png 969 227 3F3F3F
+# Reset e OK: colunas do começo (sem Owner) e a caixa fecha.
+move 716 525
+click
+sleep 0.2
+move 783 525
+click
+sleep 0.4
+shot reset.png
+expect reset.png 1109 227 191919
+expect reset.png 1019 227 3F3F3F
+expect reset.png 640 500 191919
+
+# View → View Mode → List (y 352): em colunas, sem grupos; big.pdf é o segundo da
+# primeira coluna (y 237..259).
+move 325 107
+click
+sleep 0.3
+move 360 248
+sleep 0.3
+move 361 248
+sleep 0.3
+move 610 352
+click
+sleep 0.4
+shot list.png
+expect list.png 376 248 00FFFF
+expect list.png 376 226 FFC83D

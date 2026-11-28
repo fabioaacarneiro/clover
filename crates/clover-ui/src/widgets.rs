@@ -587,7 +587,7 @@ const MIN_THUMB: f32 = 24.0;
 
 /// O pegador da barra: (topo, altura) dentro da área de `view` pontos de altura que
 /// mostra `content` pontos de conteúdo, rolada `scroll` pontos.
-fn thumb_span(scroll: f32, view: f32, content: f32) -> (f32, f32) {
+pub(crate) fn thumb_span(scroll: f32, view: f32, content: f32) -> (f32, f32) {
     let height = (view * view / content).clamp(MIN_THUMB.min(view), view);
     let max_scroll = (content - view).max(1.0);
     let top = (scroll / max_scroll) * (view - height);
@@ -596,7 +596,7 @@ fn thumb_span(scroll: f32, view: f32, content: f32) -> (f32, f32) {
 
 /// Quanto rolar com o mouse em `y` (a partir do topo da área): o meio do pegador
 /// fica sob o mouse.
-fn scroll_for_pointer(y: f32, view: f32, content: f32) -> f32 {
+pub(crate) fn scroll_for_pointer(y: f32, view: f32, content: f32) -> f32 {
     let (_, height) = thumb_span(0.0, view, content);
     let free = (view - height).max(1.0);
     let fraction = ((y - height / 2.0) / free).clamp(0.0, 1.0);

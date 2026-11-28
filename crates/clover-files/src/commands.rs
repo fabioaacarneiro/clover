@@ -30,6 +30,11 @@ pub enum Action {
         y: f32,
         on_item: bool,
     },
+    /// Menu de contexto no título das colunas (mostrar/esconder colunas).
+    HeaderMenu {
+        x: f32,
+        y: f32,
+    },
     /// Menu de contexto numa pasta da árvore.
     TreeMenu {
         path: PathBuf,

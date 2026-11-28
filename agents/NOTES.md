@@ -188,4 +188,11 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
 - Campo de texto posto num lugar exato: `ui.set_cursor` + o campo + `set_cursor` de
   volta, sem `region` (o `region` muda o sal dos nomes e o `focus_text` de fora não
   acha o campo).
+- Dois retângulos que se sobrepõem no modo imediato (título da coluna e a borda de
+  arrastar): chamar `interact` primeiro no de baixo e depois no de cima. O último que
+  pega o "apertar" fica com o clique (`Memory::active` guarda um só).
+- Cache de miniaturas por (foto, tamanho): um cache de um tamanho só se apagava toda
+  vez que dois lugares pediam tamanhos diferentes no mesmo quadro.
+- A coluna Owner lê o `/etc/passwd` de verdade (só leitura); nos cenários aparece o
+  nome do usuário da máquina: não conferir esse texto por pixel.
 

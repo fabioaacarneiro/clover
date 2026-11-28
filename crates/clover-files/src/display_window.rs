@@ -6,8 +6,8 @@
 use clover_ui::{Color, Rect, Ui};
 
 use crate::app::Explorer;
+use crate::columns::format_date;
 use crate::drives::{almost_full, free_text, used_fraction};
-use crate::file_view::format_date;
 use crate::item_icons::{draw_entry_icon, draw_place_icon};
 use crate::listing::{Entry, human_size, kind_label};
 use crate::ops::items_label;

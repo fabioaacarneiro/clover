@@ -1,4 +1,5 @@
-//! Miniaturas das fotos (JPEG e PNG) no modo de ícones grandes.
+//! Miniaturas das fotos (JPEG e PNG): o modo Thumbnails da lista e o painel de
+//! detalhes (cada um num tamanho; guardadas por foto e tamanho).
 //!
 //! Decodificar uma foto de celular leva décimos de segundo: uma thread só faz isso, uma
 //! foto por vez, e a janela pede de novo o desenho quando cada uma fica pronta. Fotos
@@ -31,20 +32,20 @@ enum Thumb {
     Failed,
 }
 
+/// Uma foto num tamanho (pixels).
+type Key = (PathBuf, u32);
+
 pub struct Thumbnails {
-    /// Tamanho pedido (pixels); trocar de escala de tela limpa tudo.
-    size: u32,
-    cache: HashMap<PathBuf, Thumb>,
-    requests: Option<mpsc::Sender<(PathBuf, u32)>>,
-    results: mpsc::Receiver<(PathBuf, Option<Pixmap>)>,
-    results_sender: mpsc::Sender<(PathBuf, Option<Pixmap>)>,
+    cache: HashMap<Key, Thumb>,
+    requests: Option<mpsc::Sender<Key>>,
+    results: mpsc::Receiver<(Key, Option<Pixmap>)>,
+    results_sender: mpsc::Sender<(Key, Option<Pixmap>)>,
 }
 
 impl Thumbnails {
     pub fn new() -> Thumbnails {
         let (results_sender, results) = mpsc::channel();
         Thumbnails {
-            size: 0,
             cache: HashMap::new(),
             requests: None,
             results,
@@ -54,7 +55,7 @@ impl Thumbnails {
 
     /// Liga a thread (precisa do `Waker` da janela, que chega depois de abrir).
     pub fn start(&mut self, waker: Waker) {
-        let (requests, incoming) = mpsc::channel::<(PathBuf, u32)>();
+        let (requests, incoming) = mpsc::channel::<Key>();
         let results = self.results_sender.clone();
         std::thread::spawn(move || {
             for (path, size) in incoming {
@@ -62,7 +63,7 @@ impl Thumbnails {
                 let thumb = small_enough
                     .then(|| clover_draw::image::thumbnail(&path, size))
                     .flatten();
-                if results.send((path, thumb)).is_err() {
+                if results.send(((path, size), thumb)).is_err() {
                     return;
                 }
                 waker.wake();
@@ -74,12 +75,12 @@ impl Thumbnails {
     /// Recolhe as que ficaram prontas. `true` se chegou alguma (desenhar de novo).
     pub fn collect(&mut self) -> bool {
         let mut any = false;
-        while let Ok((path, thumb)) = self.results.try_recv() {
+        while let Ok((key, thumb)) = self.results.try_recv() {
             let state = match thumb {
                 Some(pixmap) => Thumb::Ready(pixmap),
                 None => Thumb::Failed,
             };
-            self.cache.insert(path, state);
+            self.cache.insert(key, state);
             any = true;
         }
         any
@@ -87,16 +88,13 @@ impl Thumbnails {
 
     /// A miniatura de `path` em `size` pixels, se já estiver pronta; senão pede.
     pub fn get(&mut self, path: &Path, size: u32) -> Option<&Pixmap> {
-        if size != self.size {
-            self.cache.clear();
-            self.size = size;
-        }
-        if !self.cache.contains_key(path) {
+        let key = (path.to_path_buf(), size);
+        if !self.cache.contains_key(&key) {
             let requests = self.requests.as_ref()?;
-            let _ = requests.send((path.to_path_buf(), size));
-            self.cache.insert(path.to_path_buf(), Thumb::Loading);
+            let _ = requests.send(key.clone());
+            self.cache.insert(key.clone(), Thumb::Loading);
         }
-        match self.cache.get(path) {
+        match self.cache.get(&key) {
             Some(Thumb::Ready(pixmap)) => Some(pixmap),
             _ => None,
         }

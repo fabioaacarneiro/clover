@@ -4,8 +4,8 @@
 # Janela em (140, 65), conteúdo a partir de y 95:
 # - menus (y 107): File 160, Edit 202, Selection 261, View 325, Go 368, Actions 419;
 # - botões (y 135): voltar 157, avançar 185, subir 213, Folders 251, recortar 287,
-#   copiar 315, colar 343, apagar 371, nova pasta 409, terminal 446, atualizar 474,
-#   aba nova 502;
+#   copiar 315, colar 343, apagar 371, nova pasta 409, modos 437, terminal 474,
+#   atualizar 502, aba nova 530;
 # - endereço (y 169); árvore (x 140..360) com linhas de 22 a partir de y 191;
 # - abas (y 203): primeira 364..564, "+" 580; lista: linhas de 22 a partir de y 239
 #   (centros 250, 272, 294, 316), ícone em x 366..382;

@@ -52,6 +52,7 @@ fn buttons(explorer: &Explorer) -> Vec<Option<ToolButton>> {
         button(ToolIcon::Delete, "file.delete", has_selection),
         None,
         button(ToolIcon::NewFolder, "actions.new_folder", can_paste),
+        button(ToolIcon::Views, "view.next_mode", true),
         None,
         button(ToolIcon::Terminal, "file.open_terminal", true),
         button(ToolIcon::Refresh, "view.refresh", true),

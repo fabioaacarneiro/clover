@@ -11,10 +11,14 @@
 //!   `commands.rs`: as ações pedidas pela tela e os atalhos do teclado;
 //!   `menu_items.rs`: os itens dos menus;
 //! - a tela, de cima para baixo: `toolbar.rs` (botões e endereço),
-//!   `folders_pane.rs` (árvore), `tab_bar.rs` (abas), `file_view.rs` (a lista),
+//!   `folders_pane.rs` (árvore), `tab_bar.rs` (abas), `file_view.rs` (a lista:
+//!   `details_view.rs` no modo Details, `grid_view.rs` nos outros),
+//!   `columns_dialog.rs` (escolher colunas),
 //!   `display_window.rs` (detalhes), `status_bar.rs`; `style.rs`: cores e medidas;
 //!   `item_icons.rs`: o ícone de cada item;
 //! - sem tela (testados): `tab.rs` (uma aba), `tree.rs` (a árvore de pastas),
+//!   `view_mode.rs` (modos de visão e setas), `columns.rs` (colunas e textos),
+//!   `arrange.rs` (ordenar e agrupar), `users.rs` (nomes dos donos),
 //!   `places.rs` (This PC, títulos, endereço), `listing.rs` (ler pastas),
 //!   `selection.rs`, `ops.rs` (copiar e mover numa thread), `trash.rs` (a lixeira),
 //!   `drives.rs` (os discos), `kinds.rs` e `icons.rs` (ícones do tema), `thumbs.rs`
@@ -22,11 +26,16 @@
 
 mod actions;
 mod app;
+mod arrange;
+mod columns;
+mod columns_dialog;
 mod commands;
+mod details_view;
 mod display_window;
 mod drives;
 mod file_view;
 mod folders_pane;
+mod grid_view;
 mod icons;
 mod item_icons;
 mod kinds;
@@ -43,6 +52,8 @@ mod thumbs;
 mod toolbar;
 mod trash;
 mod tree;
+mod users;
+mod view_mode;
 
 use app::{Explorer, home_dir};
 

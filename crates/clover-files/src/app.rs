@@ -3,10 +3,13 @@
 //! renomear, copiar, apagar) ficam em `actions.rs`; o desenho, nos arquivos de cada
 //! parte da tela (`toolbar.rs`, `folders_pane.rs`, `file_view.rs`...).
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use clover_ui::{App, MenuState, Ui, Waker};
 
+use crate::arrange::{GroupBy, sort_entries};
+use crate::columns::{Column, ColumnSetting, default_columns};
 use crate::commands::{Action, shortcut_command};
 use crate::drives::DriveScan;
 use crate::icons::Icons;
@@ -15,6 +18,8 @@ use crate::ops::{Job, items_label};
 use crate::tab::{Tab, active_after_close};
 use crate::thumbs::Thumbnails;
 use crate::tree::{FolderTree, Root};
+use crate::users::read_user_names;
+use crate::view_mode::ViewMode;
 use crate::{menu_items, places, trash};
 
 /// Quais partes da janela aparecem (menu View) e o tamanho das que se arrastam.
@@ -56,6 +61,12 @@ pub struct Explorer {
     pub renaming: Option<Rename>,
     pub confirm: Option<Confirm>,
     pub about_open: bool,
+    /// As colunas da lista em detalhes (na ordem; valem para todas as abas).
+    pub columns: Vec<ColumnSetting>,
+    /// A caixa "Select Columns" aberta, com a linha escolhida (para subir/descer).
+    pub columns_dialog: Option<usize>,
+    /// Número → nome dos usuários (coluna Owner).
+    pub owners: HashMap<u32, String>,
     /// Aviso na barra de status (erro, "Copied 2 items"...).
     pub message: Option<String>,
     /// Copiar ou mover em andamento.
@@ -95,6 +106,9 @@ impl Explorer {
             renaming: None,
             confirm: None,
             about_open: false,
+            columns: default_columns(),
+            columns_dialog: None,
+            owners: read_user_names(),
             message: None,
             job: None,
             icons: Icons::new(config.theme.icon_theme),
@@ -150,7 +164,9 @@ impl Explorer {
     /// Lê o lugar na aba aberta (sem mexer no histórico).
     pub fn load(&mut self, place: PathBuf) {
         match self.read_place(&place) {
-            Ok(entries) => {
+            Ok(mut entries) => {
+                let (sort, ascending) = (self.tab().sort, self.tab().ascending);
+                sort_entries(&mut entries, sort, ascending, &self.owners);
                 let tab = self.tab_mut();
                 tab.entries = entries;
                 tab.location = place;
@@ -286,8 +302,15 @@ impl Explorer {
     // Abas
     // ---------------------------------------------------------------------
 
+    /// Uma aba nova em `place`, com o mesmo modo de visão, ordem e grupos da aberta.
     pub fn new_tab(&mut self, place: PathBuf) {
-        self.tabs.push(Tab::new(place.clone()));
+        let current = self.tab();
+        let mut tab = Tab::new(place.clone());
+        tab.view = current.view;
+        tab.sort = current.sort;
+        tab.ascending = current.ascending;
+        tab.group_by = current.group_by;
+        self.tabs.push(tab);
         self.active = self.tabs.len() - 1;
         self.load(place);
     }
@@ -331,6 +354,10 @@ impl Explorer {
                     let items = menu_items::list_menu(self, on_item);
                     self.menu.open_at(x, y, items);
                 }
+                Action::HeaderMenu { x, y } => {
+                    let items = menu_items::header_menu(self);
+                    self.menu.open_at(x, y, items);
+                }
                 Action::TreeMenu { path, x, y } => {
                     let items = menu_items::tree_menu(&path);
                     self.menu.open_at(x, y, items);
@@ -344,6 +371,9 @@ impl Explorer {
     pub fn run_command(&mut self, id: &str, ui: &mut Ui) {
         if let Some(digit) = id.strip_prefix("tab.select.") {
             self.select_tab_by_number(digit);
+            return;
+        }
+        if self.run_view_command(id) {
             return;
         }
         if let Some(path) = id.strip_prefix("tree.new_tab:") {
@@ -414,6 +444,78 @@ impl Explorer {
         }
     }
 
+    /// Os comandos de visão: modo (`view.mode.tiles`, `view.next_mode`), ordem
+    /// (`sort.size`, `sort.ascending`), grupos (`group.type`) e colunas
+    /// (`column.owner` mostra/esconde). Devolve se era um deles.
+    fn run_view_command(&mut self, id: &str) -> bool {
+        if let Some(mode) = id.strip_prefix("view.mode.").and_then(ViewMode::from_id) {
+            self.tab_mut().view = mode;
+        } else if id == "view.next_mode" {
+            let next = self.tab().view.next();
+            self.tab_mut().view = next;
+        } else if let Some(column) = id.strip_prefix("sort.").and_then(Column::from_id) {
+            self.sort_by(column);
+        } else if id == "sort.ascending" || id == "sort.descending" {
+            self.tab_mut().ascending = id == "sort.ascending";
+            self.arrange();
+        } else if let Some(group) = id.strip_prefix("group.").and_then(GroupBy::from_id) {
+            self.tab_mut().group_by = group;
+            self.arrange();
+        } else if let Some(column) = id.strip_prefix("column.").and_then(Column::from_id) {
+            self.toggle_column(column);
+        } else if id == "view.select_columns" {
+            self.columns_dialog = Some(0);
+        } else {
+            return false;
+        }
+        true
+    }
+
+    /// Ordena pela coluna; se já era ela, inverte (como o clique no título).
+    pub fn sort_by(&mut self, column: Column) {
+        let tab = self.tab_mut();
+        if tab.sort == column {
+            tab.ascending = !tab.ascending;
+        } else {
+            tab.sort = column;
+            tab.ascending = true;
+        }
+        self.arrange();
+    }
+
+    /// Ordena os itens da aba de novo (a escolha é pelo nome: continua valendo).
+    pub fn arrange(&mut self) {
+        let (sort, ascending) = (self.tab().sort, self.tab().ascending);
+        let mut entries = std::mem::take(&mut self.tab_mut().entries);
+        sort_entries(&mut entries, sort, ascending, &self.owners);
+        self.tab_mut().entries = entries;
+        self.renaming = None;
+    }
+
+    /// Mostra ou esconde uma coluna (o nome fica sempre).
+    pub fn toggle_column(&mut self, column: Column) {
+        if column == Column::Name {
+            return;
+        }
+        for setting in &mut self.columns {
+            if setting.column == column {
+                setting.visible = !setting.visible;
+            }
+        }
+    }
+
+    /// Troca a coluna `index` de lugar com a de cima (`up`) ou a de baixo. Devolve o
+    /// lugar novo dela.
+    pub fn move_column(&mut self, index: usize, up: bool) -> usize {
+        let target = if up {
+            index.saturating_sub(1)
+        } else {
+            (index + 1).min(self.columns.len().saturating_sub(1))
+        };
+        self.columns.swap(index, target);
+        target
+    }
+
     /// `Ctrl+1`..`Ctrl+8` vão para a aba com o número; `Ctrl+9`, para a última.
     fn select_tab_by_number(&mut self, digit: &str) {
         let Ok(number) = digit.parse::<usize>() else {
@@ -430,7 +532,8 @@ impl Explorer {
     /// Os atalhos do teclado viram comandos. Com um campo de texto em uso (endereço,
     /// renomear) ou um menu aberto, as teclas são deles.
     fn keyboard(&mut self, ui: &mut Ui) {
-        if ui.typing() || self.menu.is_open() || self.confirm.is_some() || self.about_open {
+        let dialog_open = self.confirm.is_some() || self.about_open || self.columns_dialog.is_some();
+        if ui.typing() || self.menu.is_open() || dialog_open {
             return;
         }
         for key in ui.input().key_presses.clone() {
@@ -500,6 +603,9 @@ impl Explorer {
                 None if close => self.confirm = None,
                 None => {}
             }
+        }
+        if self.columns_dialog.is_some() {
+            crate::columns_dialog::draw(self, ui);
         }
         if self.about_open {
             let close = ui.dialog("About Clover Files", 380.0, 150.0, |ui| {

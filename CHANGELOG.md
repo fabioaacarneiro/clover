@@ -2,6 +2,26 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.12.9 — 2026-11-28
+- **Gerenciador de arquivos: modos de visão, colunas, ordem e grupos** (15.3):
+  - os seis modos do Explorer++: Thumbnails (miniatura das fotos), Tiles (nome, tipo
+    e tamanho ao lado do ícone), Icons, Small Icons, List (em colunas, rolando para
+    os lados) e Details; pelo menu View → View Mode, pelo menu do fundo da lista e
+    pelo botão "Views" da barra (anda em volta); cada aba tem o seu;
+  - colunas novas: Date created, Permissions (`drwxr-xr-x`) e Owner; mostrar/esconder
+    pelo botão direito no título ou pela caixa View → Select Columns... (com Move
+    Up/Move Down e Reset); arrastar a borda do título muda a largura;
+  - ordenar pelo clique no título (de novo, inverte; setinha na coluna) ou por View →
+    Sort By; pastas sempre antes dos arquivos;
+  - agrupar por nome, tipo, tamanho (Tiny, Small, Medium...) ou data (Today,
+    Yesterday, Earlier this week...), em View → Group By;
+  - setas andam pela grade (cima/baixo pulam uma linha; na List, esquerda/direita
+    pulam uma coluna).
+- `clover-ui`: `scroll_area_horizontal` (área que rola para os lados).
+- Miniaturas guardadas por foto e tamanho (o painel de detalhes e o modo Thumbnails
+  não apagam as do outro).
+- Cenário novo `32-files-views`.
+
 ## v0.12.8 — 2026-11-28
 - **Gerenciador de arquivos novo, no arranjo do Explorer++** (decisão D25), refeito do
   zero no lugar do Explorador do Windows 10:
