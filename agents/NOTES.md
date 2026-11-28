@@ -153,3 +153,9 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
 - Sem `linux-dmabuf`, apps EGL/Vulkan no olwm caem no **llvmpipe** (desenho no
   processador) sem dar erro. Conferir com `eglinfo -p wayland` dentro do olwm (o
   cenário `30-gpu-apps` faz isso).
+- Desenho pela placa (`olwm-ui/src/gpu.rs`): o atlas é `GL_ALPHA` (vale no GLES 2 e
+  no 3); coordenadas de textura em `highp` (com `mediump`, um atlas de 2048 perde
+  precisão e as letras borram). Antes de esvaziar o atlas cheio, mandar o lote
+  (`flush`): senão as letras já juntadas apontariam para lugares sobrescritos.
+- Para saber se um app usou a placa: a linha `olwm-ui: drawing on the GPU` no log
+  (nos cenários, `target/ui-test/<cenário>/olwm.log` com `OLWM_UI_KEEP=1`).

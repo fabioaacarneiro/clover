@@ -2,6 +2,18 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.12.4 — 2026-11-28
+- **Os apps do olwm desenham pela placa de vídeo** (decisão D23): `olwm-ui/src/gpu.rs`,
+  OpenGL ES 2 pelo EGL (`khronos-egl` carregando a libEGL na hora, `wayland-egl`,
+  `glow`). Retângulos direto na placa; texto e letras do terminal rasterizados uma vez
+  num atlas e só copiados depois; ícones como texturas guardadas pelo conteúdo;
+  áreas que rolam com a tesoura da placa. Vale para Configurações, arquivos, central
+  de apps, terminal, janela de senha e tela de login.
+- Plano B automático: sem placa (ou com `OLWM_UI_SOFTWARE=1`), a mesma lista é
+  desenhada no processador. O log do app diz qual ("drawing on the GPU").
+- Cenário novo `31-ui-software` (a galeria pelo plano B). Todos os outros cenários
+  agora conferem os pixels desenhados pela placa.
+
 ## v0.12.3 — 2026-11-28
 - Começo do desenho pela placa de vídeo (decisão D23): `olwm-draw::draw_list` — a
   tela vira uma lista de pedidos (retângulos, texto, imagens, máscaras, recortes) e

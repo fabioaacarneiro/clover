@@ -984,6 +984,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "glow"
+version = "0.16.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c5e5ea60d70410161c8bf5da3fdfeaa1c72ed2c15f8bbb9d19fe3a4fad085f08"
+dependencies = [
+ "js-sys",
+ "slotmap",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "harfrust"
 version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1197,6 +1209,16 @@ dependencies = [
  "cfg-if",
  "futures-util",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "khronos-egl"
+version = "6.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6aae1df220ece3c0ada96b8153459b67eebe9ae9212258bb0134ae60416fdf76"
+dependencies = [
+ "libc",
+ "libloading",
 ]
 
 [[package]]
@@ -1714,7 +1736,7 @@ dependencies = [
 
 [[package]]
 name = "olwm"
-version = "0.12.2"
+version = "0.12.4"
 dependencies = [
  "bitflags 2.13.2",
  "chrono",
@@ -1731,7 +1753,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-appcenter"
-version = "0.12.2"
+version = "0.12.4"
 dependencies = [
  "olwm-config",
  "olwm-draw",
@@ -1740,14 +1762,14 @@ dependencies = [
 
 [[package]]
 name = "olwm-apps"
-version = "0.12.2"
+version = "0.12.4"
 dependencies = [
  "tempfile",
 ]
 
 [[package]]
 name = "olwm-config"
-version = "0.12.2"
+version = "0.12.4"
 dependencies = [
  "mlua",
  "serde",
@@ -1756,7 +1778,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-draw"
-version = "0.12.2"
+version = "0.12.4"
 dependencies = [
  "cosmic-text",
  "image",
@@ -1768,7 +1790,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-files"
-version = "0.12.2"
+version = "0.12.4"
 dependencies = [
  "chrono",
  "olwm-apps",
@@ -1781,7 +1803,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-greeter"
-version = "0.12.2"
+version = "0.12.4"
 dependencies = [
  "olwm-apps",
  "olwm-config",
@@ -1792,7 +1814,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-polkit"
-version = "0.12.2"
+version = "0.12.4"
 dependencies = [
  "blocking",
  "olwm-ui",
@@ -1801,7 +1823,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-settings"
-version = "0.12.2"
+version = "0.12.4"
 dependencies = [
  "olwm-config",
  "olwm-system",
@@ -1810,7 +1832,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-system"
-version = "0.12.2"
+version = "0.12.4"
 dependencies = [
  "libc",
  "tempfile",
@@ -1818,7 +1840,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-terminal"
-version = "0.12.2"
+version = "0.12.4"
 dependencies = [
  "olwm-config",
  "olwm-draw",
@@ -1828,7 +1850,7 @@ dependencies = [
 
 [[package]]
 name = "olwm-testclient"
-version = "0.12.2"
+version = "0.12.4"
 dependencies = [
  "smithay-client-toolkit 0.21.1",
  "wayland-client",
@@ -1836,19 +1858,23 @@ dependencies = [
 
 [[package]]
 name = "olwm-tray"
-version = "0.12.2"
+version = "0.12.4"
 dependencies = [
  "zbus",
 ]
 
 [[package]]
 name = "olwm-ui"
-version = "0.12.2"
+version = "0.12.4"
 dependencies = [
+ "glow",
+ "khronos-egl",
  "olwm-config",
  "olwm-draw",
  "smithay-client-toolkit 0.21.1",
+ "wayland-backend",
  "wayland-client",
+ "wayland-egl",
 ]
 
 [[package]]

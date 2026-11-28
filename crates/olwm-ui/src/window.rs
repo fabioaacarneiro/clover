@@ -1,8 +1,10 @@
 //! A janela Wayland que roda um app do olwm (com o smithay-client-toolkit).
 //!
 //! O ciclo: chegam eventos (mouse, teclado, novo tamanho) → guardamos em `Input` →
-//! desenhamos de novo: o `App::ui` descreve a tela num `Pixmap` → copiamos para um
-//! buffer de memória compartilhada (`wl_shm`) e entregamos ao olwm.
+//! desenhamos de novo: o `App::ui` descreve a tela numa lista (`DrawList`) → a placa
+//! de vídeo desenha (`gpu.rs`, decisão D23). Sem placa (ou com `OLWM_UI_SOFTWARE=1`),
+//! o plano B: a lista é pintada no processador e copiada para um buffer de memória
+//! compartilhada (`wl_shm`).
 //!
 //! A barra de título é a do olwm (pedimos ao servidor), como nas outras janelas.
 
@@ -143,6 +145,9 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
         input: Input::default(),
         memory: Memory::default(),
         text: Text::new(),
+        conn: conn.clone(),
+        gpu: None,
+        gpu_failed: false,
         config: Config::load(),
         app: Box::new(app),
     };
@@ -234,6 +239,11 @@ pub(crate) struct Runner {
     input: Input,
     memory: Memory,
     text: Text,
+    /// A conexão (o EGL precisa dela) e o desenhista da placa, quando ligado.
+    conn: Connection,
+    gpu: Option<crate::gpu::Gpu>,
+    /// A placa falhou uma vez: fica no processador.
+    gpu_failed: bool,
     config: Config,
     app: Box<dyn App>,
 }
@@ -268,9 +278,22 @@ impl Runner {
         self.present(&list, w, h, scale);
     }
 
-    /// Entrega o quadro ao olwm: desenhado no processador (plano B) e copiado para
-    /// a memória compartilhada (`wl_shm`).
+    /// Entrega o quadro ao olwm: pela placa de vídeo; sem ela, desenhado no
+    /// processador e copiado para a memória compartilhada (`wl_shm`).
     fn present(&mut self, list: &DrawList, w: i32, h: i32, scale: i32) {
+        self.window.wl_surface().set_buffer_scale(scale);
+        if self.start_gpu(w, h)
+            && let Some(gpu) = self.gpu.as_mut()
+        {
+            match gpu.render(list, &mut self.text) {
+                Ok(()) => return,
+                Err(e) => {
+                    eprintln!("olwm-ui: GPU drawing failed, using the CPU ({e})");
+                    self.gpu = None;
+                    self.gpu_failed = true;
+                }
+            }
+        }
         let Some(mut pm) = Pixmap::new(w as u32, h as u32) else {
             return;
         };
@@ -290,6 +313,29 @@ impl Runner {
         surface.damage_buffer(0, 0, w, h);
         if buffer.attach_to(surface).is_ok() {
             self.window.commit();
+        }
+    }
+
+    /// Liga o desenho pela placa na primeira vez. `false` = fica no processador.
+    fn start_gpu(&mut self, w: i32, h: i32) -> bool {
+        if self.gpu.is_some() {
+            return true;
+        }
+        let software = std::env::var("OLWM_UI_SOFTWARE").is_ok_and(|v| v == "1");
+        if self.gpu_failed || software {
+            return false;
+        }
+        match crate::gpu::Gpu::new(&self.conn, self.window.wl_surface(), w, h) {
+            Ok(gpu) => {
+                eprintln!("olwm-ui: drawing on the GPU");
+                self.gpu = Some(gpu);
+                true
+            }
+            Err(e) => {
+                eprintln!("olwm-ui: no GPU drawing, using the CPU ({e})");
+                self.gpu_failed = true;
+                false
+            }
         }
     }
 

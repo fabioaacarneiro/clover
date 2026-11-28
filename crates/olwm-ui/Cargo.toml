@@ -10,3 +10,9 @@ olwm-config.workspace = true
 olwm-draw.workspace = true
 smithay-client-toolkit = { version = "0.21", default-features = false, features = ["calloop", "xkbcommon"] }
 wayland-client = "0.31"
+# Desenho pela placa de vídeo (decisão D23): a libEGL é carregada na hora (sem ela, o
+# plano B no processador), a janela EGL do Wayland e as chamadas do OpenGL ES.
+wayland-backend = { version = "0.3", features = ["client_system"] }
+wayland-egl = "0.32"
+khronos-egl = { version = "6", features = ["dynamic"] }
+glow = "0.16"

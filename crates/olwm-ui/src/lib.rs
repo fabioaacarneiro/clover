@@ -19,12 +19,14 @@
 //! - `file_list.rs`: arquivos na área de transferência (o formato dos gerenciadores);
 //! - `wrap.rs`: quebrar texto em linhas (parágrafos);
 //! - `choosers.rs`: abas, menu suspenso e linha de árvore;
-//! - `file_chooser.rs`: escolher um arquivo (como um diálogo, dentro da janela).
+//! - `file_chooser.rs`: escolher um arquivo (como um diálogo, dentro da janela);
+//! - `gpu.rs`: o desenho pela placa de vídeo (OpenGL ES; decisão D23).
 
 mod choosers;
 mod clipboard;
 pub mod file_chooser;
 pub mod file_list;
+mod gpu;
 pub mod input;
 pub mod ui;
 pub mod widgets;

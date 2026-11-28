@@ -1,0 +1,47 @@
+# Plano B (decisão D23): com OLWM_UI_SOFTWARE=1 os apps desenham no processador; a
+# mesma galeria tem que sair igual.
+env OLWM_UI_SOFTWARE=1
+config return { panel = { enabled = false } }
+exec gallery
+sleep 1.5
+shot gallery.png
+# Fundo preto da janela, menu lateral #1F1F1F, barra azul no item escolhido.
+expect gallery.png 800 650 000000
+expect gallery.png 300 650 1F1F1F
+expect gallery.png 192 145 0078D7
+# Interruptor do Wi-Fi desligado: só contorno. Clicar liga (pílula azul).
+# Conteúdo da direita começa em (190+240+24, 115+24); o interruptor fica em y≈+76.
+move 470 222
+click
+sleep 0.5
+shot toggled.png
+expect toggled.png 480 222 0078D7
+# Página "Lists": clica no segundo item do menu lateral.
+move 300 197
+click
+sleep 0.5
+shot lists.png
+expect lists.png 192 197 0078D7
+expect lists.png 192 145 1F1F1F
+
+# Página "Choosers" (terceiro item, y 249): abas, menu suspenso e árvore.
+move 300 249
+click
+sleep 0.5
+shot choosers.png
+# Aba "Advanced" (558, 202): o sublinhado azul vai para ela.
+move 558 202
+click
+sleep 0.3
+# A setinha da árvore (466, 291) abre "Documents"; "Letters" aparece embaixo (y 319)
+# e fica escolhida (fundo cinza) ao clicar.
+move 466 291
+click
+sleep 0.3
+move 700 319
+click
+sleep 0.3
+shot tree.png
+expect tree.png 558 218 0078D7
+expect tree.png 484 218 000000
+expect tree.png 1000 319 454545
