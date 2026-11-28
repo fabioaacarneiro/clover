@@ -3,11 +3,11 @@
 //! direita; o fechar fica vermelho com o mouse em cima.
 
 use olwm_config::Theme;
-use tiny_skia::Pixmap;
 
+use crate::Color;
+use crate::draw_list::DrawList;
 use crate::icons::{Caption, draw_caption};
 use crate::text::{Style, Text};
-use crate::{Color, fill_rect};
 
 /// Botão da barra de título.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -49,11 +49,11 @@ pub fn hit(width: i32, x: f64, y: f64, theme: &Theme) -> Option<Button> {
 }
 
 /// Desenha a barra com `width` pontos lógicos de largura, na escala `scale`.
-pub fn render_titlebar(text: &mut Text, theme: &Theme, width: i32, scale: f64, st: &TitleState) -> Pixmap {
+pub fn render_titlebar(text: &mut Text, theme: &Theme, width: i32, scale: f64, st: &TitleState) -> DrawList {
     let c = &theme.colors;
     let px = |v: i32| (v as f64 * scale).round() as i32;
     let (w, h) = (px(width).max(1), px(theme.title_height).max(1));
-    let mut pm = Pixmap::new(w as u32, h as u32).expect("barra de título com tamanho válido");
+    let mut list = DrawList::new(w as u32, h as u32);
     let bg = if st.active {
         c.titlebar_active
     } else {
@@ -64,7 +64,7 @@ pub fn render_titlebar(text: &mut Text, theme: &Theme, width: i32, scale: f64, s
     } else {
         c.title_text_inactive
     };
-    fill_rect(&mut pm, 0, 0, w, h, bg);
+    list.rect(0, 0, w, h, bg);
 
     let mut buttons_x = w;
     for (b, bx, bw) in buttons(width, theme) {
@@ -72,7 +72,7 @@ pub fn render_titlebar(text: &mut Text, theme: &Theme, width: i32, scale: f64, s
         buttons_x = buttons_x.min(x0);
         let (bg_btn, fg_btn) = button_colors(theme, b, st, fg);
         if let Some(bg_btn) = bg_btn {
-            fill_rect(&mut pm, x0, 0, x1 - x0, h, bg_btn);
+            list.rect(x0, 0, x1 - x0, h, bg_btn);
         }
         let icon = match b {
             Button::Minimize => Caption::Minimize,
@@ -80,7 +80,9 @@ pub fn render_titlebar(text: &mut Text, theme: &Theme, width: i32, scale: f64, s
             Button::Maximize => Caption::Maximize,
             Button::Close => Caption::Close,
         };
-        draw_caption(&mut pm, icon, [x0, 0, x1 - x0, h], scale, fg_btn);
+        list.shape(x0, 0, x1 - x0, h, |pm| {
+            draw_caption(pm, icon, [0, 0, x1 - x0, h], scale, fg_btn)
+        });
     }
 
     let style = Style {
@@ -92,9 +94,10 @@ pub fn render_titlebar(text: &mut Text, theme: &Theme, width: i32, scale: f64, s
     let line_h = (style.size * 1.33).ceil() as i32;
     let max_w = (buttons_x - pad * 2).max(0) as f32;
     if max_w > 0.0 {
-        text.draw(&mut pm, st.title, pad, (h - line_h) / 2, Some(max_w), &style);
+        list.text(pad, (h - line_h) / 2, st.title, &style, Some(max_w));
     }
-    pm
+    let _ = text;
+    list
 }
 
 /// Barra de título (ou aba) de uma janela no modo tiling: como no i3, sem botões;
@@ -108,18 +111,18 @@ pub fn render_tile_title(
     scale: f64,
     title: &str,
     focused: bool,
-) -> Pixmap {
+) -> DrawList {
     let c = &theme.colors;
     let px = |v: i32| (v as f64 * scale).round() as i32;
     let (w, h) = (px(width).max(1), px(height).max(1));
-    let mut pm = Pixmap::new(w as u32, h as u32).expect("título com tamanho válido");
+    let mut list = DrawList::new(w as u32, h as u32);
     let (bg, fg) = if focused {
         (c.titlebar_active, c.title_text_active)
     } else {
         (c.titlebar_inactive, c.title_text_inactive)
     };
-    fill_rect(&mut pm, 0, 0, w, h, bg);
-    fill_rect(&mut pm, w - 1, 0, 1, h, c.border_inactive);
+    list.rect(0, 0, w, h, bg);
+    list.rect(w - 1, 0, 1, h, c.border_inactive);
 
     let style = Style {
         family: &theme.font,
@@ -130,9 +133,10 @@ pub fn render_tile_title(
     let line_h = (style.size * 1.33).ceil() as i32;
     let max_w = (w - pad * 2).max(0) as f32;
     if max_w > 0.0 {
-        text.draw(&mut pm, title, pad, (h - line_h) / 2, Some(max_w), &style);
+        list.text(pad, (h - line_h) / 2, title, &style, Some(max_w));
     }
-    pm
+    let _ = text;
+    list
 }
 
 /// Fundo (se houver) e cor do ícone de um botão.
@@ -182,21 +186,21 @@ mod tests {
         let t = Theme::default();
         let mut text = Text::new();
         // Normal: barra preta (canto do botão fechar também preto).
-        let pm = render_titlebar(&mut text, &t, 400, 1.0, &st(None));
+        let pm = render_titlebar(&mut text, &t, 400, 1.0, &st(None)).to_pixmap(&mut text);
         assert_eq!((pm.width(), pm.height()), (400, 30));
         assert_eq!(pixel(&pm, 398, 1), Some(Color::hex(0x000000)));
         // Mouse no fechar: fundo vermelho do Windows 10.
-        let pm = render_titlebar(&mut text, &t, 400, 1.0, &st(Some(Button::Close)));
+        let pm = render_titlebar(&mut text, &t, 400, 1.0, &st(Some(Button::Close))).to_pixmap(&mut text);
         assert_eq!(pixel(&pm, 398, 1), Some(Color::hex(0xE81123)));
         assert_eq!(pixel(&pm, 352, 1), Some(Color::hex(0x000000)));
         // Mouse no maximizar: cinza bem escuro, fechar continua preto.
-        let pm = render_titlebar(&mut text, &t, 400, 1.0, &st(Some(Button::Maximize)));
+        let pm = render_titlebar(&mut text, &t, 400, 1.0, &st(Some(Button::Maximize))).to_pixmap(&mut text);
         assert_eq!(pixel(&pm, 352, 1), Some(Color::hex(0x1A1A1A)));
         assert_eq!(pixel(&pm, 398, 1), Some(Color::hex(0x000000)));
         // Inativa: cinza.
         let mut s = st(None);
         s.active = false;
-        let pm = render_titlebar(&mut text, &t, 400, 1.0, &s);
+        let pm = render_titlebar(&mut text, &t, 400, 1.0, &s).to_pixmap(&mut text);
         assert_eq!(pixel(&pm, 200, 1), Some(Color::hex(0x2B2B2B)));
     }
 
@@ -204,11 +208,11 @@ mod tests {
     fn tile_title() {
         let t = Theme::default();
         let mut text = Text::new();
-        let pm = render_tile_title(&mut text, &t, 300, 24, 1.0, "Tab", true);
+        let pm = render_tile_title(&mut text, &t, 300, 24, 1.0, "Tab", true).to_pixmap(&mut text);
         assert_eq!((pm.width(), pm.height()), (300, 24));
         assert_eq!(pixel(&pm, 200, 2), Some(Color::hex(0x000000)));
         assert_eq!(pixel(&pm, 299, 2), Some(Color::hex(0x2B2B2B)));
-        let pm = render_tile_title(&mut text, &t, 300, 24, 1.0, "Tab", false);
+        let pm = render_tile_title(&mut text, &t, 300, 24, 1.0, "Tab", false).to_pixmap(&mut text);
         assert_eq!(pixel(&pm, 200, 2), Some(Color::hex(0x2B2B2B)));
     }
 
@@ -216,7 +220,7 @@ mod tests {
     fn hidpi() {
         let t = Theme::default();
         let mut text = Text::new();
-        let pm = render_titlebar(&mut text, &t, 400, 2.0, &st(Some(Button::Close)));
+        let pm = render_titlebar(&mut text, &t, 400, 2.0, &st(Some(Button::Close))).to_pixmap(&mut text);
         assert_eq!((pm.width(), pm.height()), (800, 60));
         assert_eq!(pixel(&pm, 797, 2), Some(Color::hex(0xE81123)));
         assert_eq!(pixel(&pm, 700, 2), Some(Color::hex(0x000000)));
@@ -238,7 +242,7 @@ mod fractional {
             hover: None,
             pressed: None,
         };
-        let pm = render_titlebar(&mut text, &t, 1126, 1.25, &st);
+        let pm = render_titlebar(&mut text, &t, 1126, 1.25, &st).to_pixmap(&mut text);
         let w = pm.width();
         let bright = (w - 200..w)
             .flat_map(|x| (0..pm.height()).map(move |y| (x, y)))

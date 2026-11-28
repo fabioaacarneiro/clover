@@ -40,7 +40,7 @@ fn main() {
             hover,
             pressed,
         };
-        let bar = render_titlebar(&mut text, &theme, w, 1.0, &st);
+        let bar = render_titlebar(&mut text, &theme, w, 1.0, &st).to_pixmap(&mut text);
         pm.draw_pixmap(
             10,
             gap + i as i32 * (30 + gap),

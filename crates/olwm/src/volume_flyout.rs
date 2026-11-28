@@ -4,17 +4,8 @@
 
 use olwm_draw::panel::volume::{HEIGHT, MUTE, TRACK, WIDTH, render};
 use smithay::{
-    backend::{
-        allocator::Fourcc,
-        renderer::{
-            element::{
-                Kind,
-                memory::{MemoryRenderBuffer, MemoryRenderBufferRenderElement},
-            },
-            gles::GlesRenderer,
-        },
-    },
-    utils::{Logical, Point, Rectangle, Transform},
+    backend::renderer::gles::GlesRenderer,
+    utils::{Logical, Point, Rectangle},
 };
 
 use crate::render::OlwmElement;
@@ -25,7 +16,7 @@ pub struct VolumeFlyout {
     /// Arrastando o pegador.
     dragging: bool,
     mute_hover: bool,
-    drawn: Option<(String, MemoryRenderBuffer, (i32, i32))>,
+    drawn: Option<(String, olwm_draw::draw_list::DrawList)>,
 }
 
 /// O volume (0.0–1.0) para um `x` (relativo ao controle) no trilho.
@@ -153,38 +144,17 @@ impl Olwm {
             "{scale}|{percent}|{muted}|{}|{theme_generation}",
             flyout.mute_hover
         );
-        let fresh = matches!(&flyout.drawn, Some((k, _, _)) if *k == key);
+        let fresh = matches!(&flyout.drawn, Some((k, _)) if *k == key);
         if !fresh {
             let pm = render(text, &config.theme, scale, percent, muted, flyout.mute_hover);
-            let size_px = (pm.width() as i32, pm.height() as i32);
-            let buffer = MemoryRenderBuffer::from_slice(
-                pm.data(),
-                Fourcc::Abgr8888,
-                size_px,
-                1,
-                Transform::Normal,
-                None,
-            );
-            flyout.drawn = Some((key, buffer, size_px));
+            flyout.drawn = Some((key, pm));
         }
-        let Some((_, buffer, size_px)) = &flyout.drawn else {
+        let Some((_, list)) = &flyout.drawn else {
             return;
         };
-        let src = Rectangle::from_size((size_px.0 as f64, size_px.1 as f64).into());
-        let loc = flyout.area.loc.to_f64().to_physical(scale);
-        let element = MemoryRenderBufferRenderElement::from_buffer(
-            renderer,
-            loc,
-            buffer,
-            None,
-            Some(src),
-            Some(flyout.area.size),
-            Kind::Unspecified,
-        );
-        match element {
-            Ok(e) => out.push(e.into()),
-            Err(e) => tracing::warn!("volume flyout upload failed: {e:?}"),
-        }
+        let loc = flyout.area.loc;
+        let list = list.clone();
+        self.piece_elements(renderer, "volume", &list, loc, scale, out);
     }
 }
 

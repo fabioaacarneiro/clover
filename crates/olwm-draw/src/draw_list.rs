@@ -122,6 +122,23 @@ impl DrawList {
         }
     }
 
+    /// Um símbolo desenhado por código (traços, círculos) numa imagem `w × h` que vai
+    /// para a lista em `(x, y)`; `draw` recebe a imagem vazia (posições a partir do
+    /// canto dela). A placa guarda a imagem pelo conteúdo: rasteriza uma vez só.
+    pub fn shape(&mut self, x: i32, y: i32, w: i32, h: i32, draw: impl FnOnce(&mut Pixmap)) {
+        if let Some(mut pm) = Pixmap::new(w.max(1) as u32, h.max(1) as u32) {
+            draw(&mut pm);
+            self.image(x, y, Arc::new(pm));
+        }
+    }
+
+    /// A lista desenhada numa imagem nova (testes e quem ainda precisa de pixels).
+    pub fn to_pixmap(&self, text: &mut Text) -> Pixmap {
+        let mut pm = Pixmap::new(self.width.max(1), self.height.max(1)).expect("tamanho válido");
+        self.paint(&mut pm, text);
+        pm
+    }
+
     pub fn clip_start(&mut self, x: i32, y: i32, w: i32, h: i32) {
         self.items.push(Item::ClipStart { x, y, w, h });
     }

@@ -10,21 +10,11 @@ use std::collections::HashMap;
 use chrono::Local;
 use olwm_draw::lock::{LockView, render_lock};
 use smithay::{
-    backend::{
-        allocator::Fourcc,
-        renderer::{
-            element::{
-                Kind,
-                memory::{MemoryRenderBuffer, MemoryRenderBufferRenderElement},
-            },
-            gles::GlesRenderer,
-        },
-    },
+    backend::renderer::gles::GlesRenderer,
     desktop::Window,
     input::keyboard::Keysym,
     output::Output,
     reexports::calloop::{EventLoop, channel},
-    utils::{Rectangle, Transform},
 };
 
 use crate::backend::CalloopData;
@@ -40,7 +30,7 @@ pub struct LockScreen {
     /// A janela que tinha o foco (volta a ter ao desbloquear).
     focused_before: Option<Window>,
     /// Desenho por monitor.
-    drawn: HashMap<String, (String, MemoryRenderBuffer, (i32, i32))>,
+    drawn: HashMap<String, (String, olwm_draw::draw_list::DrawList)>,
 }
 
 /// Liga o canal por onde chega a resposta do PAM.
@@ -154,6 +144,8 @@ impl Olwm {
             ..
         } = self;
         let Some(lock) = lock.as_mut() else { return };
+        // As telas de cada monitor (desenhadas pela placa depois do laço).
+        let mut pieces = Vec::new();
         for output in outputs {
             let Some(geometry) = space.output_geometry(&output) else {
                 continue;
@@ -165,7 +157,7 @@ impl Olwm {
                 lock.checking
             );
             let output_name = output.name();
-            let fresh = lock.drawn.get(&output_name).is_some_and(|(k, _, _)| *k == key);
+            let fresh = lock.drawn.get(&output_name).is_some_and(|(k, _)| *k == key);
             if !fresh {
                 let view = LockView {
                     time: &time,
@@ -182,34 +174,15 @@ impl Olwm {
                     scale,
                     &view,
                 );
-                let size_px = (pm.width() as i32, pm.height() as i32);
-                let buffer = MemoryRenderBuffer::from_slice(
-                    pm.data(),
-                    Fourcc::Abgr8888,
-                    size_px,
-                    1,
-                    Transform::Normal,
-                    None,
-                );
-                lock.drawn.insert(output_name.clone(), (key, buffer, size_px));
+                lock.drawn.insert(output_name.clone(), (key, pm));
             }
-            let Some((_, buffer, size_px)) = lock.drawn.get(&output_name) else {
+            let Some((_, list)) = lock.drawn.get(&output_name) else {
                 continue;
             };
-            let src = Rectangle::from_size((size_px.0 as f64, size_px.1 as f64).into());
-            let element = MemoryRenderBufferRenderElement::from_buffer(
-                renderer,
-                geometry.loc.to_f64().to_physical(scale),
-                buffer,
-                None,
-                Some(src),
-                Some(geometry.size),
-                Kind::Unspecified,
-            );
-            match element {
-                Ok(e) => out.push(e.into()),
-                Err(e) => tracing::warn!("lock screen upload failed: {e:?}"),
-            }
+            pieces.push((format!("lock {output_name}"), list.clone(), geometry.loc));
+        }
+        for (piece, list, loc) in pieces {
+            self.piece_elements(renderer, &piece, &list, loc, scale, out);
         }
     }
 }

@@ -6,21 +6,12 @@ use std::time::Duration;
 use chrono::{Datelike, Local};
 use olwm_draw::calendar::{CalendarView, DayView, HEIGHT, WIDTH, arrow_rect, cell_rect, render_calendar};
 use smithay::{
-    backend::{
-        allocator::Fourcc,
-        renderer::{
-            element::{
-                Kind,
-                memory::{MemoryRenderBuffer, MemoryRenderBufferRenderElement},
-            },
-            gles::GlesRenderer,
-        },
-    },
+    backend::renderer::gles::GlesRenderer,
     reexports::calloop::{
         EventLoop,
         timer::{TimeoutAction, Timer},
     },
-    utils::{Logical, Point, Rectangle, Transform},
+    utils::{Logical, Point, Rectangle},
 };
 
 use crate::backend::CalloopData;
@@ -36,7 +27,7 @@ pub struct Calendar {
     /// Mouse numa seta (`Some(true)` = mês seguinte) ou num dia.
     arrow_hover: Option<bool>,
     day_hover: Option<usize>,
-    drawn: Option<(String, MemoryRenderBuffer, (i32, i32))>,
+    drawn: Option<(String, olwm_draw::draw_list::DrawList)>,
 }
 
 /// `[x, y, w, h]` contém o ponto (relativo ao calendário)?
@@ -114,7 +105,7 @@ impl Olwm {
             "{scale}|{time}|{}-{}|{:?}|{:?}|{theme_generation}",
             cal.year, cal.month, cal.arrow_hover, cal.day_hover
         );
-        let fresh = matches!(&cal.drawn, Some((k, _, _)) if *k == key);
+        let fresh = matches!(&cal.drawn, Some((k, _)) if *k == key);
         if !fresh {
             let today = now.date_naive();
             let days: Vec<DayView> = month_grid(cal.year, cal.month, week_start)
@@ -140,35 +131,14 @@ impl Olwm {
                 arrow_hover: cal.arrow_hover,
             };
             let pm = render_calendar(text, &config.theme, scale, &view);
-            let size_px = (pm.width() as i32, pm.height() as i32);
-            let buffer = MemoryRenderBuffer::from_slice(
-                pm.data(),
-                Fourcc::Abgr8888,
-                size_px,
-                1,
-                Transform::Normal,
-                None,
-            );
-            cal.drawn = Some((key, buffer, size_px));
+            cal.drawn = Some((key, pm));
         }
-        let Some((_, buffer, size_px)) = &cal.drawn else {
+        let Some((_, list)) = &cal.drawn else {
             return;
         };
-        let src = Rectangle::from_size((size_px.0 as f64, size_px.1 as f64).into());
-        let loc = cal.area.loc.to_f64().to_physical(scale);
-        let element = MemoryRenderBufferRenderElement::from_buffer(
-            renderer,
-            loc,
-            buffer,
-            None,
-            Some(src),
-            Some(cal.area.size),
-            Kind::Unspecified,
-        );
-        match element {
-            Ok(e) => out.push(e.into()),
-            Err(e) => tracing::warn!("calendar upload failed: {e:?}"),
-        }
+        let loc = cal.area.loc;
+        let list = list.clone();
+        self.piece_elements(renderer, "calendar", &list, loc, scale, out);
     }
 }
 

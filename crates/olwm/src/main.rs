@@ -42,6 +42,7 @@ mod float_ops;
 mod grabs;
 mod handlers;
 mod input;
+mod list_render;
 mod lock;
 mod outputs;
 mod panel;

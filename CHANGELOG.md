@@ -2,6 +2,19 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.12.5 — 2026-11-28
+- **As peças do compositor também pela placa de vídeo** (decisão D23): barras de
+  título (float e tiling), painel, controle de volume, menu Iniciar, calendário, menu
+  da bandeja, Alt+Tab e tela de bloqueio são descritos em listas de desenho
+  (`olwm-draw`) e viram elementos da placa (`olwm/src/list_render.rs`): retângulos
+  de cor sólida direto na placa; cada texto e cada símbolo vira uma textura uma vez
+  só e é reaproveitado (antes, a peça inteira era redesenhada no processador a cada
+  mudança de cursor em cima dela). Identificadores estáveis: a tela só redesenha o
+  que mudou. Elemento próprio `PieceTexture` para a textura cair no pixel exato
+  (texto nítido em escala 1,25).
+- Ficam no processador, de propósito: o papel de parede (desenhado uma vez por
+  troca) e a seta do mouse (plano próprio da placa).
+
 ## v0.12.4 — 2026-11-28
 - **Os apps do olwm desenham pela placa de vídeo** (decisão D23): `olwm-ui/src/gpu.rs`,
   OpenGL ES 2 pelo EGL (`khronos-egl` carregando a libEGL na hora, `wayland-egl`,

@@ -27,6 +27,7 @@ render_elements! {
     Surface=WaylandSurfaceRenderElement<GlesRenderer>,
     Memory=MemoryRenderBufferRenderElement<GlesRenderer>,
     Solid=SolidColorRenderElement,
+    Piece=crate::list_render::PieceTexture,
 }
 
 impl Olwm {
@@ -34,6 +35,7 @@ impl Olwm {
     /// conteúdo (com popups) e logo atrás a moldura.
     pub fn build_elements(&mut self, renderer: &mut GlesRenderer, scale: f64) -> Vec<OlwmElement> {
         let mut out = Vec::new();
+        self.list_cache.next_frame();
         // Bloqueada: só a tela de bloqueio e o papel de parede (nenhuma janela).
         if self.is_locked() {
             self.lock_elements(renderer, scale, &mut out);

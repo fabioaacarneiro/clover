@@ -19,20 +19,16 @@ use olwm_config::Theme;
 use olwm_draw::deco::{self, Button, TitleState};
 use olwm_draw::text::Text;
 use smithay::{
-    backend::{
-        allocator::Fourcc,
-        renderer::{
-            element::{
-                Kind,
-                memory::{MemoryRenderBuffer, MemoryRenderBufferRenderElement},
-                solid::{SolidColorBuffer, SolidColorRenderElement},
-            },
-            gles::GlesRenderer,
+    backend::renderer::{
+        element::{
+            Kind,
+            solid::{SolidColorBuffer, SolidColorRenderElement},
         },
+        gles::GlesRenderer,
     },
     desktop::{Window, WindowSurfaceType, space::SpaceElement},
     reexports::wayland_protocols::xdg::shell::server::xdg_toplevel,
-    utils::{Logical, Point, Rectangle, Scale, Size, Transform},
+    utils::{Logical, Point, Rectangle, Scale},
 };
 
 use crate::render::OlwmElement;
@@ -202,12 +198,11 @@ pub fn hit_test(
     }
 }
 
-/// Barra de título já desenhada e as bordas. Refeita só quando algo muda (a chave).
+/// Barra de título já descrita (a lista de desenho) e as bordas. Refeita só quando
+/// algo muda (a chave); a placa de vídeo desenha (ver `list_render.rs`).
 pub struct DecoCache {
     key: DecoKey,
-    title: MemoryRenderBuffer,
-    /// Tamanho da barra em pixels (o buffer é desenhado já na escala da tela).
-    title_px: (i32, i32),
+    title: olwm_draw::draw_list::DrawList,
     borders: [SolidColorBuffer; 4],
 }
 
@@ -224,8 +219,8 @@ struct DecoKey {
     theme_generation: u64,
 }
 
-/// Desenha a barra de título num buffer que o renderizador sabe usar.
-fn draw_title(text: &mut Text, theme: &Theme, key: &DecoKey) -> (MemoryRenderBuffer, (i32, i32)) {
+/// Descreve a barra de título (lista de desenho, em pixels da tela).
+fn draw_title(text: &mut Text, theme: &Theme, key: &DecoKey) -> olwm_draw::draw_list::DrawList {
     let st = TitleState {
         title: &key.title,
         active: key.active,
@@ -233,12 +228,7 @@ fn draw_title(text: &mut Text, theme: &Theme, key: &DecoKey) -> (MemoryRenderBuf
         hover: key.hover,
         pressed: key.pressed,
     };
-    let pm = deco::render_titlebar(text, theme, key.width.max(1), key.scale, &st);
-    let size = (pm.width() as i32, pm.height() as i32);
-    // O pixmap do tiny-skia é RGBA na memória = `Abgr8888` no DRM (ver NOTES.md).
-    let buffer =
-        MemoryRenderBuffer::from_slice(pm.data(), Fourcc::Abgr8888, size, 1, Transform::Normal, None);
-    (buffer, size)
+    deco::render_titlebar(text, theme, key.width.max(1), key.scale, &st)
 }
 
 impl Olwm {
@@ -317,14 +307,20 @@ impl Olwm {
         let title_loc = Point::<i32, Logical>::from((loc.x, loc.y - sizes.title));
 
         // Separa os campos para usar o texto (mutável) e o tema ao mesmo tempo.
-        let Olwm { text, config, .. } = self;
+        let Olwm {
+            text,
+            config,
+            list_cache,
+            ..
+        } = self;
+        let piece = format!("title {:?}", with_data(w, |d| d.id));
         with_data(w, |data| {
             let stale = match &data.deco {
                 Some(cache) => cache.key != key,
                 None => true,
             };
             if stale {
-                let (title, title_px) = draw_title(text, &config.theme, &key);
+                let title = draw_title(text, &config.theme, &key);
                 let borders = match data.deco.take() {
                     Some(old) => old.borders,
                     None => std::array::from_fn(|_| SolidColorBuffer::default()),
@@ -332,7 +328,6 @@ impl Olwm {
                 data.deco = Some(DecoCache {
                     key: key.clone(),
                     title,
-                    title_px,
                     borders,
                 });
             }
@@ -349,44 +344,9 @@ impl Olwm {
                     );
                 }
             }
-            out.extend(title_element(
-                renderer,
-                cache,
-                title_loc,
-                Size::from((size.w, sizes.title)),
-                scale,
-            ));
+            let origin = title_loc.to_physical_precise_round(Scale::from(scale));
+            list_cache.elements(renderer, text, &piece, &cache.title, origin, out);
         });
-    }
-}
-
-/// O elemento da barra de título na posição dada.
-fn title_element(
-    renderer: &mut GlesRenderer,
-    cache: &DecoCache,
-    loc: Point<i32, Logical>,
-    size: Size<i32, Logical>,
-    scale: f64,
-) -> Option<OlwmElement> {
-    // Recorte = o buffer inteiro, em pixels. Só com o `size`, o Smithay recortaria
-    // pelo tamanho lógico e cortaria a barra em escala > 1 (ver NOTES.md).
-    let (px_w, px_h) = cache.title_px;
-    let src = Rectangle::from_size((px_w as f64, px_h as f64).into());
-    let result = MemoryRenderBufferRenderElement::from_buffer(
-        renderer,
-        loc.to_f64().to_physical(scale),
-        &cache.title,
-        None,
-        Some(src),
-        Some(size),
-        Kind::Unspecified,
-    );
-    match result {
-        Ok(element) => Some(element.into()),
-        Err(e) => {
-            tracing::warn!("title bar upload failed: {e:?}");
-            None
-        }
     }
 }
 

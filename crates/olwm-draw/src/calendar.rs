@@ -2,10 +2,11 @@
 //! transparência): hora grande, data por extenso, mês com setas e a grade dos dias.
 
 use olwm_config::Theme;
-use tiny_skia::{Paint, PathBuilder, Pixmap, Stroke, Transform};
+use tiny_skia::{Paint, PathBuilder, Stroke, Transform};
 
+use crate::draw_list::DrawList;
 use crate::text::{Style, Text};
-use crate::{Color, fill_rect, sk, stroke_rect};
+use crate::{Color, sk};
 
 /// Medidas (pontos lógicos).
 pub const CELL: i32 = 48;
@@ -53,88 +54,68 @@ pub struct CalendarView<'a> {
     pub arrow_hover: Option<bool>,
 }
 
-pub fn render_calendar(text: &mut Text, theme: &Theme, scale: f64, view: &CalendarView) -> Pixmap {
+pub fn render_calendar(text: &mut Text, theme: &Theme, scale: f64, view: &CalendarView) -> DrawList {
     let px = |v: i32| (v as f64 * scale).round() as i32;
-    let mut pm = Pixmap::new(px(WIDTH) as u32, px(HEIGHT) as u32).expect("calendário com tamanho válido");
+    let mut list = DrawList::new(px(WIDTH) as u32, px(HEIGHT) as u32);
     let c = &theme.colors;
-    fill_rect(&mut pm, 0, 0, px(WIDTH), px(HEIGHT), c.menu);
-    stroke_rect(
-        &mut pm,
-        0,
-        0,
-        px(WIDTH),
-        px(HEIGHT),
-        px(1).max(1),
-        Color::hex(0x474747),
-    );
+    list.rect(0, 0, px(WIDTH), px(HEIGHT), c.menu);
+    list.stroke(0, 0, px(WIDTH), px(HEIGHT), px(1).max(1), Color::hex(0x474747));
     let style = |size: f32, color: Color| Style {
         family: &theme.font,
         size: size * scale as f32,
         color,
     };
 
-    text.draw(
-        &mut pm,
-        view.time,
+    list.text(
         px(PAD + 12),
         px(TIME_Y),
-        None,
+        view.time,
         &style(36.0, c.menu_text),
-    );
-    text.draw(
-        &mut pm,
-        view.date,
-        px(PAD + 12),
-        px(DATE_Y),
         None,
-        &style(13.0, c.accent),
     );
-    fill_rect(
-        &mut pm,
+    list.text(px(PAD + 12), px(DATE_Y), view.date, &style(13.0, c.accent), None);
+    list.rect(
         px(PAD),
         px(SEPARATOR_Y),
         px(WIDTH - 2 * PAD),
         px(1).max(1),
         Color::hex(0x474747),
     );
-    text.draw(
-        &mut pm,
-        view.month_title,
+    list.text(
         px(PAD + 12),
         px(MONTH_Y + 10),
-        None,
+        view.month_title,
         &style(14.0, c.menu_text),
+        None,
     );
 
     for forward in [false, true] {
         let [x, y, w, h] = arrow_rect(forward).map(px);
         if view.arrow_hover == Some(forward) {
-            fill_rect(&mut pm, x, y, w, h, c.menu_hover);
+            list.rect(x, y, w, h, c.menu_hover);
         }
-        draw_chevron(&mut pm, [x, y, w, h], forward, scale, c.menu_text);
+        draw_chevron(&mut list, [x, y, w, h], forward, scale, c.menu_text);
     }
 
     for (i, label) in view.weekdays.iter().enumerate() {
         let [x, _, w, _] = cell_rect(i).map(px);
         let st = style(theme.font_size, c.menu_text);
         let (tw, _) = text.measure(label, &st);
-        text.draw(
-            &mut pm,
-            label,
+        list.text(
             x + ((w as f32 - tw) / 2.0) as i32,
             px(WEEKDAYS_Y),
-            None,
+            label,
             &st,
+            None,
         );
     }
 
     for (i, day) in view.days.iter().enumerate() {
         let [x, y, w, h] = cell_rect(i).map(px);
         if day.today {
-            fill_rect(&mut pm, x + px(2), y + px(2), w - px(4), h - px(4), c.accent);
+            list.rect(x + px(2), y + px(2), w - px(4), h - px(4), c.accent);
         } else if day.hover {
-            stroke_rect(
-                &mut pm,
+            list.stroke(
                 x + px(2),
                 y + px(2),
                 w - px(4),
@@ -150,20 +131,19 @@ pub fn render_calendar(text: &mut Text, theme: &Theme, scale: f64, view: &Calend
         };
         let st = style(theme.font_size, color);
         let (tw, th) = text.measure(&day.label, &st);
-        text.draw(
-            &mut pm,
-            &day.label,
+        list.text(
             x + ((w as f32 - tw) / 2.0) as i32,
             y + ((h as f32 - th) / 2.0) as i32,
-            None,
+            &day.label,
             &st,
+            None,
         );
     }
-    pm
+    list
 }
 
 /// Seta fina para cima (`forward = false`) ou para baixo (`true`).
-fn draw_chevron(pm: &mut Pixmap, area: [i32; 4], down: bool, scale: f64, color: Color) {
+fn draw_chevron(list: &mut DrawList, area: [i32; 4], down: bool, scale: f64, color: Color) {
     let [x, y, w, h] = area;
     let s = scale as f32;
     let (cx, cy) = (x as f32 + w as f32 / 2.0, y as f32 + h as f32 / 2.0);
@@ -182,7 +162,16 @@ fn draw_chevron(pm: &mut Pixmap, area: [i32; 4], down: bool, scale: f64, color: 
         width: (1.5 * s).max(1.0),
         ..Stroke::default()
     };
-    pm.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
+    // O símbolo vai numa imagem do tamanho da área (a lista leva a imagem).
+    list.shape(x, y, w, h, |pm| {
+        pm.stroke_path(
+            &path,
+            &paint,
+            &stroke,
+            Transform::from_translate(-(x as f32), -(y as f32)),
+            None,
+        )
+    });
 }
 
 #[cfg(test)]
@@ -211,7 +200,7 @@ mod tests {
             days: &days,
             arrow_hover: Some(true),
         };
-        let pm = render_calendar(&mut text, &theme, 1.0, &view);
+        let pm = render_calendar(&mut text, &theme, 1.0, &view).to_pixmap(&mut text);
         assert_eq!((pm.width() as i32, pm.height() as i32), (WIDTH, HEIGHT));
         assert_eq!((WIDTH, HEIGHT), (360, 484));
         // Hoje (casa 15) com fundo azul.

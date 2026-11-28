@@ -7,20 +7,13 @@
 use olwm_config::{Action, Dir as KeyDir, Layout as KeyLayout, Split, WmMode};
 use olwm_draw::deco::render_tile_title;
 use smithay::{
-    backend::{
-        allocator::Fourcc,
-        renderer::{
-            element::{
-                Kind,
-                memory::{MemoryRenderBuffer, MemoryRenderBufferRenderElement},
-                solid::SolidColorRenderElement,
-            },
-            gles::GlesRenderer,
-        },
+    backend::renderer::{
+        element::{Kind, solid::SolidColorRenderElement},
+        gles::GlesRenderer,
     },
     desktop::{Window, WindowSurfaceType},
     reexports::wayland_protocols::xdg::shell::server::xdg_toplevel,
-    utils::{Logical, Point, Rectangle, Scale, Transform},
+    utils::{Logical, Point, Rectangle, Scale},
 };
 
 use crate::decorations::{Hit, border_rects};
@@ -36,8 +29,8 @@ pub struct TileTitle {
     pub target: Option<Window>,
     pub label: String,
     pub focused: bool,
-    /// Desenho já feito: (escala, geração do tema, buffer, tamanho em pixels).
-    drawn: Option<(f64, u64, MemoryRenderBuffer, (i32, i32))>,
+    /// Desenho já descrito: (escala, geração do tema, lista de desenho).
+    drawn: Option<(f64, u64, olwm_draw::draw_list::DrawList)>,
 }
 
 /// Retângulo do `tiling.rs` → retângulo do Smithay.
@@ -475,12 +468,13 @@ impl Olwm {
             text,
             config,
             theme_generation,
+            list_cache,
             ..
         } = self;
-        for title in tile_titles.iter_mut() {
-            let fresh = matches!(&title.drawn, Some((s, g, _, _)) if *s == scale && *g == *theme_generation);
+        for (number, title) in tile_titles.iter_mut().enumerate() {
+            let fresh = matches!(&title.drawn, Some((s, g, _)) if *s == scale && *g == *theme_generation);
             if !fresh {
-                let pm = render_tile_title(
+                let list = render_tile_title(
                     text,
                     &config.theme,
                     title.rect.w,
@@ -489,37 +483,14 @@ impl Olwm {
                     &title.label,
                     title.focused,
                 );
-                let px = (pm.width() as i32, pm.height() as i32);
-                let buffer = MemoryRenderBuffer::from_slice(
-                    pm.data(),
-                    Fourcc::Abgr8888,
-                    px,
-                    1,
-                    Transform::Normal,
-                    None,
-                );
-                title.drawn = Some((scale, *theme_generation, buffer, px));
+                title.drawn = Some((scale, *theme_generation, list));
             }
-            let Some((_, _, buffer, px)) = &title.drawn else {
+            let Some((_, _, list)) = &title.drawn else {
                 continue;
             };
-            let loc = Point::<i32, Logical>::from((title.rect.x, title.rect.y))
-                .to_f64()
-                .to_physical(scale);
-            let src = Rectangle::from_size((px.0 as f64, px.1 as f64).into());
-            let size = (title.rect.w, title.rect.h).into();
-            match MemoryRenderBufferRenderElement::from_buffer(
-                renderer,
-                loc,
-                buffer,
-                None,
-                Some(src),
-                Some(size),
-                Kind::Unspecified,
-            ) {
-                Ok(e) => out.push(e.into()),
-                Err(e) => tracing::warn!("tile title upload failed: {e:?}"),
-            }
+            let origin = Point::<i32, Logical>::from((title.rect.x, title.rect.y))
+                .to_physical_precise_round(Scale::from(scale));
+            list_cache.elements(renderer, text, &format!("tile title {number}"), list, origin, out);
         }
     }
 }

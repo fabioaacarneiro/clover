@@ -2,10 +2,11 @@
 //! fica cada item (`Placed`); aqui só se pinta, na ordem da lista.
 
 use olwm_config::Theme;
-use tiny_skia::{LineCap, Paint, PathBuilder, Pixmap, PixmapPaint, Stroke, Transform};
+use tiny_skia::{LineCap, Paint, PathBuilder, Pixmap, Stroke, Transform};
 
+use crate::draw_list::DrawList;
 use crate::text::{Style, Text};
-use crate::{Color, fill_rect, sk, stroke_rect};
+use crate::{Color, sk};
 
 /// Ícones da coluna da esquerda, desenhados por código.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -59,12 +60,12 @@ pub fn render_start_menu(
     size: (i32, i32),
     scale: f64,
     items: &[Placed],
-) -> Pixmap {
+) -> DrawList {
     let px = |v: i32| (v as f64 * scale).round() as i32;
     let (w, h) = (px(size.0).max(1), px(size.1).max(1));
-    let mut pm = Pixmap::new(w as u32, h as u32).expect("menu com tamanho válido");
+    let mut list = DrawList::new(w as u32, h as u32);
     let c = &theme.colors;
-    fill_rect(&mut pm, 0, 0, w, h, c.menu);
+    list.rect(0, 0, w, h, c.menu);
     let style = |size: f32, color: Color| Style {
         family: &theme.font,
         size: size * scale as f32,
@@ -76,12 +77,12 @@ pub fn render_start_menu(
         match &placed.item {
             MenuItem::StripButton { glyph, hover } => {
                 if *hover {
-                    fill_rect(&mut pm, x, y, rw, rh, c.menu_hover);
+                    list.rect(x, y, rw, rh, c.menu_hover);
                 }
-                draw_glyph(&mut pm, *glyph, [x, y, rw, rh], scale, c.menu_text);
+                draw_glyph(&mut list, *glyph, [x, y, rw, rh], scale, c.menu_text);
             }
             MenuItem::Search { text: typed } => {
-                fill_rect(&mut pm, x, y, rw, rh, Color::hex(0x2B2B2B));
+                list.rect(x, y, rw, rh, Color::hex(0x2B2B2B));
                 let (label, color) = if typed.is_empty() {
                     ("Type to search", Color::hex(0x999999))
                 } else {
@@ -89,26 +90,18 @@ pub fn render_start_menu(
                 };
                 let st = style(theme.font_size, color);
                 let line_h = (st.size * 1.33).ceil() as i32;
-                text.draw(
-                    &mut pm,
-                    label,
+                list.text(
                     x + px(12),
                     y + (rh - line_h) / 2,
-                    Some((rw - px(24)) as f32),
+                    label,
                     &st,
+                    Some((rw - px(24)) as f32),
                 );
             }
             MenuItem::Header { letter } => {
                 let st = style(theme.font_size, c.menu_text);
                 let line_h = (st.size * 1.33).ceil() as i32;
-                text.draw(
-                    &mut pm,
-                    &letter.to_string(),
-                    x + px(12),
-                    y + (rh - line_h) / 2,
-                    None,
-                    &st,
-                );
+                list.text(x + px(12), y + (rh - line_h) / 2, &letter.to_string(), &st, None);
             }
             MenuItem::AppRow {
                 icon,
@@ -116,11 +109,11 @@ pub fn render_start_menu(
                 highlight,
             } => {
                 if *highlight {
-                    fill_rect(&mut pm, x, y, rw, rh, c.menu_hover);
+                    list.rect(x, y, rw, rh, c.menu_hover);
                 }
                 let icon_px = px(ROW_ICON);
                 draw_icon(
-                    &mut pm,
+                    &mut list,
                     text,
                     *icon,
                     name,
@@ -130,23 +123,22 @@ pub fn render_start_menu(
                 let st = style(theme.font_size, c.menu_text);
                 let line_h = (st.size * 1.33).ceil() as i32;
                 let text_x = x + px(12) + icon_px + px(12);
-                text.draw(
-                    &mut pm,
-                    name,
+                list.text(
                     text_x,
                     y + (rh - line_h) / 2,
-                    Some((x + rw - text_x - px(8)) as f32),
+                    name,
                     &st,
+                    Some((x + rw - text_x - px(8)) as f32),
                 );
             }
             MenuItem::Tile { icon, name, hover } => {
-                fill_rect(&mut pm, x, y, rw, rh, c.accent);
+                list.rect(x, y, rw, rh, c.accent);
                 if *hover {
-                    stroke_rect(&mut pm, x, y, rw, rh, px(2).max(1), Color::hex(0xFFFFFF));
+                    list.stroke(x, y, rw, rh, px(2).max(1), Color::hex(0xFFFFFF));
                 }
                 let icon_px = px(TILE_ICON);
                 draw_icon(
-                    &mut pm,
+                    &mut list,
                     text,
                     *icon,
                     name,
@@ -155,35 +147,34 @@ pub fn render_start_menu(
                 );
                 let st = style(11.0, Color::hex(0xFFFFFF));
                 let line_h = (st.size * 1.33).ceil() as i32;
-                text.draw(
-                    &mut pm,
-                    name,
+                list.text(
                     x + px(6),
                     y + rh - line_h - px(4),
-                    Some((rw - px(12)) as f32),
+                    name,
                     &st,
+                    Some((rw - px(12)) as f32),
                 );
             }
             MenuItem::PopupBox => {
-                fill_rect(&mut pm, x, y, rw, rh, Color::hex(0x2B2B2B));
-                stroke_rect(&mut pm, x, y, rw, rh, px(1).max(1), Color::hex(0x474747));
+                list.rect(x, y, rw, rh, Color::hex(0x2B2B2B));
+                list.stroke(x, y, rw, rh, px(1).max(1), Color::hex(0x474747));
             }
             MenuItem::PopupRow { label, hover } => {
                 if *hover {
-                    fill_rect(&mut pm, x, y, rw, rh, c.menu_hover);
+                    list.rect(x, y, rw, rh, c.menu_hover);
                 }
                 let st = style(theme.font_size, c.menu_text);
                 let line_h = (st.size * 1.33).ceil() as i32;
-                text.draw(&mut pm, label, x + px(16), y + (rh - line_h) / 2, None, &st);
+                list.text(x + px(16), y + (rh - line_h) / 2, label, &st, None);
             }
         }
     }
-    pm
+    list
 }
 
 /// Ícone do app; sem ícone, um quadrado na cor de destaque com a primeira letra.
 fn draw_icon(
-    pm: &mut Pixmap,
+    list: &mut DrawList,
     text: &mut Text,
     icon: Option<&Pixmap>,
     name: &str,
@@ -192,17 +183,10 @@ fn draw_icon(
 ) {
     let [x, y, size] = at;
     if let Some(image) = icon {
-        pm.draw_pixmap(
-            x,
-            y,
-            image.as_ref(),
-            &PixmapPaint::default(),
-            Transform::identity(),
-            None,
-        );
+        list.image(x, y, std::sync::Arc::new(image.clone()));
         return;
     }
-    fill_rect(pm, x, y, size, size, theme.colors.accent);
+    list.rect(x, y, size, size, theme.colors.accent);
     let letter: String = name.chars().next().unwrap_or('?').to_uppercase().collect();
     let st = Style {
         family: &theme.font,
@@ -210,18 +194,17 @@ fn draw_icon(
         color: Color::hex(0xFFFFFF),
     };
     let (lw, lh) = text.measure(&letter, &st);
-    text.draw(
-        pm,
-        &letter,
+    list.text(
         x + ((size as f32 - lw) / 2.0) as i32,
         y + ((size as f32 - lh) / 2.0) as i32,
-        None,
+        &letter,
         &st,
+        None,
     );
 }
 
 /// Os ícones da coluna: traços brancos de ~16 pontos, centrados no botão.
-fn draw_glyph(pm: &mut Pixmap, glyph: Glyph, area: [i32; 4], scale: f64, color: Color) {
+fn draw_glyph(list: &mut DrawList, glyph: Glyph, area: [i32; 4], scale: f64, color: Color) {
     let [x, y, w, h] = area;
     let s = scale as f32;
     let (cx, cy) = (x as f32 + w as f32 / 2.0, y as f32 + h as f32 / 2.0);
@@ -295,7 +278,16 @@ fn draw_glyph(pm: &mut Pixmap, glyph: Glyph, area: [i32; 4], scale: f64, color: 
         line_cap: LineCap::Round,
         ..Stroke::default()
     };
-    pm.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
+    // O símbolo vai numa imagem do tamanho da área (a lista leva a imagem).
+    list.shape(x, y, w, h, |pm| {
+        pm.stroke_path(
+            &path,
+            &paint,
+            &stroke,
+            Transform::from_translate(-(x as f32), -(y as f32)),
+            None,
+        )
+    });
 }
 
 #[cfg(test)]
@@ -347,7 +339,7 @@ mod tests {
                 },
             },
         ];
-        let pm = render_start_menu(&mut text, &theme, (680, 640), 1.0, &items);
+        let pm = render_start_menu(&mut text, &theme, (680, 640), 1.0, &items).to_pixmap(&mut text);
         assert_eq!((pm.width(), pm.height()), (680, 640));
         assert_eq!(pixel(&pm, 600, 400), Some(Color::hex(0x1F1F1F)));
         assert_eq!(pixel(&pm, 2, 562), Some(Color::hex(0x3D3D3D)));

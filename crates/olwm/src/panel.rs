@@ -13,19 +13,10 @@ use olwm_draw::Pixmap;
 use olwm_draw::indicators::Indicator;
 use olwm_draw::panel::{ItemView, Placed, TASK_ICON, TRAY_ICON, render_panel};
 use smithay::{
-    backend::{
-        allocator::Fourcc,
-        renderer::{
-            element::{
-                Kind,
-                memory::{MemoryRenderBuffer, MemoryRenderBufferRenderElement},
-            },
-            gles::GlesRenderer,
-        },
-    },
+    backend::renderer::gles::GlesRenderer,
     desktop::Window,
     output::Output,
-    utils::{Logical, Point, Rectangle, Transform},
+    utils::{Logical, Point, Rectangle},
 };
 
 use smithay::reexports::calloop::{
@@ -141,8 +132,8 @@ pub fn layout(
 /// Painel já desenhado de um monitor.
 pub struct PanelCache {
     key: String,
-    buffer: MemoryRenderBuffer,
-    size_px: (i32, i32),
+    /// O painel descrito (a placa de vídeo desenha; ver `list_render.rs`).
+    list: olwm_draw::draw_list::DrawList,
 }
 
 impl Olwm {
@@ -358,8 +349,8 @@ impl Olwm {
             let Some(rect) = self.visible_panel_rect(area) else {
                 continue;
             };
-            if let Some(element) = self.one_panel(renderer, &output.name(), rect, scale) {
-                out.push(element);
+            if let Some(elements) = self.one_panel(renderer, &output.name(), rect, scale) {
+                out.extend(elements);
             }
         }
     }
@@ -370,7 +361,7 @@ impl Olwm {
         name: &str,
         rect: Rectangle<i32, Logical>,
         scale: f64,
-    ) -> Option<OlwmElement> {
+    ) -> Option<Vec<OlwmElement>> {
         let cfg = self.config.panel.clone();
         let tasks = self.task_windows();
         let focused = self.focused_window();
@@ -453,37 +444,20 @@ impl Olwm {
                 scale,
                 &placed,
             );
-            let size_px = (pm.width() as i32, pm.height() as i32);
-            let buffer = MemoryRenderBuffer::from_slice(
-                pm.data(),
-                Fourcc::Abgr8888,
-                size_px,
-                1,
-                Transform::Normal,
-                None,
-            );
             self.panel_cache
-                .insert(name.to_string(), PanelCache { key, buffer, size_px });
+                .insert(name.to_string(), PanelCache { key, list: pm });
         }
-        let cache = self.panel_cache.get(name)?;
-        let src = Rectangle::from_size((cache.size_px.0 as f64, cache.size_px.1 as f64).into());
-        let loc = rect.loc.to_f64().to_physical(scale);
-        let element = MemoryRenderBufferRenderElement::from_buffer(
+        let list = self.panel_cache.get(name)?.list.clone();
+        let mut elements = Vec::new();
+        self.piece_elements(
             renderer,
-            loc,
-            &cache.buffer,
-            None,
-            Some(src),
-            Some(rect.size),
-            Kind::Unspecified,
+            &format!("panel {name}"),
+            &list,
+            rect.loc,
+            scale,
+            &mut elements,
         );
-        match element {
-            Ok(e) => Some(e.into()),
-            Err(e) => {
-                tracing::warn!("panel upload failed: {e:?}");
-                None
-            }
-        }
+        Some(elements)
     }
 }
 

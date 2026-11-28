@@ -63,6 +63,7 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 | `tiling_ops.rs` | Liga a árvore às janelas: arranjar, trocar float ⇄ tiling, ações do i3, barras do tiling. |
 | `workspaces.rs` | Workspaces 1 a 10 (nos dois modos). |
 | `render.rs` | Monta a lista do que desenhar em cada quadro. |
+| `list_render.rs` | As peças do olwm (barras, painel, menus) pela placa de vídeo: a lista de desenho do `olwm-draw` vira retângulos e texturas guardadas (D23). |
 | `panel.rs` | O painel (barra de tarefas): itens, cliques, relógio, ícones dos apps. |
 | `calendar.rs` + `calendar_grid.rs` | O calendário do relógio (desenho/cliques; a grade do mês é lógica pura). |
 | `start_menu.rs` | O menu Iniciar: abrir/fechar, busca, teclas, cliques, desenho. |

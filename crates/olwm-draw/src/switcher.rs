@@ -3,10 +3,11 @@
 //! contorno branco.
 
 use olwm_config::Theme;
-use tiny_skia::{Pixmap, PixmapPaint, Transform};
+use tiny_skia::Pixmap;
 
+use crate::Color;
+use crate::draw_list::DrawList;
 use crate::text::{Style, Text};
-use crate::{Color, fill_rect, stroke_rect};
 
 /// Medidas (pontos lógicos).
 pub const ITEM_W: i32 = 160;
@@ -42,18 +43,17 @@ pub fn render_switcher(
     scale: f64,
     items: &[SwitchItem],
     selected: usize,
-) -> Pixmap {
+) -> DrawList {
     let px = |v: i32| (v as f64 * scale).round() as i32;
     let (w, h) = box_size(items.len());
-    let mut pm = Pixmap::new(px(w) as u32, px(h) as u32).expect("lista com tamanho válido");
+    let mut list = DrawList::new(px(w) as u32, px(h) as u32);
     let c = &theme.colors;
-    fill_rect(&mut pm, 0, 0, px(w), px(h), c.menu);
-    stroke_rect(&mut pm, 0, 0, px(w), px(h), px(1).max(1), Color::hex(0x474747));
+    list.rect(0, 0, px(w), px(h), c.menu);
+    list.stroke(0, 0, px(w), px(h), px(1).max(1), Color::hex(0x474747));
     for (i, item) in items.iter().enumerate() {
         let [x, y, iw, ih] = item_rect(i).map(px);
         if i == selected {
-            stroke_rect(
-                &mut pm,
+            list.stroke(
                 x + px(4),
                 y + px(4),
                 iw - px(8),
@@ -66,17 +66,10 @@ pub fn render_switcher(
         let (ix, iy) = (x + (iw - icon_px) / 2, y + px(18));
         match item.icon {
             Some(image) => {
-                pm.draw_pixmap(
-                    ix,
-                    iy,
-                    image.as_ref(),
-                    &PixmapPaint::default(),
-                    Transform::identity(),
-                    None,
-                );
+                list.image(ix, iy, std::sync::Arc::new(image.clone()));
             }
             None => {
-                fill_rect(&mut pm, ix, iy, icon_px, icon_px, c.accent);
+                list.rect(ix, iy, icon_px, icon_px, c.accent);
                 let letter: String = item.title.chars().next().unwrap_or('?').to_uppercase().collect();
                 let st = Style {
                     family: &theme.font,
@@ -85,14 +78,7 @@ pub fn render_switcher(
                 };
                 let (lw, lh) = text.measure(&letter, &st);
                 let lx = ix + ((icon_px as f32 - lw) / 2.0) as i32;
-                text.draw(
-                    &mut pm,
-                    &letter,
-                    lx,
-                    iy + ((icon_px as f32 - lh) / 2.0) as i32,
-                    None,
-                    &st,
-                );
+                list.text(lx, iy + ((icon_px as f32 - lh) / 2.0) as i32, &letter, &st, None);
             }
         }
         let st = Style {
@@ -103,9 +89,9 @@ pub fn render_switcher(
         let max_w = (iw - px(20)) as f32;
         let (tw, _) = text.measure(item.title, &st);
         let tx = x + ((iw as f32 - tw.min(max_w)) / 2.0) as i32;
-        text.draw(&mut pm, item.title, tx, y + px(76), Some(max_w), &st);
+        list.text(tx, y + px(76), item.title, &st, Some(max_w));
     }
-    pm
+    list
 }
 
 #[cfg(test)]
@@ -131,7 +117,7 @@ mod tests {
                 title: "B",
             },
         ];
-        let pm = render_switcher(&mut text, &theme, 1.0, &items, 1);
+        let pm = render_switcher(&mut text, &theme, 1.0, &items, 1).to_pixmap(&mut text);
         // Contorno branco no segundo item, não no primeiro.
         let [x, y, _, _] = item_rect(1);
         assert_eq!(

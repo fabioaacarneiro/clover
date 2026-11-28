@@ -6,10 +6,10 @@
 //! mesmas para saber em qual linha o mouse está.
 
 use olwm_config::Theme;
-use tiny_skia::Pixmap;
 
+use crate::Color;
+use crate::draw_list::DrawList;
 use crate::text::{Style, Text};
-use crate::{Color, fill_rect};
 
 /// Altura de uma linha comum e de um separador (pontos lógicos).
 pub const ROW_H: i32 = 28;
@@ -67,22 +67,22 @@ pub fn render_menu(
     rows: &[MenuRow],
     hover: Option<usize>,
     scale: f64,
-) -> Pixmap {
+) -> DrawList {
     let px = |v: i32| (v as f64 * scale).round() as i32;
     let separators: Vec<bool> = rows.iter().map(|r| r.separator).collect();
     let (w, h) = (px(MENU_W), px(menu_height(&separators)));
-    let mut pm = Pixmap::new(w.max(1) as u32, h.max(1) as u32).expect("menu com tamanho válido");
-    fill_rect(&mut pm, 0, 0, w, h, BORDER);
+    let mut list = DrawList::new(w.max(1) as u32, h.max(1) as u32);
+    list.rect(0, 0, w, h, BORDER);
     let line = px(1).max(1);
-    fill_rect(&mut pm, line, line, w - 2 * line, h - 2 * line, BG);
+    list.rect(line, line, w - 2 * line, h - 2 * line, BG);
     for (i, (row, (top, row_h))) in rows.iter().zip(row_tops(&separators)).enumerate() {
         let (y, rh) = (px(top), px(row_h));
         if row.separator {
-            fill_rect(&mut pm, px(12), y + rh / 2, w - px(24), line, SEPARATOR);
+            list.rect(px(12), y + rh / 2, w - px(24), line, SEPARATOR);
             continue;
         }
         if hover == Some(i) && row.enabled {
-            fill_rect(&mut pm, line, y, w - 2 * line, rh, HOVER);
+            list.rect(line, y, w - 2 * line, rh, HOVER);
         }
         let color = if row.enabled {
             theme.colors.window_text
@@ -97,14 +97,14 @@ pub fn render_menu(
         let (_, th) = text.measure(row.label, &style);
         let ty = y + ((rh as f32 - th) / 2.0) as i32;
         if row.checked == Some(true) {
-            text.draw(&mut pm, "\u{2713}", px(10), ty, None, &style);
+            list.text(px(10), ty, "\u{2713}", &style, None);
         }
-        text.draw(&mut pm, row.label, px(32), ty, Some((w - px(56)) as f32), &style);
+        list.text(px(32), ty, row.label, &style, Some((w - px(56)) as f32));
         if row.submenu {
-            text.draw(&mut pm, "\u{203A}", w - px(20), ty, None, &style);
+            list.text(w - px(20), ty, "\u{203A}", &style, None);
         }
     }
-    pm
+    list
 }
 
 #[cfg(test)]

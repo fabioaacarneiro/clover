@@ -85,6 +85,8 @@ pub struct Olwm {
 
     /// Texto e fontes (carregar as fontes do sistema é caro: uma vez só).
     pub text: olwm_draw::text::Text,
+    /// As texturas e retângulos das peças desenhadas pela placa (ver `list_render.rs`).
+    pub list_cache: crate::list_render::ListCache,
     /// Muda a cada recarga do tema (as barras de título em cache são refeitas).
     pub theme_generation: u64,
     pub pointer_location: Point<f64, Logical>,
@@ -248,6 +250,7 @@ impl Olwm {
             logo_tap: false,
             logo_tap_action: None,
             text: olwm_draw::text::Text::new(),
+            list_cache: crate::list_render::ListCache::default(),
             theme_generation: 0,
             pointer_location: Point::from((0.0, 0.0)),
             hover: None,

@@ -14,18 +14,9 @@ use olwm_draw::Pixmap;
 use olwm_draw::menu::{MENU_W, MenuRow, menu_height, render_menu, row_at};
 use olwm_tray::{MenuEntry, Status, Tray, TrayCommand, TrayEvent, TrayItem};
 use smithay::{
-    backend::{
-        allocator::Fourcc,
-        renderer::{
-            element::{
-                Kind,
-                memory::{MemoryRenderBuffer, MemoryRenderBufferRenderElement},
-            },
-            gles::GlesRenderer,
-        },
-    },
+    backend::renderer::gles::GlesRenderer,
     reexports::calloop::{EventLoop, channel},
-    utils::{Logical, Point, Rectangle, Transform},
+    utils::{Logical, Point, Rectangle},
 };
 
 use crate::backend::CalloopData;
@@ -59,7 +50,7 @@ pub struct TrayMenu {
     anchor: Point<f64, Logical>,
     pub area: Rectangle<i32, Logical>,
     hover: Option<usize>,
-    drawn: Option<(String, MemoryRenderBuffer, (i32, i32))>,
+    drawn: Option<(String, olwm_draw::draw_list::DrawList)>,
 }
 
 impl TrayMenu {
@@ -337,7 +328,7 @@ impl Olwm {
             entries.len(),
             self.theme_generation
         );
-        let fresh = matches!(&menu.drawn, Some((k, _, _)) if *k == key);
+        let fresh = matches!(&menu.drawn, Some((k, _)) if *k == key);
         if !fresh {
             let rows: Vec<MenuRow> = entries
                 .iter()
@@ -350,39 +341,18 @@ impl Olwm {
                 })
                 .collect();
             let pm = render_menu(&mut self.text, &self.config.theme, &rows, menu.hover, scale);
-            let size_px = (pm.width() as i32, pm.height() as i32);
-            let buffer = MemoryRenderBuffer::from_slice(
-                pm.data(),
-                Fourcc::Abgr8888,
-                size_px,
-                1,
-                Transform::Normal,
-                None,
-            );
             if let Some(menu) = self.tray.menu.as_mut() {
-                menu.drawn = Some((key, buffer, size_px));
+                menu.drawn = Some((key, pm));
             }
         }
         let Some(menu) = self.tray.menu.as_ref() else {
             return;
         };
-        let Some((_, buffer, size_px)) = &menu.drawn else {
+        let Some((_, list)) = &menu.drawn else {
             return;
         };
-        let src = Rectangle::from_size((size_px.0 as f64, size_px.1 as f64).into());
-        let loc = menu.area.loc.to_f64().to_physical(scale);
-        let element = MemoryRenderBufferRenderElement::from_buffer(
-            renderer,
-            loc,
-            buffer,
-            None,
-            Some(src),
-            Some(menu.area.size),
-            Kind::Unspecified,
-        );
-        match element {
-            Ok(e) => out.push(e.into()),
-            Err(e) => tracing::warn!("tray menu upload failed: {e:?}"),
-        }
+        let loc = menu.area.loc;
+        let list = list.clone();
+        self.piece_elements(renderer, "tray menu", &list, loc, scale, out);
     }
 }

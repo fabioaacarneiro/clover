@@ -7,18 +7,9 @@
 use olwm_draw::Pixmap;
 use olwm_draw::switcher::{ICON, SwitchItem, box_size, render_switcher};
 use smithay::{
-    backend::{
-        allocator::Fourcc,
-        renderer::{
-            element::{
-                Kind,
-                memory::{MemoryRenderBuffer, MemoryRenderBufferRenderElement},
-            },
-            gles::GlesRenderer,
-        },
-    },
+    backend::renderer::gles::GlesRenderer,
     desktop::Window,
-    utils::{Logical, Point, Rectangle, Transform},
+    utils::{Logical, Point},
 };
 
 use crate::render::OlwmElement;
@@ -29,7 +20,7 @@ use crate::window_data::{app_id_of, title_of};
 pub struct Switcher {
     windows: Vec<Window>,
     selected: usize,
-    drawn: Option<(String, MemoryRenderBuffer, (i32, i32))>,
+    drawn: Option<(String, olwm_draw::draw_list::DrawList)>,
 }
 
 /// O próximo índice (ou o anterior), dando a volta.
@@ -132,7 +123,7 @@ impl Olwm {
             titles.join("\u{1}"),
             self.theme_generation
         );
-        let fresh = matches!(&s.drawn, Some((k, _, _)) if *k == key);
+        let fresh = matches!(&s.drawn, Some((k, _)) if *k == key);
         if !fresh {
             let icon_px = (ICON as f64 * scale).round() as u32;
             let icons: Vec<Option<Pixmap>> = windows
@@ -148,22 +139,13 @@ impl Olwm {
                 })
                 .collect();
             let pm = render_switcher(&mut self.text, &self.config.theme, scale, &items, selected);
-            let size_px = (pm.width() as i32, pm.height() as i32);
-            let buffer = MemoryRenderBuffer::from_slice(
-                pm.data(),
-                Fourcc::Abgr8888,
-                size_px,
-                1,
-                Transform::Normal,
-                None,
-            );
             if let Some(s) = self.switcher.as_mut() {
-                s.drawn = Some((key, buffer, size_px));
+                s.drawn = Some((key, pm));
             }
         }
         let area = self.work_area_at(self.pointer_location);
         let Some(s) = self.switcher.as_ref() else { return };
-        let Some((_, buffer, size_px)) = &s.drawn else {
+        let Some((_, list)) = &s.drawn else {
             return;
         };
         let (w, h) = box_size(s.windows.len());
@@ -171,20 +153,8 @@ impl Olwm {
             area.loc.x + (area.size.w - w) / 2,
             area.loc.y + (area.size.h - h) / 2,
         ));
-        let src = Rectangle::from_size((size_px.0 as f64, size_px.1 as f64).into());
-        let element = MemoryRenderBufferRenderElement::from_buffer(
-            renderer,
-            loc.to_f64().to_physical(scale),
-            buffer,
-            None,
-            Some(src),
-            Some((w, h).into()),
-            Kind::Unspecified,
-        );
-        match element {
-            Ok(e) => out.push(e.into()),
-            Err(e) => tracing::warn!("switcher upload failed: {e:?}"),
-        }
+        let list = list.clone();
+        self.piece_elements(renderer, "switcher", &list, loc, scale, out);
     }
 }
 

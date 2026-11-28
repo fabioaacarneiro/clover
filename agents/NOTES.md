@@ -159,3 +159,11 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   (`flush`): senão as letras já juntadas apontariam para lugares sobrescritos.
 - Para saber se um app usou a placa: a linha `olwm-ui: drawing on the GPU` no log
   (nos cenários, `target/ui-test/<cenário>/olwm.log` com `OLWM_UI_KEEP=1`).
+- Peças do compositor pela placa (`list_render.rs`): os elementos prontos do Smithay
+  (`MemoryRenderBufferRenderElement`) medem em pontos lógicos e arredondam o tamanho;
+  para texto num pixel exato em escala fracionária, o elemento próprio
+  `PieceTexture`. Retângulos: `SolidColorRenderElement::new` com o mesmo `Id` quadro
+  a quadro e o `CommitCounter` subindo quando a cor muda (senão o compositor
+  redesenharia a tela toda a cada quadro).
+- O `GlesFrame` tem um `render_texture_from_to` próprio (com programa e uniformes)
+  que esconde o do trait `Frame`: chamar `Frame::render_texture_from_to(frame, ...)`.

@@ -9,18 +9,9 @@ use olwm_config::PanelPosition;
 use olwm_draw::Pixmap;
 use olwm_draw::start_menu::{Glyph, MenuItem, Placed, ROW_ICON, TILE_ICON, render_start_menu};
 use smithay::{
-    backend::{
-        allocator::Fourcc,
-        renderer::{
-            element::{
-                Kind,
-                memory::{MemoryRenderBuffer, MemoryRenderBufferRenderElement},
-            },
-            gles::GlesRenderer,
-        },
-    },
+    backend::renderer::gles::GlesRenderer,
     input::keyboard::Keysym,
-    utils::{Logical, Point, Rectangle, Transform},
+    utils::{Logical, Point, Rectangle},
 };
 
 use crate::render::OlwmElement;
@@ -50,7 +41,7 @@ pub struct StartMenu {
     /// A caixinha aberta (usuário ou energia).
     popup: Option<Popup>,
     /// O desenho atual: (o que mudou, buffer, tamanho em pixels).
-    drawn: Option<(String, MemoryRenderBuffer, (i32, i32))>,
+    drawn: Option<(String, olwm_draw::draw_list::DrawList)>,
 }
 
 impl Olwm {
@@ -305,43 +296,22 @@ impl Olwm {
             m.area.size.h,
             self.theme_generation
         );
-        let fresh = matches!(&m.drawn, Some((k, _, _)) if *k == key);
+        let fresh = matches!(&m.drawn, Some((k, _)) if *k == key);
         if !fresh {
             let pm = self.draw_start_menu(scale);
-            let size_px = (pm.width() as i32, pm.height() as i32);
-            let buffer = MemoryRenderBuffer::from_slice(
-                pm.data(),
-                Fourcc::Abgr8888,
-                size_px,
-                1,
-                Transform::Normal,
-                None,
-            );
-            self.start_menu.drawn = Some((key, buffer, size_px));
+            self.start_menu.drawn = Some((key, pm));
         }
         let m = &self.start_menu;
-        let Some((_, buffer, size_px)) = &m.drawn else {
+        let Some((_, list)) = &m.drawn else {
             return;
         };
-        let src = Rectangle::from_size((size_px.0 as f64, size_px.1 as f64).into());
-        let loc = m.area.loc.to_f64().to_physical(scale);
-        let element = MemoryRenderBufferRenderElement::from_buffer(
-            renderer,
-            loc,
-            buffer,
-            None,
-            Some(src),
-            Some(m.area.size),
-            Kind::Unspecified,
-        );
-        match element {
-            Ok(e) => out.push(e.into()),
-            Err(e) => tracing::warn!("start menu upload failed: {e:?}"),
-        }
+        let loc = m.area.loc;
+        let list = list.clone();
+        self.piece_elements(renderer, "start menu", &list, loc, scale, out);
     }
 
     /// Monta a lista de itens (com posição) e desenha.
-    fn draw_start_menu(&mut self, scale: f64) -> Pixmap {
+    fn draw_start_menu(&mut self, scale: f64) -> olwm_draw::draw_list::DrawList {
         let h = self.start_menu.area.size.h;
         let row_icon_px = (ROW_ICON as f64 * scale).round() as u32;
         let tile_icon_px = (TILE_ICON as f64 * scale).round() as u32;

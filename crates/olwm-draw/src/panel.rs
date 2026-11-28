@@ -4,10 +4,11 @@
 //! desenha cada item no retângulo dado.
 
 use olwm_config::Theme;
-use tiny_skia::{Paint, PathBuilder, Pixmap, PixmapPaint, Stroke, Transform};
+use tiny_skia::{Paint, PathBuilder, Pixmap, Stroke, Transform};
 
+use crate::draw_list::DrawList;
 use crate::text::{Style, Text};
-use crate::{Color, fill_rect, sk};
+use crate::{Color, sk};
 
 /// Um item do painel e o estado dele.
 pub enum ItemView<'a> {
@@ -61,24 +62,24 @@ pub fn render_panel(
     height: i32,
     scale: f64,
     items: &[Placed],
-) -> Pixmap {
+) -> DrawList {
     let px = |v: i32| (v as f64 * scale).round() as i32;
     let (w, h) = (px(width).max(1), px(height).max(1));
-    let mut pm = Pixmap::new(w as u32, h as u32).expect("painel com tamanho válido");
+    let mut list = DrawList::new(w as u32, h as u32);
     let c = &theme.colors;
-    fill_rect(&mut pm, 0, 0, w, h, c.panel);
+    list.rect(0, 0, w, h, c.panel);
     for item in items {
         let (x0, x1) = (px(item.x), px(item.x + item.w));
         let area = [x0, 0, x1 - x0, h];
         match &item.view {
-            ItemView::Start { hover } => draw_start(&mut pm, area, *hover, scale, theme),
+            ItemView::Start { hover } => draw_start(&mut list, area, *hover, scale, theme),
             ItemView::Task {
                 icon,
                 title,
                 active,
                 hover,
             } => draw_task(
-                &mut pm,
+                &mut list,
                 text,
                 area,
                 (*icon, title),
@@ -87,36 +88,39 @@ pub fn render_panel(
                 theme,
             ),
             ItemView::Clock { time, date, hover } => {
-                draw_clock(&mut pm, text, area, (time, date), *hover, scale, theme)
+                draw_clock(&mut list, text, area, (time, date), *hover, scale, theme)
             }
             ItemView::TrayIcon { icon, title, hover } => {
-                draw_tray_icon(&mut pm, text, area, (*icon, title), *hover, scale, theme)
+                draw_tray_icon(&mut list, text, area, (*icon, title), *hover, scale, theme)
             }
             ItemView::Indicator { indicator, hover } => {
                 if *hover {
-                    fill_rect(&mut pm, x0, 0, x1 - x0, h, c.panel_hover);
+                    list.rect(x0, 0, x1 - x0, h, c.panel_hover);
                 }
                 let (cx, cy) = ((x0 + x1) as f32 / 2.0, h as f32 / 2.0);
-                crate::indicators::draw_indicator(&mut pm, *indicator, cx, cy, scale as f32);
+                // O símbolo numa imagem do tamanho do item.
+                list.shape(x0, 0, x1 - x0, h, |pm| {
+                    crate::indicators::draw_indicator(pm, *indicator, cx - x0 as f32, cy, scale as f32)
+                });
             }
             ItemView::ShowDesktop { hover } => {
                 if *hover {
-                    fill_rect(&mut pm, x0, 0, x1 - x0, h, c.panel_hover);
+                    list.rect(x0, 0, x1 - x0, h, c.panel_hover);
                 }
                 // Linha fina à esquerda separa a faixa do relógio.
-                fill_rect(&mut pm, x0, 0, px(1).max(1), h, Color::hex(0x5A5A5A));
+                list.rect(x0, 0, px(1).max(1), h, Color::hex(0x5A5A5A));
             }
         }
     }
-    pm
+    list
 }
 
 /// Botão Iniciar: um anel branco (símbolo do olwm; o logotipo do Windows é marca
 /// registrada — decisão D8).
-fn draw_start(pm: &mut Pixmap, area: [i32; 4], hover: bool, scale: f64, theme: &Theme) {
+fn draw_start(list: &mut DrawList, area: [i32; 4], hover: bool, scale: f64, theme: &Theme) {
     let [x, y, w, h] = area;
     if hover {
-        fill_rect(pm, x, y, w, h, theme.colors.panel_hover);
+        list.rect(x, y, w, h, theme.colors.panel_hover);
     }
     let radius = (7.0 * scale) as f32;
     let (cx, cy) = (x as f32 + w as f32 / 2.0, y as f32 + h as f32 / 2.0);
@@ -132,7 +136,16 @@ fn draw_start(pm: &mut Pixmap, area: [i32; 4], hover: bool, scale: f64, theme: &
         width: (2.0 * scale) as f32,
         ..Stroke::default()
     };
-    pm.stroke_path(&circle, &paint, &stroke, Transform::identity(), None);
+    // O anel vai numa imagem do tamanho do botão (a lista leva a imagem).
+    list.shape(x, y, w, h, |pm| {
+        pm.stroke_path(
+            &circle,
+            &paint,
+            &stroke,
+            Transform::from_translate(-(x as f32), -(y as f32)),
+            None,
+        )
+    });
 }
 
 /// Botão de um app: só o ícone; sublinhado na cor de destaque (app aberto) e fundo
@@ -142,7 +155,7 @@ pub const TRAY_ICON: i32 = 16;
 
 /// Um ícone da bandeja: a imagem de 16 pontos no meio; sem ela, a inicial do título.
 fn draw_tray_icon(
-    pm: &mut Pixmap,
+    list: &mut DrawList,
     text: &mut Text,
     area: [i32; 4],
     (icon, title): (Option<&Pixmap>, &str),
@@ -153,7 +166,7 @@ fn draw_tray_icon(
     let [x, y, w, h] = area;
     let c = &theme.colors;
     if hover {
-        fill_rect(pm, x, y, w, h, c.panel_hover);
+        list.rect(x, y, w, h, c.panel_hover);
     }
     let size = (TRAY_ICON as f64 * scale).round() as i32;
     let (ix, iy) = (x + (w - size) / 2, y + (h - size) / 2);
@@ -161,14 +174,7 @@ fn draw_tray_icon(
         // A imagem pode ter outra proporção: centraliza pelo tamanho real dela.
         let (iw, ih) = (image.width() as i32, image.height() as i32);
         let (cx, cy) = (x + (w - iw) / 2, y + (h - ih) / 2);
-        pm.draw_pixmap(
-            cx,
-            cy,
-            image.as_ref(),
-            &PixmapPaint::default(),
-            Transform::identity(),
-            None,
-        );
+        list.image(cx, cy, std::sync::Arc::new(image.clone()));
         return;
     }
     let letter: String = title.chars().next().unwrap_or('?').to_uppercase().collect();
@@ -177,20 +183,19 @@ fn draw_tray_icon(
         size: (11.0 * scale) as f32,
         color: c.panel_text,
     };
-    fill_rect(pm, ix, iy, size, size, c.accent);
+    list.rect(ix, iy, size, size, c.accent);
     let (lw, lh) = text.measure(&letter, &style);
-    text.draw(
-        pm,
-        &letter,
+    list.text(
         ix + ((size as f32 - lw) / 2.0) as i32,
         iy + ((size as f32 - lh) / 2.0) as i32,
-        None,
+        &letter,
         &style,
+        None,
     );
 }
 
 fn draw_task(
-    pm: &mut Pixmap,
+    list: &mut DrawList,
     text: &mut Text,
     area: [i32; 4],
     (icon, title): (Option<&Pixmap>, &str),
@@ -201,30 +206,23 @@ fn draw_task(
     let [x, y, w, h] = area;
     let c = &theme.colors;
     if active {
-        fill_rect(pm, x, y, w, h, Color::hex(0x333333));
+        list.rect(x, y, w, h, Color::hex(0x333333));
     } else if hover {
-        fill_rect(pm, x, y, w, h, c.panel_hover);
+        list.rect(x, y, w, h, c.panel_hover);
     }
     let line = (2.0 * scale).round().max(1.0) as i32;
     let inset = if active { 0 } else { (4.0 * scale) as i32 };
-    fill_rect(pm, x + inset, y + h - line, w - 2 * inset, line, c.accent);
+    list.rect(x + inset, y + h - line, w - 2 * inset, line, c.accent);
 
     let size = (TASK_ICON as f64 * scale).round() as i32;
     let (ix, iy) = (x + (w - size) / 2, y + (h - size) / 2);
     match icon {
         Some(image) => {
-            pm.draw_pixmap(
-                ix,
-                iy,
-                image.as_ref(),
-                &PixmapPaint::default(),
-                Transform::identity(),
-                None,
-            );
+            list.image(ix, iy, std::sync::Arc::new(image.clone()));
         }
         None => {
             // Sem ícone: um quadrado com a primeira letra do título.
-            fill_rect(pm, ix, iy, size, size, c.accent);
+            list.rect(ix, iy, size, size, c.accent);
             let letter: String = title.chars().next().unwrap_or('?').to_uppercase().collect();
             let style = Style {
                 family: &theme.font,
@@ -234,14 +232,14 @@ fn draw_task(
             let (lw, lh) = text.measure(&letter, &style);
             let lx = ix + ((size as f32 - lw) / 2.0) as i32;
             let ly = iy + ((size as f32 - lh) / 2.0) as i32;
-            text.draw(pm, &letter, lx, ly, None, &style);
+            list.text(lx, ly, &letter, &style, None);
         }
     }
 }
 
 /// Relógio em duas linhas (hora em cima, data embaixo), centralizado.
 fn draw_clock(
-    pm: &mut Pixmap,
+    list: &mut DrawList,
     text: &mut Text,
     area: [i32; 4],
     (time, date): (&str, &str),
@@ -252,7 +250,7 @@ fn draw_clock(
     let [x, y, w, h] = area;
     let c = &theme.colors;
     if hover {
-        fill_rect(pm, x, y, w, h, c.panel_hover);
+        list.rect(x, y, w, h, c.panel_hover);
     }
     let style = Style {
         family: &theme.font,
@@ -262,21 +260,19 @@ fn draw_clock(
     let (tw, th) = text.measure(time, &style);
     let (dw, _) = text.measure(date, &style);
     let top = y + (h - 2 * th as i32) / 2;
-    text.draw(
-        pm,
-        time,
+    list.text(
         x + ((w as f32 - tw) / 2.0) as i32,
         top,
-        Some(w as f32),
+        time,
         &style,
+        Some(w as f32),
     );
-    text.draw(
-        pm,
-        date,
+    list.text(
         x + ((w as f32 - dw) / 2.0) as i32,
         top + th as i32,
-        Some(w as f32),
+        date,
         &style,
+        Some(w as f32),
     );
 }
 
@@ -321,7 +317,7 @@ mod tests {
                 view: ItemView::ShowDesktop { hover: false },
             },
         ];
-        let pm = render_panel(&mut text, &theme, 800, 40, 1.0, &items);
+        let pm = render_panel(&mut text, &theme, 800, 40, 1.0, &items).to_pixmap(&mut text);
         assert_eq!((pm.width(), pm.height()), (800, 40));
         // Fundo do painel e do botão Iniciar.
         assert_eq!(pixel(&pm, 400, 5), Some(Color::hex(0x101010)));
@@ -342,11 +338,11 @@ mod tests {
 /// esquerda, trilho no meio e o número à direita. Medidas em pontos lógicos.
 pub mod volume {
     use olwm_config::Theme;
-    use tiny_skia::Pixmap;
 
+    use crate::Color;
+    use crate::draw_list::DrawList;
     use crate::indicators::{Indicator, draw_indicator};
     use crate::text::{Style, Text};
-    use crate::{Color, fill_rect, stroke_rect};
 
     pub const WIDTH: i32 = 360;
     pub const HEIGHT: i32 = 64;
@@ -362,53 +358,40 @@ pub mod volume {
         percent: u8,
         muted: bool,
         mute_hover: bool,
-    ) -> Pixmap {
+    ) -> DrawList {
         let px = |v: i32| (v as f64 * scale).round() as i32;
-        let mut pm = Pixmap::new(px(WIDTH) as u32, px(HEIGHT) as u32).expect("controle com tamanho válido");
+        let mut list = DrawList::new(px(WIDTH) as u32, px(HEIGHT) as u32);
         let c = &theme.colors;
-        fill_rect(&mut pm, 0, 0, px(WIDTH), px(HEIGHT), c.menu);
-        stroke_rect(
-            &mut pm,
-            0,
-            0,
-            px(WIDTH),
-            px(HEIGHT),
-            px(1).max(1),
-            Color::hex(0x474747),
-        );
+        list.rect(0, 0, px(WIDTH), px(HEIGHT), c.menu);
+        list.stroke(0, 0, px(WIDTH), px(HEIGHT), px(1).max(1), Color::hex(0x474747));
         let [mx, my, mw, mh] = MUTE.map(px);
         if mute_hover {
-            fill_rect(&mut pm, mx, my, mw, mh, c.menu_hover);
+            list.rect(mx, my, mw, mh, c.menu_hover);
         }
         let speaker = Indicator::Volume { percent, muted };
-        draw_indicator(
-            &mut pm,
-            speaker,
-            (mx + mw / 2) as f32,
-            (my + mh / 2) as f32,
-            scale as f32,
-        );
+        list.shape(mx, my, mw, mh, |pm| {
+            draw_indicator(pm, speaker, mw as f32 / 2.0, mh as f32 / 2.0, scale as f32)
+        });
         // Trilho: parte cheia azul até o volume, o resto cinza; o pegador branco.
         let (x0, x1) = (px(TRACK.0), px(TRACK.1));
         let mid = px(HEIGHT / 2);
         let filled = x0 + ((x1 - x0) as f32 * percent.min(100) as f32 / 100.0) as i32;
-        fill_rect(&mut pm, x0, mid - px(1), x1 - x0, px(2).max(1), c.control_border);
-        fill_rect(&mut pm, x0, mid - px(1), filled - x0, px(2).max(1), c.accent);
-        fill_rect(&mut pm, filled - px(4), mid - px(12), px(8), px(24), c.menu_text);
+        list.rect(x0, mid - px(1), x1 - x0, px(2).max(1), c.control_border);
+        list.rect(x0, mid - px(1), filled - x0, px(2).max(1), c.accent);
+        list.rect(filled - px(4), mid - px(12), px(8), px(24), c.menu_text);
         let style = Style {
             family: &theme.font,
             size: (18.0 * scale) as f32,
             color: c.menu_text,
         };
         let (_, th) = text.measure("0", &style);
-        text.draw(
-            &mut pm,
-            &percent.to_string(),
+        list.text(
             px(TRACK.1 + 16),
             mid - (th / 2.0) as i32,
-            None,
+            &percent.to_string(),
             &style,
+            None,
         );
-        pm
+        list
     }
 }
