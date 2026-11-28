@@ -1,0 +1,174 @@
+//! Os itens dos menus: a barra (File, Edit, Selection, View, Go, Actions, Help, como
+//! no Explorer++) e os menus de contexto da lista e da árvore. Cada item leva o nome
+//! de um comando (`commands.rs`); as marcas de "ligado" vêm do estado atual.
+
+use std::path::Path;
+
+use clover_ui::MenuItem;
+
+use crate::app::Explorer;
+
+/// Os menus da barra, na ordem.
+pub fn menu_bar(explorer: &Explorer) -> Vec<(&'static str, Vec<MenuItem>)> {
+    vec![
+        ("File", file_menu(explorer)),
+        ("Edit", edit_menu(explorer)),
+        ("Selection", selection_menu()),
+        ("View", view_menu(explorer)),
+        ("Go", go_menu(explorer)),
+        ("Actions", actions_menu(explorer)),
+        ("Help", vec![MenuItem::action("help.about", "About Clover Files")]),
+    ]
+}
+
+fn file_menu(explorer: &Explorer) -> Vec<MenuItem> {
+    let has_selection = !explorer.tab().selection.is_empty();
+    let can_change = has_selection && !explorer.in_virtual();
+    let mut items = vec![
+        MenuItem::action("file.new_tab", "New Tab").shortcut("Ctrl+T"),
+        MenuItem::action("file.close_tab", "Close Tab")
+            .shortcut("Ctrl+W")
+            .enabled(explorer.tabs.len() > 1),
+        MenuItem::action("file.new_window", "New Window").shortcut("Ctrl+N"),
+        MenuItem::separator(),
+        MenuItem::action("file.open_terminal", "Open Terminal Here"),
+        MenuItem::action("file.copy_folder_path", "Copy Folder Path"),
+        MenuItem::action("file.copy_paths", "Copy File Paths").enabled(has_selection),
+        MenuItem::separator(),
+        MenuItem::action("file.delete", "Delete")
+            .shortcut("Delete")
+            .enabled(can_change),
+        MenuItem::action("file.rename", "Rename")
+            .shortcut("F2")
+            .enabled(can_change && !explorer.in_trash()),
+    ];
+    if explorer.in_trash() {
+        items.push(MenuItem::separator());
+        items.push(MenuItem::action("file.restore", "Restore").enabled(has_selection));
+        items.push(MenuItem::action("file.empty_trash", "Empty Trash").enabled(explorer.trash_full));
+    }
+    items.push(MenuItem::separator());
+    items.push(MenuItem::action("file.exit", "Exit"));
+    items
+}
+
+fn edit_menu(explorer: &Explorer) -> Vec<MenuItem> {
+    let can_copy = !explorer.tab().selection.is_empty() && !explorer.in_virtual();
+    let can_paste = !explorer.in_virtual() && !explorer.in_trash();
+    vec![
+        MenuItem::action("edit.cut", "Cut")
+            .shortcut("Ctrl+X")
+            .enabled(can_copy),
+        MenuItem::action("edit.copy", "Copy")
+            .shortcut("Ctrl+C")
+            .enabled(can_copy),
+        MenuItem::action("edit.paste", "Paste")
+            .shortcut("Ctrl+V")
+            .enabled(can_paste),
+    ]
+}
+
+fn selection_menu() -> Vec<MenuItem> {
+    vec![
+        MenuItem::action("selection.all", "Select All").shortcut("Ctrl+A"),
+        MenuItem::action("selection.none", "Select None").shortcut("Esc"),
+    ]
+}
+
+fn view_menu(explorer: &Explorer) -> Vec<MenuItem> {
+    let layout = &explorer.layout;
+    let toolbars = vec![
+        MenuItem::action("view.toolbar", "Main Toolbar").checked(layout.toolbar),
+        MenuItem::action("view.address_bar", "Address Bar").checked(layout.address_bar),
+    ];
+    vec![
+        MenuItem::action("view.status_bar", "Status Bar").checked(layout.status_bar),
+        MenuItem::action("view.folders", "Folders").checked(layout.folders),
+        MenuItem::action("view.display_window", "Display Window").checked(layout.display_window),
+        MenuItem::submenu("Toolbars", toolbars),
+        MenuItem::separator(),
+        MenuItem::action("view.show_hidden", "Show Hidden Files")
+            .shortcut("Ctrl+H")
+            .checked(explorer.show_hidden),
+        MenuItem::separator(),
+        MenuItem::action("view.refresh", "Refresh").shortcut("F5"),
+    ]
+}
+
+fn go_menu(explorer: &Explorer) -> Vec<MenuItem> {
+    let tab = explorer.tab();
+    vec![
+        MenuItem::action("go.back", "Back")
+            .shortcut("Alt+Left")
+            .enabled(!tab.back.is_empty()),
+        MenuItem::action("go.forward", "Forward")
+            .shortcut("Alt+Right")
+            .enabled(!tab.forward.is_empty()),
+        MenuItem::action("go.up", "Up")
+            .shortcut("Alt+Up")
+            .enabled(!explorer.in_virtual()),
+        MenuItem::separator(),
+        MenuItem::action("go.home", "Home").shortcut("Alt+Home"),
+        MenuItem::action("go.this_pc", "This PC"),
+        MenuItem::action("go.desktop", "Desktop"),
+        MenuItem::action("go.documents", "Documents"),
+        MenuItem::action("go.downloads", "Downloads"),
+        MenuItem::action("go.music", "Music"),
+        MenuItem::action("go.pictures", "Pictures"),
+        MenuItem::action("go.videos", "Videos"),
+        MenuItem::action("go.trash", "Trash"),
+    ]
+}
+
+fn actions_menu(explorer: &Explorer) -> Vec<MenuItem> {
+    let can_create = !explorer.in_virtual() && !explorer.in_trash();
+    vec![
+        MenuItem::action("actions.new_folder", "New Folder")
+            .shortcut("Ctrl+Shift+N")
+            .enabled(can_create),
+    ]
+}
+
+/// Botão direito na lista: num item (abrir, copiar, apagar...) ou no espaço vazio
+/// (colar, nova pasta, atualizar).
+pub fn list_menu(explorer: &Explorer, on_item: bool) -> Vec<MenuItem> {
+    let in_virtual = explorer.in_virtual();
+    let in_trash = explorer.in_trash();
+    if !on_item {
+        return vec![
+            MenuItem::action("view.refresh", "Refresh"),
+            MenuItem::separator(),
+            MenuItem::action("edit.paste", "Paste").enabled(!in_virtual && !in_trash),
+            MenuItem::action("actions.new_folder", "New Folder").enabled(!in_virtual && !in_trash),
+            MenuItem::separator(),
+            MenuItem::action("file.open_terminal", "Open Terminal Here"),
+            MenuItem::action("file.copy_folder_path", "Copy Folder Path"),
+        ];
+    }
+    if in_trash {
+        return vec![
+            MenuItem::action("file.restore", "Restore"),
+            MenuItem::separator(),
+            MenuItem::action("file.delete", "Delete Permanently"),
+        ];
+    }
+    let has_folder = explorer.tab().selected_entries().iter().any(|e| e.is_dir);
+    vec![
+        MenuItem::action("file.open", "Open"),
+        MenuItem::action("file.open_in_new_tab", "Open in New Tab").enabled(has_folder),
+        MenuItem::separator(),
+        MenuItem::action("edit.cut", "Cut").enabled(!in_virtual),
+        MenuItem::action("edit.copy", "Copy").enabled(!in_virtual),
+        MenuItem::separator(),
+        MenuItem::action("file.delete", "Delete").enabled(!in_virtual),
+        MenuItem::action("file.rename", "Rename").enabled(!in_virtual),
+        MenuItem::separator(),
+        MenuItem::action("file.copy_paths", "Copy Path"),
+    ]
+}
+
+/// Botão direito numa pasta da árvore.
+pub fn tree_menu(path: &Path) -> Vec<MenuItem> {
+    let id = format!("tree.new_tab:{}", path.display());
+    vec![MenuItem::action(&id, "Open in New Tab")]
+}

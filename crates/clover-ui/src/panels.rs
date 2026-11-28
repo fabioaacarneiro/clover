@@ -83,7 +83,10 @@ impl Ui<'_> {
         bg: Color,
         f: impl FnOnce(&mut Ui),
     ) {
-        let area = self.area_rect();
+        // Começa onde o layout está (embaixo do que já foi desenhado, como o `sidebar`).
+        let full = self.area_rect();
+        let top = self.cursor().1;
+        let area = Rect::new(full.x, top, full.w, full.y + full.h - top);
         let id = self.stable_id(id_name);
         let handle = Rect::new(area.x + *width - HANDLE / 2.0, area.y, HANDLE, area.h);
         let resp = self.interact(id, handle);
@@ -201,6 +204,22 @@ mod tests {
             ui.area_rect().x
         });
         right_x
+    }
+
+    #[test]
+    fn coluna_comeca_embaixo_do_que_ja_foi_desenhado() {
+        let bg = Color::hex(0x202020);
+        let ((tree_top, right_top), _) = frame(&mut Memory::default(), &at(0.0, 0.0), |ui| {
+            ui.allocate_tight(0.0, 40.0);
+            let mut width = 100.0;
+            let mut tree_top = 0.0;
+            ui.resizable_sidebar("tree", &mut width, 50.0, 200.0, bg, |ui| {
+                tree_top = ui.area_rect().y
+            });
+            (tree_top, ui.area_rect().y)
+        });
+        assert_eq!(tree_top, 40.0);
+        assert_eq!(right_top, 40.0);
     }
 
     #[test]

@@ -21,7 +21,7 @@ clover/
 │   ├── clover-apps/          apps instalados (.desktop) e ícones dos temas
 │   ├── clover-config/        leitura do config.lua, settings.lua e terminal.lua
 │   ├── clover-draw/          desenho: retângulos, texto, ícones, barra de título
-│   ├── clover-files/         gerenciador de arquivos
+│   ├── clover-files/         gerenciador de arquivos (arranjo do Explorer++, D25)
 │   ├── clover-greeter/       tela de login (fala com o greetd)
 │   ├── clover-settings/      Configurações
 │   ├── clover-system/        rede, Bluetooth, som, bateria, contas, PAM (pelas ferramentas do sistema)

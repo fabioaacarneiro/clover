@@ -509,11 +509,8 @@ impl Default for StartMenu {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct Files {
-    /// Onde a janela abre sem pasta dada: `"this_pc"`, `"quick_access"` ou `"home"`.
+    /// Onde a janela abre sem pasta dada: `"this_pc"` (os discos) ou `"home"`.
     pub start: String,
-    /// Pastas fixadas no "Quick access" (`~` = a pasta pessoal). O botão "Pin to
-    /// Quick access" grava esta lista no `settings.lua`.
-    pub quick_access: Vec<String>,
     /// Mostrar os arquivos ocultos (os que começam com ponto).
     pub show_hidden: bool,
 }
@@ -522,13 +519,6 @@ impl Default for Files {
     fn default() -> Self {
         Self {
             start: "this_pc".into(),
-            // Os mesmos do Windows 10.
-            quick_access: vec![
-                "~/Desktop".into(),
-                "~/Downloads".into(),
-                "~/Documents".into(),
-                "~/Pictures".into(),
-            ],
             show_hidden: false,
         }
     }

@@ -200,10 +200,8 @@ return {
   },
 
   files = {
-    -- Where the file manager opens: "this_pc", "quick_access" or "home".
+    -- Where the file manager opens: "this_pc" (the drives) or "home".
     start = "this_pc",
-    -- Folders pinned to Quick access (~ = your home folder).
-    quick_access = { "~/Desktop", "~/Downloads", "~/Documents", "~/Pictures" },
     -- Show hidden files (names starting with a dot).
     show_hidden = false,
   },

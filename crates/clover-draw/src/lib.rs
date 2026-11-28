@@ -19,6 +19,7 @@ pub mod panel;
 pub mod start_menu;
 pub mod switcher;
 pub mod text;
+pub mod tool_icons;
 pub mod wallpaper;
 
 pub use clover_config::Color;

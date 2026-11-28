@@ -410,6 +410,25 @@ impl Ui<'_> {
         self.push_image(image, x, y);
     }
 
+    /// Ícone de barra de ferramentas (traços finos, `clover_draw::tool_icons`) com o
+    /// canto em `(x, y)` e `size` pontos de lado.
+    pub fn tool_icon(
+        &mut self,
+        icon: clover_draw::tool_icons::ToolIcon,
+        x: f32,
+        y: f32,
+        size: f32,
+        color: Color,
+    ) {
+        let size_px = self.px(size).max(1);
+        let mut image = Pixmap::new(size_px as u32, size_px as u32);
+        if let Some(pm) = image.as_mut() {
+            clover_draw::tool_icons::draw_tool_icon(pm, icon, 0.0, 0.0, size_px as f32, color);
+        }
+        let (x, y) = (self.px(x), self.px(y));
+        self.push_image(image, x, y);
+    }
+
     /// Uma imagem (ícone) já no tamanho certo, em `size` pontos.
     pub fn image(&mut self, image: &Pixmap, size: f32) {
         let r = self.allocate(size, size);

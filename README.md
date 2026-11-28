@@ -12,7 +12,7 @@ Everything is configurable in Lua: `~/.config/clover/config.lua`.
 
 **Status: early development, not yet tested as a real session.** Float mode (with
 Aero Snap and Alt+Tab), tiling, the taskbar with indicators and calendar, the Start
-menu, wallpapers, Settings, File Explorer, App Center, the terminal (`clover-terminal`,
+menu, wallpapers, Settings, a file manager laid out like Explorer++, App Center, the terminal (`clover-terminal`,
 configured in `~/.config/clover/terminal.lua`), screen lock and the login screen (for
 greetd) are in place. See [CHANGELOG.md](CHANGELOG.md).
 

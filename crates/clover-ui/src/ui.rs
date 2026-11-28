@@ -176,6 +176,17 @@ impl<'a> Ui<'a> {
         self.mem.focus_claimed = true;
     }
 
+    /// O campo de texto `name` (desta área) está com o foco do teclado.
+    pub fn is_focused(&self, name: &str) -> bool {
+        self.mem.focused == Some(self.stable_id(name))
+    }
+
+    /// Tira o foco de qualquer campo de texto (depois do Enter, as teclas voltam a
+    /// ser atalhos).
+    pub fn clear_focus(&mut self) {
+        self.mem.focused = None;
+    }
+
     /// Pede outro desenho logo depois deste (o app mudou algo que já foi desenhado).
     pub fn request_repaint(&mut self) {
         self.mem.repaint = true;

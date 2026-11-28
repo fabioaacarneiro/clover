@@ -177,4 +177,15 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   por último (`menu.show(ui)` no fim do `ui()`), com o `ui` da janela inteira.
 - A barra de menus precisa ver o mouse mesmo com o menu (modal) aberto, para trocar
   de menu passando por cima dos títulos: `pointer_unblocked`, só dentro do `clover-ui`.
+- Painéis do `clover-ui` (`sidebar`, `resizable_sidebar`) começam no **cursor** do
+  layout, não no topo da área: senão cobrem as barras desenhadas antes (menus,
+  botões, endereço).
+- Nos testes, a lixeira (`XDG_DATA_HOME/Trash`) **não** fica dentro do HOME de
+  teste: a árvore de pastas escolhe a raiz mais funda que contém o lugar (Home,
+  Trash ou um disco), senão abrir a lixeira abriria `/` inteiro na árvore.
+- O HOME de teste tem a pasta oculta `.cache` (o Mesa cria): com "mostrar ocultos",
+  ela aparece antes das outras pastas.
+- Campo de texto posto num lugar exato: `ui.set_cursor` + o campo + `set_cursor` de
+  volta, sem `region` (o `region` muda o sal dos nomes e o `focus_text` de fora não
+  acha o campo).
 

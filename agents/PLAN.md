@@ -113,10 +113,10 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 Refeito do zero no lugar do Explorador do Windows 10 da etapa 10 (o programa continua `clover-files`).
 Só a parte que não é tela continua (ler pastas, copiar/mover, lixeira, discos, miniaturas, ícones).
 - [x] 15.1 Toolkit: menus por cima da janela (barra de menus, menu de contexto, submenus, teclado), caixas de diálogo dentro da janela, divisor arrastável entre painéis
-- [ ] 15.2 Esqueleto: barra de menus (File, Edit, Selection, View, Actions, Go, Bookmarks, Tools, Help), barra principal de botões, barra de endereço, árvore de pastas à esquerda, abas em cima da lista, lista em detalhes, painel de detalhes (display window) e barra de status
+- [x] 15.2 Esqueleto: barra de menus (File, Edit, Selection, View, Actions, Go, Bookmarks, Tools, Help), barra principal de botões, barra de endereço, árvore de pastas à esquerda, abas em cima da lista, lista em detalhes, painel de detalhes (display window) e barra de status
 - [ ] 15.3 Modos de visão (Thumbnails, Tiles, Icons, Small icons, List, Details); colunas (escolher, largura, ordem); ordenar e agrupar
 - [ ] 15.4 Abas: nova, fechar, duplicar, abrir a pasta de cima em aba nova, renomear, travar, travar aba e endereço, fechar as outras, reordenar arrastando, botão do meio; abas lembradas entre sessões
-- [ ] 15.5 Arquivos: copiar/recortar/colar, copiar para/mover para, apagar (lixeira) e apagar de vez, renomear, nova pasta, colar atalho (link simbólico) e link físico, desfazer, arrastar e soltar (também com outros apps), propriedades
-- [ ] 15.6 Seleção (tudo, inverter, mesmo tipo, nenhum, por curinga), mostrar ocultos, filtro
+- [ ] 15.5 Arquivos (já feitos na 15.2: copiar/recortar/colar, lixeira, renomear, nova pasta): copiar para/mover para, apagar de vez, colar atalho (link simbólico) e link físico, desfazer, arrastar e soltar (também com outros apps), propriedades
+- [ ] 15.6 Seleção (já feitos na 15.2: tudo, nenhum, mostrar ocultos): inverter, mesmo tipo, por curinga, filtro
 - [ ] 15.7 Favoritos (barra, favoritar aba e todas as abas, organizar), barra de discos, barra de programas
 - [ ] 15.8 Ferramentas: buscar (nome e atributos), dividir e juntar arquivos, destruir arquivos, salvar a listagem da pasta, copiar caminhos, permissões e datas, abrir o terminal aqui, opções (gravadas no `settings.lua`), cores por regra

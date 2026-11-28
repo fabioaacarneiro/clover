@@ -1,141 +1,108 @@
-# Gerenciador de arquivos: copiar/recortar/colar, ícones grandes com miniatura,
-# arrastar para uma pasta e a lixeira (restaurar, esvaziar). HOME de teste, sem tema de
+# Gerenciador de arquivos: copiar/recortar/colar (teclado e barra de botões), a
+# miniatura da foto no painel de detalhes e a lixeira (restaurar pelo menu de
+# contexto, esvaziar pelo menu File com a pergunta). HOME de teste, sem tema de
 # ícones (os desenhados: pasta amarela FFC83D, arquivo branco F2F2F2).
-# Lista: Documents (y 247), notes.txt (271), photo.png (295); ícone em x 377.
-# Aba Home da faixa (231, 117); faixa aberta (y 160): Cut 307, Paste 415.
-# Painel (x 220): Home 311, Documents 335, Trash 393 (sem Documents: Home 287, Trash 345).
-# Modos (y 712): detalhes 1085, ícones 1109.
+# Medidas como no 17-files: botões (y 135) voltar 157, recortar 287, colar 343;
+# lista com linhas de 22 a partir de y 239 (centros 250, 272, 294), ícone em x 366..382;
+# painel de detalhes a partir de y 637 (ícone grande em x 156..204, y 651..699).
 mkdir Documents
 touch notes.txt
 png home/photo.png 120 80 FF0000 0000FF
 config return { panel = { enabled = false }, files = { start = "home" } }
+env CLOVER_SYSTEM_BACKEND=fake
 exec clover-files
 sleep 1.5
 
 # Ctrl+C no notes.txt, entra em Documents, Ctrl+V: a cópia aparece lá.
-move 600 271
+move 600 272
 click
 send-key ctrl+c
-move 600 247
+move 600 250
 click
 click
 sleep 0.4
 send-key ctrl+v
-sleep 1.0
+sleep 0.8
 shot pasted.png
-expect pasted.png 377 247 F2F2F2
+expect-file home/Documents/notes.txt
+expect pasted.png 374 250 F2F2F2
 
-# Recortar a foto pela faixa, colar em Documents: sai da pasta pessoal.
-move 220 311
+# Volta, escolhe a foto: o painel de detalhes mostra a miniatura (vermelha à
+# esquerda, azul à direita). Recortar pela barra, entrar em Documents, colar pela
+# barra: a foto sai da pasta pessoal e vai para lá.
+move 157 135
 click
 sleep 0.4
-move 600 295
+move 600 294
 click
-move 231 117
+sleep 0.6
+shot photo.png
+expect photo.png 165 675 FF0000
+expect photo.png 195 675 0000FF
+move 287 135
 click
-sleep 0.3
-move 307 160
+move 600 250
 click
-move 220 335
-click
-sleep 0.4
-move 231 117
-click
-sleep 0.3
-move 415 160
-click
-sleep 1.0
-shot cutpaste.png
-expect cutpaste.png 377 271 F2F2F2
-move 220 311
 click
 sleep 0.4
-shot home-after-cut.png
-expect home-after-cut.png 377 271 F2F2F2
-expect home-after-cut.png 377 295 202020
+move 343 135
+click
+sleep 0.8
+shot moved.png
+expect-file home/Documents/photo.png
+expect moved.png 374 272 F2F2F2
+move 157 135
+click
+sleep 0.4
+shot home-after.png
+expect home-after.png 374 272 F2F2F2
+expect home-after.png 374 294 191919
 
-# Ícones grandes em Documents (botão da barra de estado): a foto vira miniatura.
-move 220 335
-click
-sleep 0.4
-move 1109 712
-click
-sleep 1.5
-shot icons.png
-expect icons.png 500 246 FF0000
-expect icons.png 540 246 0000FF
-move 1085 712
-click
-sleep 0.3
-
-# Arrastar: o notes.txt da pasta pessoal solto em cima de Documents (move para lá).
-move 220 311
-click
-sleep 0.4
-move 600 271
-down
-move 600 266
-move 600 258
-move 600 251
-move 600 247
-sleep 0.2
-shot dragging.png
-expect dragging.png 1000 247 333333
-up
-sleep 1.0
-shot dropped.png
-expect dropped.png 377 247 FFC83D
-expect dropped.png 377 271 202020
-
-# Delete manda Documents para a lixeira (ele sai do painel: a Lixeira sobe para 345).
-move 600 247
+# Delete no notes.txt: vai para a lixeira. Na árvore (Home 202, Documents 224,
+# This PC 246, Trash 268), a lixeira mostra o item; botão direito → Restore (o
+# primeiro item do menu) devolve à pasta pessoal.
+move 600 272
 click
 send-key Delete
 sleep 0.4
-move 220 345
+move 300 268
 click
 sleep 0.4
 shot trash.png
-expect trash.png 377 247 FFC83D
-# Na lixeira a faixa (aba Home) é "Manage": Restore 188, Delete permanently 285,
-# Empty trash 391. Restore devolve Documents à pasta pessoal; a lixeira fica vazia.
-move 600 247
-click
-move 231 117
-click
+expect trash.png 374 250 F2F2F2
+move 600 250
+right-click
 sleep 0.3
-shot trash-ribbon.png
-move 188 160
+move 650 264
 click
-sleep 0.4
+sleep 0.5
 shot restored.png
-expect restored.png 377 247 202020
-move 220 311
+expect-file home/notes.txt
+expect restored.png 374 250 191919
+
+# De novo para a lixeira; File → Empty Trash pergunta (caixa no meio da janela) e o
+# Delete da caixa esvazia.
+move 300 202
 click
 sleep 0.4
-shot home-restored.png
-expect home-restored.png 377 247 FFC83D
-
-# Esvaziar: apaga de novo, Empty trash pergunta numa faixa no alto da lista.
-move 600 247
+move 600 272
 click
 send-key Delete
 sleep 0.4
-move 220 345
+move 300 268
 click
 sleep 0.4
-move 231 117
+move 160 107
 click
 sleep 0.3
-move 391 160
+move 200 396
 click
-sleep 0.3
+sleep 0.4
 shot confirm.png
-# A faixa empurra a lista (Documents em y 291); "Delete" (584, 229) confirma.
-expect confirm.png 377 291 FFC83D
-move 584 229
+expect confirm.png 430 460 5A5A5A
+move 480 432
 click
-sleep 0.4
+sleep 0.5
 shot emptied.png
-expect emptied.png 377 247 202020
-expect emptied.png 377 291 202020
+expect emptied.png 374 250 191919
+expect emptied.png 430 460 191919

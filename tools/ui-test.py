@@ -16,7 +16,8 @@ Linhas do cenário:
   require PROGRAMA                (só no começo) sem o programa no PATH, o cenário é
                                   pulado (ex.: ferramentas do Mesa)
   expect-file ARQUIVO TEXTO       o arquivo (relativo à pasta temporária do teste,
-                                  ex.: settings.lua) contém o texto
+                                  ex.: settings.lua) contém o texto; sem TEXTO, só
+                                  confere que existe
   config TEXTO-LUA                (só no começo) conteúdo do config.lua de teste
   env NOME=VALOR                  (só no começo) variável para o clover (ex.: CLOVER_HEADLESS_SCALE)
   rewrite-config TEXTO-LUA        troca o config.lua no meio do cenário (testa a recarga)
@@ -196,6 +197,11 @@ def run_scenario(path: Path) -> list[str]:
             elif word == "expect-file":
                 name, _, text = rest.partition(" ")
                 target = runtime / name
+                if not text:
+                    # Sem texto: só confere que o arquivo existe (vale para imagens).
+                    if not target.exists():
+                        errors.append(f"{path.name}:{n}: {name} não existe")
+                    continue
                 content = target.read_text() if target.exists() else ""
                 if text not in content:
                     errors.append(f"{path.name}:{n}: {name} não contém {text!r}")

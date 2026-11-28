@@ -2,6 +2,32 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.12.8 — 2026-11-28
+- **Gerenciador de arquivos novo, no arranjo do Explorer++** (decisão D25), refeito do
+  zero no lugar do Explorador do Windows 10:
+  - barra de menus File, Edit, Selection, View, Go, Actions e Help (com atalhos à
+    direita e as marcas de "ligado");
+  - barra principal de botões com ícones desenhados por código (voltar, avançar,
+    subir, árvore, recortar, copiar, colar, apagar, nova pasta, terminal, atualizar,
+    aba nova);
+  - barra de endereço com o caminho inteiro (Ctrl+L, Alt+D ou F4 para digitar outro);
+  - árvore de pastas à esquerda (Home, This PC com os discos, Trash), com a borda
+    arrastável, que abre o caminho até o lugar mostrado;
+  - abas em cima da lista ("+", "×", botão do meio, Ctrl+T/W, Ctrl+Tab, Ctrl+1..9);
+  - lista em detalhes (Name, Type, Size, Date modified; na lixeira, Original
+    location), setas, Home e End;
+  - painel de detalhes (display window) com o ícone grande ou a miniatura da foto,
+    o espaço livre do disco, e a barra de status com o espaço livre;
+  - menus de contexto na lista e na árvore, caixa de pergunta antes de apagar de vez.
+- Atalhos: Alt+setas, Backspace, F5, F2, Delete, Ctrl+C/X/V, Ctrl+A, Ctrl+Shift+N,
+  Ctrl+H (mostrar ocultos), Ctrl+N (nova janela).
+- Saiu a opção `files.quick_access` (o Explorer++ usa favoritos, que chegam na 15.7);
+  `files.start = "quick_access"` antigo abre a pasta pessoal.
+- `clover-ui`: os painéis arrastáveis começam embaixo do que já foi desenhado;
+  `ui.tool_icon`, `ui.is_focused`, `ui.clear_focus`. `clover-draw`: os ícones de barra
+  de ferramentas (`tool_icons`).
+- `tools/ui-test.py`: `expect-file ARQUIVO` sem texto só confere que o arquivo existe.
+
 ## v0.12.7 — 2026-11-28
 - Começa a etapa 15: o gerenciador de arquivos novo, no estilo do Explorer++ (decisão
   D25).
