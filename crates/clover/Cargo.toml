@@ -1,0 +1,30 @@
+[package]
+name = "clover"
+description = "Compositor Wayland do clover: janelas float estilo Windows 10 e tiling estilo i3"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+clover-config.workspace = true
+clover-draw.workspace = true
+clover-apps.workspace = true
+clover-system.workspace = true
+clover-tray.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+libc = "0.2"
+bitflags = "2"
+smithay = { version = "0.7", default-features = false, features = [
+    "backend_winit",
+    "backend_egl",
+    "backend_gbm",
+    "backend_drm",
+    "backend_libinput",
+    "backend_session_libseat",
+    "backend_udev",
+    "renderer_gl",
+    "wayland_frontend",
+    "desktop",
+] }

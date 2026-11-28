@@ -27,7 +27,7 @@ shot stretch.png
 expect stretch.png 10 10 AA0000
 expect stretch.png 1270 790 0000AA
 # Uma janela fica na frente do papel de parede.
-exec olwm-testclient --title "Front" --color 336699 --size 400x300
+exec clover-testclient --title "Front" --color 336699 --size 400x300
 sleep 1.0
 shot window.png
 expect window.png 640 400 336699

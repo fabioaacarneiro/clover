@@ -1,4 +1,4 @@
-# olwm
+# Clover
 
 A Wayland compositor and desktop for Linux, written in Rust on top of Smithay, with two
 layout modes:
@@ -8,30 +8,30 @@ layout modes:
   buttons (close turns red on hover).
 - **Tiling**: i3-style tiling with the i3 default key bindings.
 
-Everything is configurable in Lua: `~/.config/olwm/config.lua`.
+Everything is configurable in Lua: `~/.config/clover/config.lua`.
 
 **Status: early development, not yet tested as a real session.** Float mode (with
 Aero Snap and Alt+Tab), tiling, the taskbar with indicators and calendar, the Start
-menu, wallpapers, Settings, File Explorer, App Center, the terminal (`olwm-terminal`,
-configured in `~/.config/olwm/terminal.lua`), screen lock and the login screen (for
+menu, wallpapers, Settings, File Explorer, App Center, the terminal (`clover-terminal`,
+configured in `~/.config/clover/terminal.lua`), screen lock and the login screen (for
 greetd) are in place. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
 ```sh
 tools/install.sh                   # all dependencies (apt, dnf or pacman), build, install
-tools/install.sh --greetd          # also use the olwm login screen (greetd)
-tools/install.sh --no-deps --no-x11  # only build and install olwm
+tools/install.sh --greetd          # also use the clover login screen (greetd)
+tools/install.sh --no-deps --no-x11  # only build and install clover
 tools/install.sh --uninstall
 ```
 
-Then pick **olwm** on the login screen, or run `olwm-session` from a text console.
+Then pick **clover** on the login screen, or run `clover-session` from a text console.
 
 ## Try it inside your current desktop
 
 ```sh
-cargo run -p olwm -- --write-default-config    # ~/.config/olwm/config.lua
-cargo run -p olwm -- --winit -c olwm-settings
+cargo run -p clover -- --write-default-config    # ~/.config/clover/config.lua
+cargo run -p clover -- --winit -c clover-settings
 ```
 
 Development guide (in Portuguese): [DEVELOPMENT.md](DEVELOPMENT.md).

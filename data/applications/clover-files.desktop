@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=File Explorer
+Comment=Browse and manage your files
+Exec=clover-files %U
+Icon=system-file-manager
+Categories=System;FileManager;
+MimeType=inode/directory;

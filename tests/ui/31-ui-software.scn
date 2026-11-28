@@ -1,6 +1,6 @@
-# Plano B (decisão D23): com OLWM_UI_SOFTWARE=1 os apps desenham no processador; a
+# Plano B (decisão D23): com CLOVER_UI_SOFTWARE=1 os apps desenham no processador; a
 # mesma galeria tem que sair igual.
-env OLWM_UI_SOFTWARE=1
+env CLOVER_UI_SOFTWARE=1
 config return { panel = { enabled = false } }
 exec gallery
 sleep 1.5

@@ -1,3 +1,0 @@
-# PAM do bloqueio de tela do olwm (confere a senha como o login).
-auth include login
-account include login

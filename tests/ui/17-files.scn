@@ -1,6 +1,6 @@
 # Gerenciador de arquivos (layout do Explorador), no HOME de teste (nunca o seu de
 # verdade). Um tema de ícones falso tem só a pasta (magenta): as pastas usam o tema e
-# os arquivos caem no ícone desenhado (branco). Discos inventados (OLWM_SYSTEM_BACKEND=fake).
+# os arquivos caem no ícone desenhado (branco). Discos inventados (CLOVER_SYSTEM_BACKEND=fake).
 # Janela em (150, 75). Abas da faixa (y 117): Home 231. Faixa aberta (y 160): Pin 217,
 # Cut 307, Copy 361, Paste 415, Delete 477, Rename 537, New folder 617. Endereço (y 151):
 # voltar 163, avançar 193, subir 223, "Home" 315, busca 980. Abas de pastas (y 190):
@@ -13,7 +13,7 @@ touch todo.txt
 touch Documents/report.txt
 write share/icons/Win11-dark/places/scalable/folder.svg <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#FF00FF"/></svg>
 config return { panel = { enabled = false }, files = { start = "home" } }
-exec olwm-files
+exec clover-files
 sleep 1.5
 shot home.png
 expect home.png 377 247 FF00FF

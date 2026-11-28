@@ -1,9 +1,9 @@
-# Terminal do olwm: cores (básicas e 24 bits) e o teclado chegando ao shell.
+# Terminal do clover: cores (básicas e 24 bits) e o teclado chegando ao shell.
 config return { panel = { enabled = false } }
 write terminal.lua return { font_size = 15, colors = { background = "#000000" } }
 write home/box.sh printf '\033[2J\033[H\342\224\214\342\224\200\342\224\200\342\224\220 \356\202\260\n\342\224\202\n\342\224\202\n'
 write home/colors.sh printf '\033[41m          \033[0m\n\033[48;2;18;52;86m          \033[0m\n'; exec sh
-exec olwm-terminal -e sh colors.sh
+exec clover-terminal -e sh colors.sh
 sleep 2
 shot colors.png
 # Linha 1 (y 145–162) vermelha, linha 2 com a cor exata #123456, cursor (bloco) na 3.

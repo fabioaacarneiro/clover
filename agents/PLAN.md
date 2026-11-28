@@ -1,4 +1,4 @@
-# Plano do olwm — etapas e subetapas
+# Plano do clover — etapas e subetapas
 
 Ordem de construção. A versão é `0.<etapas concluídas>.<mudança>` (decisão D6). Uma subetapa só
 é marcada como feita no `COMPLETED.md` depois de auditada (testes do passo passando +
@@ -10,25 +10,25 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 ## Etapa 0 — Fundação
 - [x] 0.1 Repositório git, `.gitignore`, `CLAUDE.md` apontando para `agents/`
 - [x] 0.2 Documentos de controle: `PLAN.md`, `COMPLETED.md`, `DECISIONS.md`, `NOTES.md`
-- [x] 0.3 Workspace Cargo (crates `olwm`, `olwm-config`, `olwm-draw`), `CHANGELOG.md`
+- [x] 0.3 Workspace Cargo (crates `clover`, `clover-config`, `clover-draw`), `CHANGELOG.md`
 - [x] 0.4 Script de verificação `tools/check.sh` (fmt, clippy, test)
 
-## Etapa 1 — Configuração em Lua (`olwm-config`)
+## Etapa 1 — Configuração em Lua (`clover-config`)
 - [x] 1.1 Estrutura `Config` com padrões (geral, tema, janelas, tiling, atalhos, painel, papel de parede, autostart)
-- [x] 1.2 Carregar `~/.config/olwm/config.lua` (tabela retornada mesclada sobre os padrões; erros não derrubam o WM)
-- [x] 1.3 Gerar o arquivo padrão comentado quando não existir (`olwm --write-default-config`)
+- [x] 1.2 Carregar `~/.config/clover/config.lua` (tabela retornada mesclada sobre os padrões; erros não derrubam o WM)
+- [x] 1.3 Gerar o arquivo padrão comentado quando não existir (`clover --write-default-config`)
 - [x] 1.4 Atalhos: parser `Mod4+Shift+q` → combinação; conjuntos `global`, `float`, `tiling` (padrões do i3)
 - [x] 1.5 Recarregar ao salvar (checagem da data do arquivo a cada 1 s) e pelo atalho `Mod4+Shift+c`
 
 ## Etapa 2 — Compositor base (Smithay)
 - [x] 2.1 Laço de eventos, display Wayland, socket, `WAYLAND_DISPLAY`
-- [x] 2.2 Backend winit (olwm numa janela, para desenvolvimento)
+- [x] 2.2 Backend winit (clover numa janela, para desenvolvimento)
 - [x] 2.3 Protocolos: compositor, shm, xdg-shell, xdg-decoration, seat, output, data-device, viewporter
 - [x] 2.4 Teclado e mouse; foco por clique; atalhos globais
 - [~] 2.5 Backend DRM/KMS + libinput + libseat (sessão de verdade), vários monitores — implementado e compilando; caminho de desenho testado no headless; **falta o teste do usuário numa TTY** (não dá para testar sem tomar a tela, regra 17)
-- [~] 2.6 Xwayland (decisão D12: pelo `xwayland-satellite`; o olwm já o inicia e passa o `DISPLAY` — falta instalar o satellite, etapa 13, e testar com um app X11)
-- [x] 2.7 layer-shell (o painel, o papel de parede e os menus do olwm são desenhados pelo compositor, D13; o protocolo serve aos programas de terceiros: mako, wofi, waybar, swaybg)
-- [x] 2.8 Testes automáticos **sem tela** (regra 17): backend `--headless` (GPU pelo render node), comandos de depuração (`OLWM_DEBUG_CTL`), `tools/ui-test.py` + cenários `tests/ui/*.scn`, app `olwm-testclient`
+- [~] 2.6 Xwayland (decisão D12: pelo `xwayland-satellite`; o clover já o inicia e passa o `DISPLAY` — falta instalar o satellite, etapa 13, e testar com um app X11)
+- [x] 2.7 layer-shell (o painel, o papel de parede e os menus do clover são desenhados pelo compositor, D13; o protocolo serve aos programas de terceiros: mako, wofi, waybar, swaybg)
+- [x] 2.8 Testes automáticos **sem tela** (regra 17): backend `--headless` (GPU pelo render node), comandos de depuração (`CLOVER_DEBUG_CTL`), `tools/ui-test.py` + cenários `tests/ui/*.scn`, app `clover-testclient`
 
 ## Etapa 3 — Modo float estilo Windows 10 ✅
 - [x] 3.1 Decorações do servidor: barra de título preta, título, botões minimizar/maximizar/fechar (ícones de traço fino), fechar vermelho no hover
@@ -49,9 +49,9 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 4.7 Alternar float ⇄ tiling em tempo real sem perder janelas
 - [x] 4.8 Tela "Shortcuts" nas Configurações: ver, mudar, criar, tirar e voltar aos padrões (grava no `settings.lua`; o `config.lua` vence)
 
-## Etapa 5 — Toolkit próprio (`olwm-draw` + `olwm-ui`) ✅
+## Etapa 5 — Toolkit próprio (`clover-draw` + `clover-ui`) ✅
 - [x] 5.1 Desenho: retângulos, traços de 1 px, texto (`cosmic-text`), ícones dos botões
-- [x] 5.2 Cliente Wayland (smithay-client-toolkit): janelas com a barra do olwm, teclado (com repetição), mouse, rolagem, escala (layer-shell não é preciso: o painel é do compositor, D13)
+- [x] 5.2 Cliente Wayland (smithay-client-toolkit): janelas com a barra do clover, teclado (com repetição), mouse, rolagem, escala (layer-shell não é preciso: o painel é do compositor, D13)
 - [x] 5.3 Widgets flat Win10 — título, texto, botão (normal e destaque), interruptor, caixa de seleção, rádio, deslizante, campo de texto, item de lista, item do menu lateral, separador, área com rolagem (com barra), imagem, abas, menu suspenso, árvore, seletor de arquivo
 - [x] 5.4 Tema lido do `config.lua` (cores novas `window`, `control`... e a de destaque)
 
@@ -71,7 +71,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 8.1 Modos esticar, ajustar, preencher, centralizar (JPEG e PNG)
 - [x] 8.2 Um por monitor, o mesmo para todos, ou um só panorâmico cobrindo todos (testados com dois monitores sem tela)
 
-## Etapa 9 — Configurações (app `olwm-settings`; grava no `settings.lua`, D15) ✅
+## Etapa 9 — Configurações (app `clover-settings`; grava no `settings.lua`, D15) ✅
 - [x] 9.1 Wi-Fi (ligar, listar, conectar com senha), rede (estado), Bluetooth (ligar, conectar aparelhos pareados); som (volume, mudo)
 - [x] 9.2 Visual: papel de parede (caminho ou seletor de arquivos, encaixe, vários monitores), cor de destaque, painel (posição, mostrar), fonte e tamanho
 - [x] 9.3 Teclado (layout, repetição), mouse, touchpad, atalhos (editar na página Shortcuts)
@@ -79,21 +79,21 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 9.5 Contas: listar, trocar a senha, adicionar/remover (terminal com sudo à vista)
 - [x] 9.6 Programas que iniciam com a sessão (adicionar/remover)
 
-## Etapa 10 — Gerenciador de arquivos (`olwm-files`) ✅
+## Etapa 10 — Gerenciador de arquivos (`clover-files`) ✅
 - [x] 10.1 Navegar: acesso rápido (pastas do usuário, lixeira, raiz), voltar/avançar/subir, endereço
 - [x] 10.2 Lista em detalhes (nome, data, tipo, tamanho), pastas primeiro, itens ocultos
 - [x] 10.3 Abrir (duplo clique/Enter; arquivos com `xdg-open`), nova pasta, renomear (F2), apagar para a lixeira (Delete)
-- [x] 10.4 Copiar/recortar/colar, arrastar, ícones grandes, miniaturas de imagens (também seleção de vários itens; colar entre o olwm-files e outros gerenciadores pela área de transferência)
+- [x] 10.4 Copiar/recortar/colar, arrastar, ícones grandes, miniaturas de imagens (também seleção de vários itens; colar entre o clover-files e outros gerenciadores pela área de transferência)
 - [x] 10.5 Restaurar e esvaziar a lixeira
 - [x] 10.6 Visual da imagem do usuário (Explorador do Windows 10 escuro): faixa recolhida, abas de pastas, tela This PC com os discos e o espaço livre, Quick access com pastas fixadas
-## Etapa 11 — Central de apps (`olwm-appcenter`; apt / dnf / pacman / zypper) ✅
+## Etapa 11 — Central de apps (`clover-appcenter`; apt / dnf / pacman / zypper) ✅
 - [x] 11.1 Detectar o gerenciador da distro; buscar (sem travar a janela); mostrar o que já está instalado
 - [x] 11.2 Instalar, remover e atualizar tudo pelo terminal com `sudo` à vista
 - [x] 11.3 Ícones e descrições dos apps (AppStream), categorias; instalar sem terminal (agente do polkit, D22)
-## Etapa 12 — Tela de login própria + gerenciamento de sessão (D18: greetd + `olwm-greeter`)
-- [x] 12.1 `olwm --greeter`: modo quiosque (sem painel, menu e atalhos; a tela de login em tela cheia; o olwm termina junto)
-- [x] 12.2 `olwm-greeter`: conta (inicial), nome, senha, outras contas, escolha da sessão, reiniciar/desligar; protocolo do greetd
-- [x] 12.3 Sessão: `olwm-session` (ambiente + D-Bus), `olwm.desktop`, exemplo de config do greetd
+## Etapa 12 — Tela de login própria + gerenciamento de sessão (D18: greetd + `clover-greeter`)
+- [x] 12.1 `clover --greeter`: modo quiosque (sem painel, menu e atalhos; a tela de login em tela cheia; o clover termina junto)
+- [x] 12.2 `clover-greeter`: conta (inicial), nome, senha, outras contas, escolha da sessão, reiniciar/desligar; protocolo do greetd
+- [x] 12.3 Sessão: `clover-session` (ambiente + D-Bus), `clover.desktop`, exemplo de config do greetd
 - [x] 12.4 Bloquear a tela (`Super+L`, menu Iniciar → Lock, antes do Sleep), senha pelo PAM (dlopen)
 - [ ] 12.5 Testar com o greetd de verdade (depois da instalação, etapa 13)
 ## Etapa 13 — Instalação e empacotamento
@@ -102,9 +102,9 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 13.3 `--destdir`/`--prefix` para empacotar; teste da instalação no `check.sh`
 - [ ] 13.4 CI que gera pacotes prontos (.deb/.rpm/PKGBUILD) — combinado para o final
 
-## Etapa 14 — Terminal próprio (`olwm-terminal`, regra 16) ✅
+## Etapa 14 — Terminal próprio (`clover-terminal`, regra 16) ✅
 - [x] 14.1 Decidir com o usuário: núcleo do terminal (parser VT/xterm) escrito do zero ou com crate pronto (do zero, D19)
 - [x] 14.2 Emulação completa para o nvim: cores 24 bits, tela alternativa, mouse, bracketed paste, cursor em formas, títulos, OSC 52 (área de transferência)
 - [x] 14.3 Nerd Font (glifos largos e ícones), ligaduras opcionais (`ligatures`), fallback de fontes
-- [x] 14.4 Configuração em `~/.config/olwm/terminal.lua` (fonte, cores, atalhos, rolagem, opacidade não: visual flat)
+- [x] 14.4 Configuração em `~/.config/clover/terminal.lua` (fonte, cores, atalhos, rolagem, opacidade não: visual flat)
 - [x] 14.5 Rolagem, seleção, copiar/colar, abas ou janelas, desempenho (leve) — janelas (Ctrl+Shift+N, na mesma pasta), sem abas

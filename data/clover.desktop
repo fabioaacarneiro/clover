@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=clover
+Comment=Windows 10 style floating windows and i3 style tiling
+Exec=clover-session
+Type=Application
+DesktopNames=clover

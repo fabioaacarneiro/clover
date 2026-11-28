@@ -2,11 +2,19 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.12.6 — 2026-11-28
+- **Novo nome: Clover** (trevo de quatro folhas; antes `olwm`, decisão D24). Crates,
+  programas (`clover`, `clover-files`, `clover-terminal`...), pasta de configuração
+  (`~/.config/clover`), variáveis (`CLOVER_*`), sessão (`clover.desktop`,
+  `clover-session`) e PAM (`/etc/pam.d/clover`).
+- Botão Iniciar com um trevo de quatro folhas desenhado por código, no lugar do anel.
+- Código publicado em `github.com/fabioaacarneiro/clover`.
+
 ## v0.12.5 — 2026-11-28
 - **As peças do compositor também pela placa de vídeo** (decisão D23): barras de
   título (float e tiling), painel, controle de volume, menu Iniciar, calendário, menu
   da bandeja, Alt+Tab e tela de bloqueio são descritos em listas de desenho
-  (`olwm-draw`) e viram elementos da placa (`olwm/src/list_render.rs`): retângulos
+  (`clover-draw`) e viram elementos da placa (`clover/src/list_render.rs`): retângulos
   de cor sólida direto na placa; cada texto e cada símbolo vira uma textura uma vez
   só e é reaproveitado (antes, a peça inteira era redesenhada no processador a cada
   mudança de cursor em cima dela). Identificadores estáveis: a tela só redesenha o
@@ -16,22 +24,22 @@ Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão 
   troca) e a seta do mouse (plano próprio da placa).
 
 ## v0.12.4 — 2026-11-28
-- **Os apps do olwm desenham pela placa de vídeo** (decisão D23): `olwm-ui/src/gpu.rs`,
+- **Os apps do clover desenham pela placa de vídeo** (decisão D23): `clover-ui/src/gpu.rs`,
   OpenGL ES 2 pelo EGL (`khronos-egl` carregando a libEGL na hora, `wayland-egl`,
   `glow`). Retângulos direto na placa; texto e letras do terminal rasterizados uma vez
   num atlas e só copiados depois; ícones como texturas guardadas pelo conteúdo;
   áreas que rolam com a tesoura da placa. Vale para Configurações, arquivos, central
   de apps, terminal, janela de senha e tela de login.
-- Plano B automático: sem placa (ou com `OLWM_UI_SOFTWARE=1`), a mesma lista é
+- Plano B automático: sem placa (ou com `CLOVER_UI_SOFTWARE=1`), a mesma lista é
   desenhada no processador. O log do app diz qual ("drawing on the GPU").
 - Cenário novo `31-ui-software` (a galeria pelo plano B). Todos os outros cenários
   agora conferem os pixels desenhados pela placa.
 
 ## v0.12.3 — 2026-11-28
-- Começo do desenho pela placa de vídeo (decisão D23): `olwm-draw::draw_list` — a
+- Começo do desenho pela placa de vídeo (decisão D23): `clover-draw::draw_list` — a
   tela vira uma lista de pedidos (retângulos, texto, imagens, máscaras, recortes) e
   `DrawList::paint` desenha a mesma lista no processador (plano B e testes). O
-  `olwm-ui` e o terminal passam a gravar na lista; por enquanto a janela ainda pinta
+  `clover-ui` e o terminal passam a gravar na lista; por enquanto a janela ainda pinta
   no processador.
 - `Text::measure` guarda as medidas (os widgets medem os mesmos rótulos a cada
   quadro); `Text::mask` (uma linha como máscara, para o atlas da placa).
@@ -43,7 +51,7 @@ Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão 
 - **linux-dmabuf**: apps que desenham na placa de vídeo (Firefox, Chromium, Electron,
   jogos, players de vídeo) entregam o quadro direto da placa ao compositor. Antes, sem
   o protocolo, o Mesa desses apps caía no llvmpipe (OpenGL emulado no processador).
-  O olwm anuncia os formatos e a placa (render node, versão 4 do protocolo) nos três
+  O clover anuncia os formatos e a placa (render node, versão 4 do protocolo) nos três
   backends.
 - `tools/ui-test.py`: `require PROGRAMA` (pula o cenário sem ele) e `expect-file-not`.
 - Cenário novo `30-gpu-apps` (`eglinfo` usando a placa, não o llvmpipe; engrenagens
@@ -58,20 +66,20 @@ Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão 
   símbolos seguidos (`->`, `!=`, `===`, `<=`, `=>`...) com o mesmo estilo são
   desenhados de uma vez pela fonte, que junta os que ela conhece (JetBrains Mono,
   Fira Code...). Desligadas por padrão.
-- `olwm-draw`: `Text::text_mask` (um texto inteiro numa máscara).
+- `clover-draw`: `Text::text_mask` (um texto inteiro numa máscara).
 
 ## v0.11.0 — 2026-11-19
 - **Etapa 8 concluída** (papel de parede; MINOR = 11 etapas fechadas).
-- Backend sem tela com vários monitores: `OLWM_HEADLESS_OUTPUTS=2` cria monitores lado
+- Backend sem tela com vários monitores: `CLOVER_HEADLESS_OUTPUTS=2` cria monitores lado
   a lado (`HEADLESS-1`, `HEADLESS-2`...); a captura junta todos numa imagem.
 - Cenário novo `29-multi-monitor`: papel de parede `per_output` (um em cada),
   `span` (um só cobrindo os dois) e `same` (o mesmo em cada).
 
 ## v0.10.0 — 2026-11-19
 - **Etapa 11 concluída** (central de apps; MINOR = 10 etapas fechadas).
-- **Agente do polkit** (decisão D22), crate novo `olwm-polkit`:
-  `olwm-polkit-agent` (registrado no polkit pelo D-Bus do sistema; o olwm o inicia na
-  sessão) e a janela `olwm-polkit-dialog` ("Do you want to allow this action?": a
+- **Agente do polkit** (decisão D22), crate novo `clover-polkit`:
+  `clover-polkit-agent` (registrado no polkit pelo D-Bus do sistema; o clover o inicia na
+  sessão) e a janela `clover-polkit-dialog` ("Do you want to allow this action?": a
   mensagem, o comando que vai rodar como root, a ação, o usuário — menu suspenso
   quando o grupo de administradores tem mais de um —, a senha, Yes/No; senha errada
   avisa e deixa tentar de novo). A senha vai direto para o `polkit-agent-helper-1`.
@@ -87,7 +95,7 @@ Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão 
   0, 1, 3, 4, 5, 6, 7, 9, 10).
 
 ## v0.7.3 — 2026-11-19
-- `olwm-ui`: widgets novos — **abas** (`tabs`, sublinhado na cor de destaque), **menu
+- `clover-ui`: widgets novos — **abas** (`tabs`, sublinhado na cor de destaque), **menu
   suspenso** (`dropdown`, a lista abre embaixo com rolagem), **linha de árvore**
   (`tree_node`, setinha que abre/fecha) e **seletor de arquivo** (`FileChooser`, como
   um diálogo dentro da janela: Up, pastas, duplo clique, Open/Cancel). Galeria com a
@@ -100,13 +108,13 @@ Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão 
 
 ## v0.7.2 — 2026-11-19
 - **layer-shell** (wlr-layer-shell): programas de terceiros presos às bordas da tela
-  funcionam no olwm — avisos (mako, dunst), lançadores (wofi, fuzzel), barras (waybar),
-  papéis de parede (swaybg). Ordem de desenho: menus do olwm → Overlay → painel → Top
-  → janelas → Bottom → Background → papel de parede do olwm. A borda reservada por uma
+  funcionam no clover — avisos (mako, dunst), lançadores (wofi, fuzzel), barras (waybar),
+  papéis de parede (swaybg). Ordem de desenho: menus do clover → Overlay → painel → Top
+  → janelas → Bottom → Background → papel de parede do clover. A borda reservada por uma
   barra ("zona exclusiva") vale para maximizar, Aero Snap e tiling. O mouse chega à
   superfície da frente; quem pede o teclado só para si (lançadores) recebe o foco ao
   aparecer, e as outras ao serem clicadas; ao fechar, o foco volta para a janela.
-- `olwm-testclient --layer CAMADA [--anchor ...] [--exclusive N] [--keyboard ...]`.
+- `clover-testclient --layer CAMADA [--anchor ...] [--exclusive N] [--keyboard ...]`.
 - Cenário novo `27-layer-shell`.
 
 ## v0.7.1 — 2026-11-19
@@ -130,22 +138,22 @@ Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão 
     Trash; cores do Explorador escuro (lista `#202020`, painel `#191919`, abas em
     preto); barra de estado `12 items │ 1 item selected │`.
 - Opções novas no `config.lua`: `files.start`, `files.quick_access`, `files.show_hidden`.
-- `olwm-ui`: barra de rolagem (cinza, arrastável) nas áreas que rolam; campo de texto
+- `clover-ui`: barra de rolagem (cinza, arrastável) nas áreas que rolam; campo de texto
   sem moldura (`text_input_frameless`).
-- Testes: discos inventados com `OLWM_SYSTEM_BACKEND=fake`; cenários `17-files` (faixa
+- Testes: discos inventados com `CLOVER_SYSTEM_BACKEND=fake`; cenários `17-files` (faixa
   recolhida, This PC com a barra, tirar do Quick access, abas) e `24-files-clipboard`
   refeitos para o layout novo.
 
 ## v0.7.0 — 2026-11-18
 - **Etapa 6 concluída** (painel; MINOR = 7 etapas fechadas).
-- Bandeja (StatusNotifierItem, decisão D21): crate novo `olwm-tray` (zbus 5, API
-  síncrona, em threads). O olwm é o vigia (`org.kde.StatusNotifierWatcher`) e o
+- Bandeja (StatusNotifierItem, decisão D21): crate novo `clover-tray` (zbus 5, API
+  síncrona, em threads). O clover é o vigia (`org.kde.StatusNotifierWatcher`) e o
   anfitrião: os ícones dos apps aparecem no painel antes dos indicadores (do tema pelo
   nome, da pasta do app ou a imagem em pixels; os "Passive" ficam escondidos).
   Clique esquerdo ativa o app, o do meio faz a ação secundária e o direito abre o menu
   do app (dbusmenu), desenhado pelo compositor no estilo do Windows 10 escuro, com
   submenus ("‹ Back"), marcas e linhas desativadas; Esc ou clique fora fecha.
-- `olwm-draw`: `menu.rs` (menu de contexto), `image::from_rgba`, ícone da bandeja no
+- `clover-draw`: `menu.rs` (menu de contexto), `image::from_rgba`, ícone da bandeja no
   painel.
 - Testes: cada cenário roda num `dbus-daemon` próprio (nunca no D-Bus da sessão);
   comandos `right-click` e `middle-click`; exemplos `tray_testitem` e `tray_dump`;
@@ -166,9 +174,9 @@ Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão 
   `Win11-dark`. Pastas especiais (pessoal, Documents, Downloads, lixeira cheia/vazia),
   tipos de arquivo pela extensão (`kinds.rs`), ícones das ações na faixa. O painel e o
   menu Iniciar também passam a usar o tema.
-- `olwm_apps::find_icon` procura em todos os contextos do tema e segue `Inherits=`.
-- `olwm-draw`: `resvg` com `raster-images` (SVGs com imagem embutida).
-- `olwm-ui`: `ui.allocate_tight` (linhas coladas).
+- `clover_apps::find_icon` procura em todos os contextos do tema e segue `Inherits=`.
+- `clover-draw`: `resvg` com `raster-images` (SVGs com imagem embutida).
+- `clover-ui`: `ui.allocate_tight` (linhas coladas).
 - `tools/install.sh --help` não imprime mais a linha `set -euo pipefail`.
 - Cenários `17-files` e `24-files-clipboard` refeitos para o layout novo (com um tema
   de ícones falso conferindo que as pastas usam o tema).
@@ -186,7 +194,7 @@ Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão 
   clicar num app abre os detalhes (ícone grande, descrição, categorias, pacote);
   página **Categories** (áudio e vídeo, desenvolvimento, jogos, gráficos...).
   "Instalado" vem do gerenciador (`dpkg-query` só com `ii`, `rpm -qa`, `pacman -Qq`).
-- `olwm-ui`: `ui.paragraph` (texto quebrado em linhas na largura).
+- `clover-ui`: `ui.paragraph` (texto quebrado em linhas na largura).
 - `tools/install.sh` instala o pacote `appstream`.
 
 ## v0.6.0 — 2026-11-17
@@ -202,26 +210,26 @@ Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão 
   (os dois modos, float, tiling e o modo de redimensionar). Grava em `settings.lua`
   (`keys.tiling["Mod4+u"] = "..."`, `false` tira um padrão); o que o `config.lua`
   define aparece como "Set in config.lua". A combinação é conferida pelo mesmo leitor
-  do olwm (`olwm_config::check_binding`).
-- `olwm-ui`: os campos de texto aplicam as teclas na ordem (`Input::typing`): vários
+  do clover (`clover_config::check_binding`).
+- `clover-ui`: os campos de texto aplicam as teclas na ordem (`Input::typing`): vários
   BackSpace e letras no mesmo quadro davam errado (só um caractere era apagado).
-- Cenários: comando `combo Mod4+y` (um atalho do olwm, como apertar as teclas);
+- Cenários: comando `combo Mod4+y` (um atalho do clover, como apertar as teclas);
   cenário novo `25-shortcuts`.
 
 ## v0.4.0 — 2026-11-17
 - **Etapa 10 concluída** (gerenciador de arquivos; MINOR = 4 etapas fechadas).
-- `olwm-files`: escolher vários itens (Ctrl+clique, Shift+clique, Ctrl+A); Cut, Copy e
+- `clover-files`: escolher vários itens (Ctrl+clique, Shift+clique, Ctrl+A); Cut, Copy e
   Paste (botões e Ctrl+X/C/V) copiando ou movendo numa thread, com "nome - Copy" ao
   colar na mesma pasta; arrastar itens para uma pasta da lista ou do acesso rápido
   (move; com Ctrl, copia; na lixeira, apaga); modo "Large icons" com miniaturas das
   fotos JPEG/PNG (numa thread); na lixeira, "Original location", Restore, Delete
   permanently e Empty trash (com pergunta). Título "Trash" na lixeira.
-- `olwm-ui`: a área de transferência leva listas de arquivos
+- `clover-ui`: a área de transferência leva listas de arquivos
   (`x-special/gnome-copied-files`, `text/uri-list`, recortar do KDE), para copiar e
   colar com outros gerenciadores de arquivos (`ui.copy_files`,
   `ui.request_paste_files`, `Input::pasted_files`); `ui.draw_image`; `ctrl_pressed`
   público.
-- `olwm-draw`: `image::thumbnail`.
+- `clover-draw`: `image::thumbnail`.
 - `tools/ui-test.py`: `png home/...` cria a imagem no HOME de teste.
 - Cenário novo `24-files-clipboard`.
 
@@ -229,10 +237,10 @@ Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão 
 Correções do primeiro teste na sessão de verdade (pela tela de login):
 - Seta do mouse aos saltos (touchpad "absurdamente lento"): mexer o ponteiro não
   pedia um quadro novo, e a seta só andava quando outra coisa redesenhava a tela.
-- Apps iniciados pelo D-Bus/systemd (gnome-terminal, Nautilus) não abriam: o olwm
+- Apps iniciados pelo D-Bus/systemd (gnome-terminal, Nautilus) não abriam: o clover
   agora publica `WAYLAND_DISPLAY`, `XDG_CURRENT_DESKTOP` etc. com
   `dbus-update-activation-environment --systemd` (`session_env.rs`, só na sessão DRM).
-- `olwm-session`: log em `~/.local/state/olwm/session.log` (o anterior em `.old`);
+- `clover-session`: log em `~/.local/state/clover/session.log` (o anterior em `.old`);
   variáveis para Firefox, Electron (VS Code), Qt, SDL e Java usarem Wayland (sem o
   xwayland-satellite não há X11); D-Bus próprio com o script inteiro dentro dele.
 - Vblank: a rede de segurança recomeçava a tela a cada segundo mesmo com o quadro
@@ -256,7 +264,7 @@ Correções do primeiro teste na sessão de verdade (pela tela de login):
   caminhos inteiros; Shift seleciona mesmo com o mouse pedido pelo programa), copiar
   (`ctrl+shift+c`) e colar (`ctrl+shift+v`, entre marcadores quando o programa pede);
   o OSC 52 (`"+y` do nvim) vai para a área de transferência.
-- `olwm-ui`: área de transferência do Wayland para todos os apps (`ui.copy`,
+- `clover-ui`: área de transferência do Wayland para todos os apps (`ui.copy`,
   `ui.request_paste`, `Input::pasted`), lida e escrita em threads (sem `unsafe`); os
   campos de texto ganham Ctrl+V e Ctrl+C.
 - **Segurança**: campo de senha `password_input` (mostra `•`, não copia). A tela de
@@ -266,7 +274,7 @@ Correções do primeiro teste na sessão de verdade (pela tela de login):
   `23-terminal-clipboard` (copiar numa janela, colar em outra; OSC 52).
 
 ## v0.3.12 — 2026-11-16
-- Etapa 14 (terminal, regra 16, decisão D19): `olwm-terminal`, com o núcleo escrito do
+- Etapa 14 (terminal, regra 16, decisão D19): `clover-terminal`, com o núcleo escrito do
   zero (inspirado no terminal do mide): parser VT500 (UTF-8, CSI, OSC), telas normal e
   alternativa, histórico, região de rolagem, cores de 16/256/24 bits, negrito, itálico,
   sublinhado (inclusive o curvo do nvim), caracteres largos, desenho de linhas do VT100,
@@ -275,14 +283,14 @@ Correções do primeiro teste na sessão de verdade (pela tela de login):
 - Janela com desenho célula por célula e cache de caracteres; rodinha rola o histórico
   (ou manda ao programa / setas na tela alternativa); atalhos: fonte maior/menor,
   rolar página, nova janela na mesma pasta. Fecha quando o shell termina.
-- `~/.config/olwm/terminal.lua` (`olwm_config::terminal`): fonte, tamanho, altura da
+- `~/.config/clover/terminal.lua` (`clover_config::terminal`): fonte, tamanho, altura da
   linha, margem, tamanho inicial, histórico, shell, cursor, cores e atalhos;
-  `olwm-terminal --write-default-config` e `olwm --write-default-config` criam o arquivo.
-- `olwm-terminal` é o primeiro terminal do `terminal = "auto"`, vem fixado no menu
+  `clover-terminal --write-default-config` e `clover --write-default-config` criam o arquivo.
+- `clover-terminal` é o primeiro terminal do `terminal = "auto"`, vem fixado no menu
   Iniciar (com Explorer e Settings) e é instalado pelo `tools/install.sh`.
-- `olwm-ui`: `Waker` (acordar a janela de outra thread), teclas completas
+- `clover-ui`: `Waker` (acordar a janela de outra thread), teclas completas
   (`KeyPress`), todos os botões do mouse, foco da janela e título que muda.
-- `olwm-draw`: máscara de um caractere (`glyph_mask`) e largura de célula.
+- `clover-draw`: máscara de um caractere (`glyph_mask`) e largura de célula.
 - `tools/ui-test.py`: linha `write CAMINHO TEXTO`. Cenário novo `22-terminal`.
 - `04-tiling` espera mais pelas janelas (falhava com a máquina ocupada).
 
@@ -292,15 +300,15 @@ Correções do primeiro teste na sessão de verdade (pela tela de login):
   nem mouse; a senha é conferida pelo PAM (`libpam.so.0` carregada na hora, sem o
   pacote de desenvolvimento) em segundo plano. Bloqueia com `lock` (`Super+L` no
   float), menu Iniciar → energia → Lock, e antes do Sleep.
-- `olwm-system::pam` (único lugar com chamadas a C, comentadas).
+- `clover-system::pam` (único lugar com chamadas a C, comentadas).
 - `tools/install.sh` instala por padrão todas as dependências (compilar, login,
   rede, Bluetooth, som, fontes, Xwayland) e o xwayland-satellite; `--no-deps`,
-  `--no-x11`; instala o `/etc/pam.d/olwm`.
+  `--no-x11`; instala o `/etc/pam.d/clover`.
 - Cenário novo `21-lock`.
 
 ## v0.3.10 — 2026-11-16
 - Etapa 13 (instalação): `tools/install.sh` compila e instala os programas, o
-  `olwm-session`, a sessão (`wayland-sessions/olwm.desktop`), os `.desktop` dos apps
+  `clover-session`, a sessão (`wayland-sessions/clover.desktop`), os `.desktop` dos apps
   (Settings, File Explorer, App Center — aparecem no menu Iniciar) e o exemplo do
   greetd; `--deps` (apt/dnf/pacman), `--greetd` (com backup do arquivo anterior),
   `--x11` (xwayland-satellite), `--uninstall`, `--destdir`/`--prefix`.
@@ -308,29 +316,29 @@ Correções do primeiro teste na sessão de verdade (pela tela de login):
   `tools/check.sh`. README com as instruções.
 
 ## v0.3.9 — 2026-11-16
-- Etapa 12 (tela de login, decisão D18): `olwm --greeter` (modo quiosque: sem painel,
-  menu nem atalhos, a tela de login em tela cheia, o olwm termina junto) e o app
-  `olwm-greeter` no estilo do Windows 10: círculo com a inicial, nome, senha (Enter ou
+- Etapa 12 (tela de login, decisão D18): `clover --greeter` (modo quiosque: sem painel,
+  menu nem atalhos, a tela de login em tela cheia, o clover termina junto) e o app
+  `clover-greeter` no estilo do Windows 10: círculo com a inicial, nome, senha (Enter ou
   seta), outras contas, escolha da sessão instalada, Restart/Shut down; conversa com o
   greetd pelo protocolo JSON dele (o login roda em segundo plano).
-- Sessão: `data/olwm-session` (ambiente + `dbus-run-session`), `olwm.desktop` usa o
+- Sessão: `data/clover-session` (ambiente + `dbus-run-session`), `clover.desktop` usa o
   script, exemplo `data/greetd/config.toml`.
-- `olwm-system::users` (contas, antes nas Configurações); `olwm-apps::sessions`;
-  `olwm-ui`: `region`/`area_rect`.
+- `clover-system::users` (contas, antes nas Configurações); `clover-apps::sessions`;
+  `clover-ui`: `region`/`area_rect`.
 - Testes: `args`/`expect-exit` no executor; cenário `20-greeter` (senha errada, troca
   de conta, login aceito); protocolo testado contra um greetd simulado.
 
 ## v0.3.8 — 2026-11-16
 - Etapa 9 (Configurações): páginas novas **Display** (resolução, escala e
   ligar/desligar por monitor; o compositor escreve os monitores e modos em
-  `$XDG_RUNTIME_DIR/olwm-outputs-<socket>`), **Sound** (volume, mudo), **Network &
+  `$XDG_RUNTIME_DIR/clover-outputs-<socket>`), **Sound** (volume, mudo), **Network &
   Internet** (estado, ligar/desligar Wi-Fi, lista de redes, conectar com senha),
   **Bluetooth** (ligar/desligar, conectar/desconectar pareados) e **Accounts** (trocar
-  a senha, adicionar/remover contas pelo terminal). `olwm-settings <página>` abre
+  a senha, adicionar/remover contas pelo terminal). `clover-settings <página>` abre
   direto numa página (os ícones do painel usam isso).
 - Configurações reorganizadas (regra 18): uma página por arquivo em `pages/`, `Page`
   como enum, trabalho de fundo em `background.rs`.
-- `olwm-config`: módulo `outputs_info` (formato do arquivo dos monitores).
+- `clover-config`: módulo `outputs_info` (formato do arquivo dos monitores).
 - Cenários `16-settings` (todas as páginas novas, com os comandos conferidos no log
   do sistema falso) e `19-indicators` (o ícone de rede abre as Configurações).
 
@@ -341,71 +349,71 @@ Correções do primeiro teste na sessão de verdade (pela tela de login):
   código; os que o computador não tem somem. Clique na rede/Bluetooth abre as
   Configurações nessa página; clique no volume abre o controle (trilho arrastável,
   botão de mudo, número); a rodinha sobre o ícone muda o volume.
-- Crate novo `olwm-system` (`nmcli`, `bluetoothctl`, `wpctl`, `/sys`), lido em segundo
+- Crate novo `clover-system` (`nmcli`, `bluetoothctl`, `wpctl`, `/sys`), lido em segundo
   plano a cada 5 s.
-- Testes de interface sempre com o sistema "falso" (`OLWM_SYSTEM_BACKEND=fake`).
+- Testes de interface sempre com o sistema "falso" (`CLOVER_SYSTEM_BACKEND=fake`).
   Cenário novo `19-indicators`.
 
 ## v0.3.6 — 2026-11-16
-- Etapa 11 (central de apps `olwm-appcenter`, decisão D16): detecta apt, dnf, pacman
+- Etapa 11 (central de apps `clover-appcenter`, decisão D16): detecta apt, dnf, pacman
   ou zypper; busca em segundo plano (Enter ou botão) mostrando o que já está
   instalado; Install/Remove e "Update everything" abrem o terminal com o comando
-  `sudo` à vista. Modo de teste `OLWM_PKG_BACKEND=fake`.
-- `olwm-config`: `resolve_terminal` (antes só no compositor) e `terminal_command` (o
+  `sudo` à vista. Modo de teste `CLOVER_PKG_BACKEND=fake`.
+- `clover-config`: `resolve_terminal` (antes só no compositor) e `terminal_command` (o
   jeito de cada terminal receber um comando).
-- `olwm-ui`: `App::tick` (o app pede redesenho quando um trabalho de fundo termina);
+- `clover-ui`: `App::tick` (o app pede redesenho quando um trabalho de fundo termina);
   textos dentro de `row` ficam centralizados na altura dos botões.
 - Cenário novo `18-appcenter`.
 
 ## v0.3.5 — 2026-11-16
 - Testes: comandos `send-key`/`send-text` apertam teclas de verdade no app em foco
-  (pelo teclado do olwm; o código da tecla vem de um keymap próprio, sem `unsafe`) e
+  (pelo teclado do clover; o código da tecla vem de um keymap próprio, sem `unsafe`) e
   `expect-file` confere o conteúdo de um arquivo do teste. Com eles, os cenários
   passam a cobrir: renomear com F2/Backspace/Enter, Enter abre pasta, Delete apaga,
   Backspace sobe (`17-files`) e digitar/adicionar/remover um programa da inicialização
   conferindo o `settings.lua` (`16-settings`).
 
 ## v0.3.4 — 2026-11-16
-- Etapa 10 (gerenciador de arquivos `olwm-files`, Explorador do Windows 10 escuro):
+- Etapa 10 (gerenciador de arquivos `clover-files`, Explorador do Windows 10 escuro):
   acesso rápido (pasta pessoal, pastas do usuário pelo `user-dirs.dirs`, lixeira,
   sistema de arquivos), voltar/avançar/subir e barra de endereço, lista em detalhes
   (nome com ícone, data, tipo, tamanho em KB), pastas primeiro, itens ocultos; abrir
   com duplo clique ou Enter (arquivos pelo `xdg-open`), nova pasta (já renomeando),
   renomear (F2), apagar para a lixeira do freedesktop (Delete), Backspace sobe.
-- `olwm-ui`: duplo clique, F2, `key_pressed`, `typing`, `focus_text`, campos de texto
+- `clover-ui`: duplo clique, F2, `key_pressed`, `typing`, `focus_text`, campos de texto
   com identificador estável e largura escolhida, `cursor`/`set_cursor`, ícone de
-  pasta/arquivo. `olwm-draw`: ícones de pasta e arquivo desenhados por código.
+  pasta/arquivo. `clover-draw`: ícones de pasta e arquivo desenhados por código.
 - Testes de interface com `HOME` temporário (linhas `mkdir`/`touch`); cenário novo
   `17-files`.
 
 ## v0.3.3 — 2026-11-16
-- Etapa 9 (Configurações, decisão D15): app `olwm-settings` no estilo do Windows 10
+- Etapa 9 (Configurações, decisão D15): app `clover-settings` no estilo do Windows 10
   (menu à esquerda, página rolável à direita), gravando na hora em
-  `~/.config/olwm/settings.lua`: Personalization (papel de parede: caminho, encaixe,
+  `~/.config/clover/settings.lua`: Personalization (papel de parede: caminho, encaixe,
   vários monitores; cor de destaque; painel), Windows (modo ao iniciar, Aero Snap, foco
   seguindo o mouse, barras e espaçamentos do tiling), Mouse & touchpad, Keyboard
   (layout, repetição), Shortcuts (lista), Startup apps (adicionar/remover), About. O que
   o `config.lua` define aparece como "Set in config.lua" e não muda.
-- `olwm-config`: camadas padrões → `settings.lua` → `config.lua` (mescla em Lua);
+- `clover-config`: camadas padrões → `settings.lua` → `config.lua` (mescla em Lua);
   módulo `settings` (ler/gravar por caminhos). `--write-default-config` cria um
   `config.lua` quase vazio com exemplos e o `config-reference.lua` com todas as opções.
-- O olwm e os apps do `olwm-ui` relêem a configuração quando qualquer um dos dois
+- O clover e os apps do `clover-ui` relêem a configuração quando qualquer um dos dois
   arquivos muda (os apps acompanham as cores na hora).
 - Testes de interface mais robustos (espera até 10 s pela captura; captura que falta
   vira falha do cenário). Cenário novo `16-settings`.
 
 ## v0.3.2 — 2026-11-16
-- Etapa 5 (toolkit dos apps, decisão D14): crate `olwm-ui` no modo imediato. Janela
-  Wayland (barra do olwm, teclado com repetição, mouse, rolagem, escala) e widgets no
+- Etapa 5 (toolkit dos apps, decisão D14): crate `clover-ui` no modo imediato. Janela
+  Wayland (barra do clover, teclado com repetição, mouse, rolagem, escala) e widgets no
   visual do Windows 10 escuro: título, texto, botão e botão de destaque, interruptor
   (pílula), caixa de seleção, rádio, deslizante, campo de texto, item de lista, item do
   menu lateral (barra azul), separador, área com rolagem, imagem; layout com `row` e
   `sidebar`. Exemplo `gallery`.
-- `olwm-draw`: círculos e pílulas. Cores novas no tema para os apps: `window`,
+- `clover-draw`: círculos e pílulas. Cores novas no tema para os apps: `window`,
   `window_text`, `text_dim`, `control`, `control_hover`, `control_pressed`,
   `control_border`.
 - Testes: 4 de widgets sem Wayland (clique, interruptor, campo de texto, rolagem) e o
-  cenário `15-ui-gallery` (a galeria clicada de verdade dentro do olwm).
+  cenário `15-ui-gallery` (a galeria clicada de verdade dentro do clover).
 
 ## v0.3.1 — 2026-11-16
 - Etapa 8 (papel de parede, desenhado pelo compositor atrás de tudo): JPEG e PNG,
@@ -414,7 +422,7 @@ Correções do primeiro teste na sessão de verdade (pela tela de login):
   monitores), `per_output` (um por monitor, `wallpaper.outputs`) ou `span` (uma imagem
   panorâmica cobrindo todos). `~` no caminho vira a pasta do usuário. Muda ao salvar
   o config.
-- `olwm-draw`: `load_picture` (crate `image`, só JPEG/PNG) e `place`/`render_wallpaper`.
+- `clover-draw`: `load_picture` (crate `image`, só JPEG/PNG) e `place`/`render_wallpaper`.
 - Cenário novo `14-wallpaper` (linha `png` cria imagens de teste).
 
 ## v0.3.0 — 2026-11-16
@@ -460,7 +468,7 @@ Correções do primeiro teste na sessão de verdade (pela tela de login):
   A–Z com as letras dos grupos e ícones, rolagem pela rodinha, busca ao digitar (setas
   escolhem, Enter abre, Esc fecha), blocos dos apps fixados (`start_menu.pinned`).
   Clique fora fecha. Ícones da coluna desenhados por código.
-- `olwm-apps`: `launch_command` (tira `%f`, `%U`... do `Exec`) e `menu_entries`.
+- `clover-apps`: `launch_command` (tira `%f`, `%U`... do `Exec`) e `menu_entries`.
 - Opções novas: `start_menu.pinned`, `start_menu.height`.
 - Testes de interface isolados dos apps do computador (`XDG_DATA_DIRS` próprio; linha
   `app` cria apps de teste); comandos `type`/`key`; cenário `09-start-menu`.
@@ -474,14 +482,14 @@ Correções do primeiro teste na sessão de verdade (pela tela de login):
   config, atualiza a cada minuto); faixa de "mostrar a área de trabalho" (também
   `Super+D`). Áreas esquerda/centro/direita pelo config. Maximizar e o tiling usam a
   área sem o painel.
-- Novo crate `olwm-apps` (arquivos `.desktop` e busca de ícones nos temas); o
-  `olwm-draw` carrega ícones PNG e SVG (`resvg`) e desenha o painel.
+- Novo crate `clover-apps` (arquivos `.desktop` e busca de ícones nos temas); o
+  `clover-draw` carrega ícones PNG e SVG (`resvg`) e desenha o painel.
 - Opção nova `theme.icon_theme`.
 - Testes de interface: comandos gravados de forma atômica (um teste falhava às vezes);
   cenários antigos desligam o painel; cenário novo `08-panel`.
 
 ## v0.2.1 — 2026-11-16
-- Etapa 2.6 (apps X11, decisão D12): o olwm inicia o `xwayland-satellite` (se
+- Etapa 2.6 (apps X11, decisão D12): o clover inicia o `xwayland-satellite` (se
   instalado e `general.xwayland = true`) num display livre (`:1`, `:2`...) e passa o
   `DISPLAY` aos apps que abre. Sem o satellite, segue sem X11 e avisa no log.
 - Opção nova `general.xwayland` (true).
@@ -500,8 +508,8 @@ Correções do primeiro teste na sessão de verdade (pela tela de login):
 - Seta do mouse própria (desenhada por código, D8) e a seta pedida pelos apps.
 - Movimento relativo do mouse, limitado às telas.
 - `Mod+Shift+e` (sair) passa a valer nos dois modos (antes só no tiling).
-- Apps abertos pelo olwm recebem `XDG_CURRENT_DESKTOP=olwm` e `XDG_SESSION_TYPE=wayland`.
-- `data/olwm.desktop` (sessão para a tela de login).
+- Apps abertos pelo clover recebem `XDG_CURRENT_DESKTOP=clover` e `XDG_SESSION_TYPE=wayland`.
+- `data/clover.desktop` (sessão para a tela de login).
 - O headless usa o mesmo caminho de desenho por monitor do DRM.
 - Novos cenários: `06-config-reload`, `07-cursor`.
 
@@ -529,7 +537,7 @@ Correções do primeiro teste na sessão de verdade (pela tela de login):
   `windows.rs`), `bindings.rs` (atalhos), `backend/` (`winit`, `headless`). O arrasto
   virou uma struct só (`WindowGrab`), sem macro; funções longas foram divididas; a
   geometria da moldura ganhou medidas e constantes com nome.
-- `olwm-config`: tabelas e mescla dos atalhos em `keymap.rs`; combinações
+- `clover-config`: tabelas e mescla dos atalhos em `keymap.rs`; combinações
   normalizadas (`Super+Return`, `Mod4+Return` e `Mod+Return` são a mesma e o arquivo
   do usuário substitui o padrão); combinação repetida gera aviso; `mode` só aceita
   `default` e `resize` (enum `KeyMode`).
@@ -559,26 +567,26 @@ Correções do primeiro teste na sessão de verdade (pela tela de login):
   com o mouse no mesmo ponto da barra), minimizar (botão, `Super+Down`), fechar
   (botão, `Alt+F4`), `Alt+Tab` simples, cores ativa/inativa.
 - Backends: `--winit` (janela, para ver) e `--headless` (GPU fora da tela, para testes —
-  regra 17). Modo de depuração `OLWM_DEBUG_CTL` (captura de tela, mouse, ações).
+  regra 17). Modo de depuração `CLOVER_DEBUG_CTL` (captura de tela, mouse, ações).
 - Testes de interface sem tela: `tools/ui-test.py`, cenários `tests/ui/01-float-window`
-  e `02-hidpi`, app de teste `olwm-testclient`; integrados ao `tools/check.sh`.
+  e `02-hidpi`, app de teste `clover-testclient`; integrados ao `tools/check.sh`.
 - Corrigido: barra de título cortada (sem os botões) em escala fracionada.
 - CONTEXT.md ganhou as regras 16 (terminal próprio) e 17 (testes sem tela): etapa 14 e
   decisões D9/D10.
 
 ## v0.1.2 — 2026-11-16
-- Etapa 5.1 (toolkit próprio, desenho): crate `olwm-draw` com `tiny-skia` + `cosmic-text`.
+- Etapa 5.1 (toolkit próprio, desenho): crate `clover-draw` com `tiny-skia` + `cosmic-text`.
   Retângulos de borda viva, texto com "…" quando não cabe, ícones dos botões da barra
   de título (minimizar, maximizar, restaurar, fechar) desenhados por código em traços de
   1 px, e a barra de título completa do modo float (preta, botões de 46 px, fechar
   vermelho `#E81123` no hover), com teste de acerto do mouse nos botões e HiDPI.
-- Exemplo `cargo run -p olwm-draw --example titlebars -- saida.png`.
+- Exemplo `cargo run -p clover-draw --example titlebars -- saida.png`.
 - Versionamento corrigido (D6): `0.<etapas concluídas>.<mudança>`.
 
 ## v0.1.1 — 2026-11-16
-- Etapa 1 (configuração em Lua): crate `olwm-config` com Lua 5.4 embutido (`mlua`,
+- Etapa 1 (configuração em Lua): crate `clover-config` com Lua 5.4 embutido (`mlua`,
   `vendored`). O `config.lua` retorna uma tabela mesclada sobre os padrões; erros não
-  derrubam o olwm (padrões + mensagem). Seções: `general`, `theme` (cores do Windows 10
+  derrubam o clover (padrões + mensagem). Seções: `general`, `theme` (cores do Windows 10
   escuro sem efeitos), `float`, `tiling`, `input`, `outputs`, `wallpaper` (`same`,
   `per_output`, `span`; `fill`, `fit`, `stretch`, `center`), `panel` (áreas esquerda,
   centro, direita), `autostart`, `keys` (`global`, `float` = Windows 10, `tiling` = i3,
@@ -586,9 +594,9 @@ Correções do primeiro teste na sessão de verdade (pela tela de login):
 - Atalhos no estilo do i3: parser de combinações (`Mod+Shift+q`) e de ações
   (`exec`, `focus`, `move`, `split`, `layout`, `workspace`, `resize`, `layout_mode`,
   `snap`, `switch_window`...).
-- `olwm --write-default-config` e `olwm --check-config`.
+- `clover --write-default-config` e `clover --check-config`.
 
 ## v0.0.1 — 2026-11-16
-- Fundação do projeto (etapa 0): repositório git, workspace Cargo com os crates `olwm`,
-  `olwm-config` e `olwm-draw`, documentos de controle em `agents/` (`PLAN.md`,
+- Fundação do projeto (etapa 0): repositório git, workspace Cargo com os crates `clover`,
+  `clover-config` e `clover-draw`, documentos de controle em `agents/` (`PLAN.md`,
   `COMPLETED.md`, `DECISIONS.md`, `NOTES.md`), `CLAUDE.md` e `tools/check.sh`.

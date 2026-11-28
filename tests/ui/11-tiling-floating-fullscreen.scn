@@ -1,9 +1,9 @@
 # Tiling: janela flutuante (Mod+Shift+space), alternar o foco entre as camadas
 # (Mod+space) e tela cheia (Mod+f) cobrindo também o painel. Área útil 1280x760.
 config return { general = { mode = "tiling" } }
-exec olwm-testclient --title "A" --color AA0000
+exec clover-testclient --title "A" --color AA0000
 sleep 0.6
-exec olwm-testclient --title "B" --color 00AA00
+exec clover-testclient --title "B" --color 00AA00
 sleep 0.8
 
 # B flutua: 60% da área (768x456) no meio, com a barra do Windows; A ocupa tudo.

@@ -1,6 +1,6 @@
-# A seta do mouse da sessão de verdade (desenhada pelo olwm): branca com contorno
+# A seta do mouse da sessão de verdade (desenhada pelo clover): branca com contorno
 # preto, ponta no ponto do mouse. Usa o mesmo caminho de desenho do DRM.
-env OLWM_HEADLESS_CURSOR=1
+env CLOVER_HEADLESS_CURSOR=1
 move 300 300
 sleep 0.3
 shot arrow.png

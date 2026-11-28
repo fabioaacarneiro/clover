@@ -1,12 +1,12 @@
-# App de Configurações: abre dentro do olwm; mudar uma opção grava o settings.lua e
-# o olwm aplica sozinho. Janela 980x720 centralizada: conteúdo em (150, 55).
+# App de Configurações: abre dentro do clover; mudar uma opção grava o settings.lua e
+# o clover aplica sozinho. Janela 980x720 centralizada: conteúdo em (150, 55).
 png wall.png 400 200 AA0000 0000AA
 mkdir Pictures/Trips
 png home/Pictures/beach.png 400 200 00AA00 00AA00
 # O papel de parede vem do settings.lua (do config.lua, as Configurações não mudariam).
 write settings.lua return { wallpaper = { path = "$RUNTIME/wall.png" } }
 config return { panel = { enabled = false } }
-exec olwm-settings personalization
+exec clover-settings personalization
 sleep 2
 shot open.png
 # Menu lateral (#1F1F1F) e a página Personalization escolhida (barra azul).
@@ -32,7 +32,7 @@ shot browsed.png
 expect browsed.png 60 400 00AA00
 expect-file settings.lua beach.png
 
-# "Center" no encaixe do papel de parede (rádio em 448,418): o olwm centraliza.
+# "Center" no encaixe do papel de parede (rádio em 448,418): o clover centraliza.
 move 448 418
 click
 sleep 2.5

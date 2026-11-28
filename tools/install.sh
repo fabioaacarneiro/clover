@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Instala o olwm (etapa 13).
+# Instala o clover (etapa 13).
 #
 #   tools/install.sh                 instala TODAS as dependências (apt, dnf ou pacman), compila
 #                                    (release), compila o xwayland-satellite (apps X11) e instala
 #                                    em /usr/local (pede sudo)
-#   tools/install.sh --greetd        também configura o greetd para usar a tela de login do olwm
+#   tools/install.sh --greetd        também configura o greetd para usar a tela de login do clover
 #   tools/install.sh --no-deps       não instala dependências
 #   tools/install.sh --no-x11        não compila o xwayland-satellite
 #   tools/install.sh --no-nerd-font  não instala a JetBrainsMono Nerd Font (ícones no terminal)
-#   tools/install.sh --no-icons      não instala o tema de ícones Win11 (o padrão do olwm)
+#   tools/install.sh --no-icons      não instala o tema de ícones Win11 (o padrão do clover)
 #   tools/install.sh --uninstall     remove o que foi instalado
 #
 # Para empacotar ou testar sem mexer no sistema:
@@ -47,7 +47,7 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-BINARIES=(olwm olwm-settings olwm-files olwm-appcenter olwm-greeter olwm-terminal olwm-polkit-agent olwm-polkit-dialog)
+BINARIES=(clover clover-settings clover-files clover-appcenter clover-greeter clover-terminal clover-polkit-agent clover-polkit-dialog)
 ROOT="$DESTDIR$PREFIX"
 # Instalar fora da pasta do usuário precisa de sudo (no DESTDIR de teste, não).
 SUDO=""
@@ -56,13 +56,13 @@ if [ -z "$DESTDIR" ] && [ "$(id -u)" -ne 0 ]; then
 fi
 
 if [ "$UNINSTALL" = 1 ]; then
-    for b in "${BINARIES[@]}" olwm-session; do $SUDO rm -f "$ROOT/bin/$b"; done
-    $SUDO rm -f "$ROOT/share/wayland-sessions/olwm.desktop" "$DESTDIR/usr/share/wayland-sessions/olwm.desktop"
-    $SUDO rm -f "$DESTDIR/etc/pam.d/olwm"
+    for b in "${BINARIES[@]}" clover-session; do $SUDO rm -f "$ROOT/bin/$b"; done
+    $SUDO rm -f "$ROOT/share/wayland-sessions/clover.desktop" "$DESTDIR/usr/share/wayland-sessions/clover.desktop"
+    $SUDO rm -f "$DESTDIR/etc/pam.d/clover"
     for f in data/applications/*.desktop; do $SUDO rm -f "$ROOT/share/applications/$(basename "$f")"; done
-    $SUDO rm -rf "$ROOT/share/fonts/olwm-nerd-font"
+    $SUDO rm -rf "$ROOT/share/fonts/clover-nerd-font"
     $SUDO rm -rf "$ROOT/share/icons/Win11" "$ROOT/share/icons/Win11-dark"
-    echo "olwm removed. (Your ~/.config/olwm was kept.)"
+    echo "clover removed. (Your ~/.config/clover was kept.)"
     exit 0
 fi
 
@@ -70,7 +70,7 @@ if [ "$DEPS" = 1 ] && [ -z "$DESTDIR" ]; then
     echo "==> Dependencies"
     # Rust: só o da distro quando não há nenhum. Quem usa o rustup não pode receber os
     # pacotes cargo/rustc (no Debian eles conflitam com o pacote rustup e o apt o
-    # removeria, trocando um Rust novo por um velho demais para o olwm).
+    # removeria, trocando um Rust novo por um velho demais para o clover).
     if command -v cargo >/dev/null; then
         RUST_APT="" RUST_DNF="" RUST_PACMAN=""
     else
@@ -103,7 +103,7 @@ if [ "$DEPS" = 1 ] && [ -z "$DESTDIR" ]; then
 fi
 
 if [ "$BUILD" = 1 ]; then
-    # O olwm precisa do Rust 1.88 ou mais novo (o de algumas distros é mais velho).
+    # O clover precisa do Rust 1.88 ou mais novo (o de algumas distros é mais velho).
     RUST_MINOR=$(rustc --version 2>/dev/null | sed -n 's/^rustc 1\.\([0-9]*\).*/\1/p')
     if [ -z "$RUST_MINOR" ] || [ "$RUST_MINOR" -lt 88 ]; then
         echo "Rust 1.88 or newer is needed ($(rustc --version 2>/dev/null || echo 'no rustc')). Install it with rustup: https://rustup.rs" >&2
@@ -114,28 +114,28 @@ if [ "$BUILD" = 1 ]; then
 fi
 
 echo "==> Installing into $ROOT"
-$SUDO install -d "$ROOT/bin" "$ROOT/share/applications" "$ROOT/share/wayland-sessions" "$ROOT/share/olwm"
+$SUDO install -d "$ROOT/bin" "$ROOT/share/applications" "$ROOT/share/wayland-sessions" "$ROOT/share/clover"
 for b in "${BINARIES[@]}"; do
     $SUDO install -m755 "target/$PROFILE/$b" "$ROOT/bin/$b"
 done
-$SUDO install -m755 data/olwm-session "$ROOT/bin/olwm-session"
+$SUDO install -m755 data/clover-session "$ROOT/bin/clover-session"
 $SUDO install -m644 data/applications/*.desktop "$ROOT/share/applications/"
-$SUDO install -m644 data/greetd/config.toml "$ROOT/share/olwm/greetd-config.toml"
+$SUDO install -m644 data/greetd/config.toml "$ROOT/share/clover/greetd-config.toml"
 # PAM do bloqueio de tela (confere a senha como o login).
 $SUDO install -d "$DESTDIR/etc/pam.d"
-$SUDO install -m644 data/pam.d/olwm "$DESTDIR/etc/pam.d/olwm"
+$SUDO install -m644 data/pam.d/clover "$DESTDIR/etc/pam.d/clover"
 # A tela de login procura as sessões em /usr/share/wayland-sessions.
 SESSIONS="$DESTDIR/usr/share/wayland-sessions"
 $SUDO install -d "$SESSIONS"
-$SUDO install -m644 data/olwm.desktop "$SESSIONS/olwm.desktop"
+$SUDO install -m644 data/clover.desktop "$SESSIONS/clover.desktop"
 
 if [ "$GREETD" = 1 ]; then
     echo "==> greetd"
     CONF="$DESTDIR/etc/greetd/config.toml"
     $SUDO install -d "$(dirname "$CONF")"
     if [ -f "$CONF" ]; then
-        $SUDO cp "$CONF" "$CONF.before-olwm"
-        echo "    old configuration saved as $CONF.before-olwm"
+        $SUDO cp "$CONF" "$CONF.before-clover"
+        echo "    old configuration saved as $CONF.before-clover"
     fi
     $SUDO install -m644 data/greetd/config.toml "$CONF"
     echo "    enable it with: sudo systemctl enable greetd  (and disable the current login manager)"
@@ -172,10 +172,10 @@ if [ "$NERD_FONT" = 1 ] && [ -z "$DESTDIR" ] && ! fc-list 2>/dev/null | grep -qi
     curl -fL -o "$FONT_TMP/JetBrainsMono.tar.xz" \
         https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz
     tar -xJf "$FONT_TMP/JetBrainsMono.tar.xz" -C "$FONT_TMP"
-    $SUDO install -d "$ROOT/share/fonts/olwm-nerd-font"
-    $SUDO install -m644 "$FONT_TMP"/*.ttf "$ROOT/share/fonts/olwm-nerd-font/"
-    $SUDO fc-cache -f "$ROOT/share/fonts/olwm-nerd-font" >/dev/null
-    echo "    to use it: return { font = \"JetBrainsMono Nerd Font Mono\" } in ~/.config/olwm/terminal.lua"
+    $SUDO install -d "$ROOT/share/fonts/clover-nerd-font"
+    $SUDO install -m644 "$FONT_TMP"/*.ttf "$ROOT/share/fonts/clover-nerd-font/"
+    $SUDO fc-cache -f "$ROOT/share/fonts/clover-nerd-font" >/dev/null
+    echo "    to use it: return { font = \"JetBrainsMono Nerd Font Mono\" } in ~/.config/clover/terminal.lua"
 fi
 
-echo "==> Done. Choose \"olwm\" on the login screen, or run olwm-session from a text console."
+echo "==> Done. Choose \"clover\" on the login screen, or run clover-session from a text console."

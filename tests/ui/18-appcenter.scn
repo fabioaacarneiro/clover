@@ -1,10 +1,10 @@
-# Central de apps no modo de teste (OLWM_PKG_BACKEND=fake: catálogo e pacotes
+# Central de apps no modo de teste (CLOVER_PKG_BACKEND=fake: catálogo e pacotes
 # inventados; nada é instalado de verdade; o "instalar" só anota em ~/appcenter.log do
 # HOME de teste). O ícone do GIMP no catálogo é um PNG vermelho/verde.
-env OLWM_PKG_BACKEND=fake
+env CLOVER_PKG_BACKEND=fake
 png home/appstream-icons/gimp.png 64 64 FF0000 00FF00
 config return { panel = { enabled = false } }
-exec olwm-appcenter
+exec clover-appcenter
 sleep 1.5
 move 614 201
 click

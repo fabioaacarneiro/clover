@@ -1,7 +1,7 @@
-# Atalhos nas Configurações: criar, mudar, conferir que o olwm usa, e voltar aos padrões.
+# Atalhos nas Configurações: criar, mudar, conferir que o clover usa, e voltar aos padrões.
 # Janela 980x720 centralizada; "Add shortcut (global)" em (523, 439).
 config return { panel = { enabled = false } }
-exec olwm-settings shortcuts
+exec clover-settings shortcuts
 sleep 2
 
 # Novo atalho global Mod+y que abre uma janela verde (campos em 520 e 710; Save em 885).
@@ -11,12 +11,12 @@ sleep 0.3
 send-text Mod+y
 move 710 438
 click
-send-text exec olwm-testclient --title Y --color 00AA00 --size 300x200
+send-text exec clover-testclient --title Y --color 00AA00 --size 300x200
 move 885 438
 click
 sleep 0.3
-expect-file settings.lua ["Mod4+y"] = "exec olwm-testclient --title Y --color 00AA00 --size 300x200"
-# O olwm relê o settings.lua em até 1 s; o atalho passa a valer.
+expect-file settings.lua ["Mod4+y"] = "exec clover-testclient --title Y --color 00AA00 --size 300x200"
+# O clover relê o settings.lua em até 1 s; o atalho passa a valer.
 sleep 1.5
 combo Mod4+y
 sleep 1.2

@@ -1,7 +1,7 @@
-# Dois monitores sem tela (OLWM_HEADLESS_OUTPUTS=2, 640×400 cada, lado a lado): a
+# Dois monitores sem tela (CLOVER_HEADLESS_OUTPUTS=2, 640×400 cada, lado a lado): a
 # captura junta os dois (1280×400). Papel de parede nos três modos (etapa 8.2).
-env OLWM_HEADLESS_OUTPUTS=2
-env OLWM_HEADLESS_SIZE=640x400
+env CLOVER_HEADLESS_OUTPUTS=2
+env CLOVER_HEADLESS_SIZE=640x400
 png red.png 64 40 AA0000 AA0000
 png blue.png 64 40 0000AA 0000AA
 png halves.png 128 40 00AA00 AA00AA

@@ -9,7 +9,7 @@ mkdir Documents
 touch notes.txt
 png home/photo.png 120 80 FF0000 0000FF
 config return { panel = { enabled = false }, files = { start = "home" } }
-exec olwm-files
+exec clover-files
 sleep 1.5
 
 # Ctrl+C no notes.txt, entra em Documents, Ctrl+V: a cópia aparece lá.

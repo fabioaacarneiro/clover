@@ -3,9 +3,9 @@
 # polkit-agent-helper-1 (senha "secret"; anota o bilhete e o usuário em ~/helper.log).
 write fake-helper read cookie; echo "$cookie $1" >> "$HOME/helper.log"; echo 'PAM_PROMPT_ECHO_OFF Password: '; read pw; if [ "$pw" = secret ]; then echo SUCCESS; else echo 'PAM_ERROR_MSG Wrong password'; echo FAILURE; fi
 config return { panel = { enabled = false } }
-exec env OLWM_POLKIT_BUS=session OLWM_POLKIT_HELPER="sh $XDG_RUNTIME_DIR/fake-helper" olwm-polkit-agent
+exec env CLOVER_POLKIT_BUS=session CLOVER_POLKIT_HELPER="sh $XDG_RUNTIME_DIR/fake-helper" clover-polkit-agent
 sleep 1
-exec gdbus call --session --timeout 60 --dest org.olwm.PolkitAgent --object-path /org/olwm/PolkitAgent --method org.freedesktop.PolicyKit1.AuthenticationAgent.BeginAuthentication org.olwm.test 'Authentication is required to run a test' icon "{'command_line': '/usr/bin/true --test'}" cookie-1 "[('unix-user', {'uid': <uint32 0>})]" > "$HOME/reply" 2>&1
+exec gdbus call --session --timeout 60 --dest org.clover.PolkitAgent --object-path /org/clover/PolkitAgent --method org.freedesktop.PolicyKit1.AuthenticationAgent.BeginAuthentication org.clover.test 'Authentication is required to run a test' icon "{'command_line': '/usr/bin/true --test'}" cookie-1 "[('unix-user', {'uid': <uint32 0>})]" > "$HOME/reply" 2>&1
 sleep 1.5
 shot dialog.png
 
@@ -26,7 +26,7 @@ expect-file home/helper.log cookie-1 root
 expect-file home/reply ()
 
 # Outro pedido, e o usuário desiste (Esc): o polkit recebe um erro.
-exec gdbus call --session --timeout 60 --dest org.olwm.PolkitAgent --object-path /org/olwm/PolkitAgent --method org.freedesktop.PolicyKit1.AuthenticationAgent.BeginAuthentication org.olwm.test 'Second' icon "{}" cookie-2 "[('unix-user', {'uid': <uint32 0>})]" > "$HOME/reply2" 2>&1
+exec gdbus call --session --timeout 60 --dest org.clover.PolkitAgent --object-path /org/clover/PolkitAgent --method org.freedesktop.PolicyKit1.AuthenticationAgent.BeginAuthentication org.clover.test 'Second' icon "{}" cookie-2 "[('unix-user', {'uid': <uint32 0>})]" > "$HOME/reply2" 2>&1
 sleep 1.5
 send-key Escape
 sleep 1

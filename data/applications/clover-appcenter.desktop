@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=App Center
+Comment=Find, install and update apps
+Exec=clover-appcenter
+Icon=system-software-install
+Categories=System;PackageManager;

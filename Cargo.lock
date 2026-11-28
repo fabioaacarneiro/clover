@@ -439,6 +439,149 @@ dependencies = [
 ]
 
 [[package]]
+name = "clover"
+version = "0.12.6"
+dependencies = [
+ "bitflags 2.13.2",
+ "chrono",
+ "clover-apps",
+ "clover-config",
+ "clover-draw",
+ "clover-system",
+ "clover-tray",
+ "libc",
+ "smithay",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "clover-appcenter"
+version = "0.12.6"
+dependencies = [
+ "clover-config",
+ "clover-draw",
+ "clover-ui",
+]
+
+[[package]]
+name = "clover-apps"
+version = "0.12.6"
+dependencies = [
+ "tempfile",
+]
+
+[[package]]
+name = "clover-config"
+version = "0.12.6"
+dependencies = [
+ "mlua",
+ "serde",
+ "tempfile",
+]
+
+[[package]]
+name = "clover-draw"
+version = "0.12.6"
+dependencies = [
+ "clover-config",
+ "cosmic-text",
+ "image",
+ "resvg",
+ "tempfile",
+ "tiny-skia",
+]
+
+[[package]]
+name = "clover-files"
+version = "0.12.6"
+dependencies = [
+ "chrono",
+ "clover-apps",
+ "clover-config",
+ "clover-draw",
+ "clover-ui",
+ "rustix 1.1.6",
+ "tempfile",
+]
+
+[[package]]
+name = "clover-greeter"
+version = "0.12.6"
+dependencies = [
+ "clover-apps",
+ "clover-config",
+ "clover-system",
+ "clover-ui",
+ "serde_json",
+]
+
+[[package]]
+name = "clover-polkit"
+version = "0.12.6"
+dependencies = [
+ "blocking",
+ "clover-ui",
+ "zbus",
+]
+
+[[package]]
+name = "clover-settings"
+version = "0.12.6"
+dependencies = [
+ "clover-config",
+ "clover-system",
+ "clover-ui",
+]
+
+[[package]]
+name = "clover-system"
+version = "0.12.6"
+dependencies = [
+ "libc",
+ "tempfile",
+]
+
+[[package]]
+name = "clover-terminal"
+version = "0.12.6"
+dependencies = [
+ "clover-config",
+ "clover-draw",
+ "clover-ui",
+ "rustix 1.1.6",
+]
+
+[[package]]
+name = "clover-testclient"
+version = "0.12.6"
+dependencies = [
+ "smithay-client-toolkit 0.21.1",
+ "wayland-client",
+]
+
+[[package]]
+name = "clover-tray"
+version = "0.12.6"
+dependencies = [
+ "zbus",
+]
+
+[[package]]
+name = "clover-ui"
+version = "0.12.6"
+dependencies = [
+ "clover-config",
+ "clover-draw",
+ "glow",
+ "khronos-egl",
+ "smithay-client-toolkit 0.21.1",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-egl",
+]
+
+[[package]]
 name = "color_quant"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1732,149 +1875,6 @@ dependencies = [
  "objc2",
  "objc2-core-location",
  "objc2-foundation",
-]
-
-[[package]]
-name = "olwm"
-version = "0.12.4"
-dependencies = [
- "bitflags 2.13.2",
- "chrono",
- "libc",
- "olwm-apps",
- "olwm-config",
- "olwm-draw",
- "olwm-system",
- "olwm-tray",
- "smithay",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "olwm-appcenter"
-version = "0.12.4"
-dependencies = [
- "olwm-config",
- "olwm-draw",
- "olwm-ui",
-]
-
-[[package]]
-name = "olwm-apps"
-version = "0.12.4"
-dependencies = [
- "tempfile",
-]
-
-[[package]]
-name = "olwm-config"
-version = "0.12.4"
-dependencies = [
- "mlua",
- "serde",
- "tempfile",
-]
-
-[[package]]
-name = "olwm-draw"
-version = "0.12.4"
-dependencies = [
- "cosmic-text",
- "image",
- "olwm-config",
- "resvg",
- "tempfile",
- "tiny-skia",
-]
-
-[[package]]
-name = "olwm-files"
-version = "0.12.4"
-dependencies = [
- "chrono",
- "olwm-apps",
- "olwm-config",
- "olwm-draw",
- "olwm-ui",
- "rustix 1.1.6",
- "tempfile",
-]
-
-[[package]]
-name = "olwm-greeter"
-version = "0.12.4"
-dependencies = [
- "olwm-apps",
- "olwm-config",
- "olwm-system",
- "olwm-ui",
- "serde_json",
-]
-
-[[package]]
-name = "olwm-polkit"
-version = "0.12.4"
-dependencies = [
- "blocking",
- "olwm-ui",
- "zbus",
-]
-
-[[package]]
-name = "olwm-settings"
-version = "0.12.4"
-dependencies = [
- "olwm-config",
- "olwm-system",
- "olwm-ui",
-]
-
-[[package]]
-name = "olwm-system"
-version = "0.12.4"
-dependencies = [
- "libc",
- "tempfile",
-]
-
-[[package]]
-name = "olwm-terminal"
-version = "0.12.4"
-dependencies = [
- "olwm-config",
- "olwm-draw",
- "olwm-ui",
- "rustix 1.1.6",
-]
-
-[[package]]
-name = "olwm-testclient"
-version = "0.12.4"
-dependencies = [
- "smithay-client-toolkit 0.21.1",
- "wayland-client",
-]
-
-[[package]]
-name = "olwm-tray"
-version = "0.12.4"
-dependencies = [
- "zbus",
-]
-
-[[package]]
-name = "olwm-ui"
-version = "0.12.4"
-dependencies = [
- "glow",
- "khronos-egl",
- "olwm-config",
- "olwm-draw",
- "smithay-client-toolkit 0.21.1",
- "wayland-backend",
- "wayland-client",
- "wayland-egl",
 ]
 
 [[package]]

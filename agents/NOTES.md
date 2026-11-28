@@ -5,31 +5,31 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
 ## Geral
 - O `CONTEXT.md` é a regra maior; `DECISIONS.md` registra os esclarecimentos (ex.: D3,
   "icewm" na regra 9 é i3wm).
-- Testes nunca tocam a configuração real (`~/.config/olwm`): use `OLWM_CONFIG=/caminho`.
+- Testes nunca tocam a configuração real (`~/.config/clover`): use `CLOVER_CONFIG=/caminho`.
 
 ## Smithay 0.7
 - `Fourcc::Abgr8888` = bytes R, G, B, A na memória (little-endian) — é o formato do
   `tiny_skia::Pixmap` (RGBA pré-multiplicado). Use esse ao criar `MemoryRenderBuffer`.
 - O backend winit usa `Transform::Flipped180` na saída.
 
-## olwm-draw
+## clover-draw
 - `cosmic-text` 0.19 já corta com "…" (`Ellipsize::End(EllipsizeHeightLimit::Lines(1))`);
   o `draw` dele não respeita a largura por si: o `Text::draw` também corta os pixels.
-- `tiny-skia` pré-multiplica; para comparar cores nos testes use `olwm_draw::pixel`
+- `tiny-skia` pré-multiplica; para comparar cores nos testes use `clover_draw::pixel`
   (desfaz a pré-multiplicação).
 - `MemoryRenderBufferRenderElement::from_buffer` com `size` e **sem `src`** usa o tamanho
   lógico como recorte do buffer: com um buffer desenhado em pixels físicos (escala > 1)
   só o canto superior esquerdo aparece. Passe sempre `src` = buffer inteiro em pixels.
-- Para conferir o visual sem capturar a tela do usuário: `OLWM_DEBUG_CTL=1` e
-  `echo "shot /caminho.png" > $XDG_RUNTIME_DIR/olwm-ctl-<socket>` (ver `debug.rs`).
+- Para conferir o visual sem capturar a tela do usuário: `CLOVER_DEBUG_CTL=1` e
+  `echo "shot /caminho.png" > $XDG_RUNTIME_DIR/clover-ctl-<socket>` (ver `debug.rs`).
 
 ## Testes e processos
 - Regra 17: testes só no `--headless`. Cenários em `tests/ui/*.scn`; capturas mantidas
-  com `OLWM_UI_KEEP=1` em `target/ui-test/<cenário>/`.
+  com `CLOVER_UI_KEEP=1` em `target/ui-test/<cenário>/`.
 - Não testar com apps de terceiros como o Konsole: ele pode reaproveitar uma instância
-  já aberta (D-Bus) e abrir a janela na tela do usuário. Use `olwm-testclient`.
-- `pkill -f "[t]arget/debug/olwm"` mata o próprio bash se a mesma linha de comando
-  contiver `target/debug/olwm` mais adiante. Use `pkill -x olwm`.
+  já aberta (D-Bus) e abrir a janela na tela do usuário. Use `clover-testclient`.
+- `pkill -f "[t]arget/debug/clover"` mata o próprio bash se a mesma linha de comando
+  contiver `target/debug/clover` mais adiante. Use `pkill -x clover`.
 - No `--winit`, o desktop por baixo não manda "redesenhar" com a janela escondida; por
   isso a captura (`shot`) desenha na hora em vez de esperar o evento.
 - Mover janela maximizada: só restaura depois de arrastar de verdade (4 px); senão o
@@ -55,15 +55,15 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
 - Janelas atrás de outra aba saem do `Space` (não recebem quadros nem cliques).
 
 ## Sessão de verdade (DRM)
-- Não rodar `olwm --drm` dentro da sessão gráfica do usuário para testar (regra 17):
+- Não rodar `clover --drm` dentro da sessão gráfica do usuário para testar (regra 17):
   mesmo falhando, mexe com a sessão/console. O caminho de desenho é o mesmo do
   headless (`elements_for_output`), que os cenários cobrem.
 - `Ctrl+Alt+F1..F12` chega como keysym `XF86_Switch_VT_n` no `modified_sym()` (não no
   `raw_syms()`).
 - `DrmDevice::get_driver_capability` vem do trait `drm::Device`: importar
   `smithay::reexports::drm::Device as _`.
-- Comandos de teste (`olwm-ctl-*`): o executor escreve num arquivo temporário e
-  renomeia. Escrever direto fazia o olwm às vezes ler o arquivo vazio, apagá-lo e
+- Comandos de teste (`clover-ctl-*`): o executor escreve num arquivo temporário e
+  renomeia. Escrever direto fazia o clover às vezes ler o arquivo vazio, apagá-lo e
   perder o comando (teste intermitente).
 - **Commit só com tudo verde**: `tools/check.sh && git commit ...` (encadeado com
   `&&`). Em v0.3.8 um teste falhou e o commit entrou porque a linha não parou na falha.
@@ -79,12 +79,12 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   célula), senão o antisserrilhado da letra muda a cor.
 - Área de transferência: o Smithay só oferece a seleção a um app quando o foco
   **muda**. O app tem que criar o `wl_data_device` antes de a janela aparecer (o
-  `olwm-ui` cria logo após ligar ao registro), senão a primeira janela nunca recebe
+  `clover-ui` cria logo após ligar ao registro), senão a primeira janela nunca recebe
   o que foi copiado.
 - O executor dos cenários corta espaços no fim da linha: `send-text echo ` vira
   `echo`. Para espaço, `send-key space`.
 - Campos de senha usam `password_input` (nunca `text_input`).
-- Sessão de verdade (DRM): a seta do mouse é desenhada pelo olwm. Mexer na seta sem
+- Sessão de verdade (DRM): a seta do mouse é desenhada pelo clover. Mexer na seta sem
   `dirty = true` deixa ela parada até outra coisa pedir quadro (parecia um touchpad
   "absurdamente lento"). Os cenários não pegam: `shot` desenha sempre, e no `--winit`
   a seta é do desktop por baixo.
@@ -95,13 +95,13 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   com o ambiente dele: sem `dbus-update-activation-environment --systemd
   WAYLAND_DISPLAY=...` eles fecham com "Não foi possível abrir a tela". Nunca fazer isso
   no `--winit`/headless (trocaria a tela dos apps do desktop de verdade).
-- Na sessão o stderr vai para `~/.local/state/olwm/session.log` (`olwm-session`); o log
+- Na sessão o stderr vai para `~/.local/state/clover/session.log` (`clover-session`); o log
   sai sem códigos de cor quando não é terminal.
-- `olwm-ui`: várias teclas podem chegar no mesmo quadro (o app espera o quadro do
+- `clover-ui`: várias teclas podem chegar no mesmo quadro (o app espera o quadro do
   compositor). Tudo o que depende da ordem (apagar/digitar) vai em `Input::typing`;
   nunca tratar `keys` como "aconteceu uma vez".
 - Atalhos não dá para capturar apertando as teclas nas Configurações: Super+tecla é
-  pego pelo olwm antes de chegar ao app. Por isso a combinação é escrita.
+  pego pelo clover antes de chegar ao app. Por isso a combinação é escrita.
 - Instalação: nunca pedir os pacotes `cargo`/`rustc` da distro quando já há um `cargo`
   (rustup). No Debian eles conflitam com o pacote `rustup` e o `apt -y` o removeria.
 - Temas de ícones: vários SVGs (o Win11 inteiro em alguns tamanhos) têm um PNG embutido;
@@ -116,7 +116,7 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   do item é o remetente da mensagem. Os apps só se registram se
   `IsStatusNotifierHostRegistered` for `true`.
 - Testes com D-Bus: subir um `dbus-daemon --fork --print-address --print-pid` por
-  cenário e matar pelo PID. Embrulhar o olwm em `dbus-run-session` deixaria o olwm
+  cenário e matar pelo PID. Embrulhar o clover em `dbus-run-session` deixaria o clover
   órfão ao encerrar, e `kill %1` não funciona num `sh` sem controle de jobs.
 - `zvariant`: valores de `a{sv}` podem vir com variant dentro de variant; tirar todas
   as camadas antes de converter.
@@ -125,11 +125,11 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   Toda ação que mexe em disco (colar, nova pasta, renomear, apagar) confere
   `in_virtual()` antes.
 - O que depende da máquina (discos) entra nos cenários pela via falsa
-  (`OLWM_SYSTEM_BACKEND=fake`): senão as posições do painel mudam de um computador
+  (`CLOVER_SYSTEM_BACKEND=fake`): senão as posições do painel mudam de um computador
   para outro.
 - O usuário reclamou do visual antigo porque a versão instalada (0.6.2) era anterior
   à mudança: ao entregar mudança visual, lembrar de pedir para rodar o
-  `tools/install.sh` de novo (e conferir `olwm --version`).
+  `tools/install.sh` de novo (e conferir `clover --version`).
 - layer-shell: a zona exclusiva entra em `work_area_at` (intersecção com o
   `non_exclusive_zone` do `LayerMap`, que é relativo ao monitor: somar a posição dele).
   Para testar a zona, use uma barra **Bottom** (atrás das janelas): se a janela
@@ -145,20 +145,20 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   terminar: no zbus, método `async` com `blocking::unblock` esperando a janela.
 - `gdbus call` monta tipos aninhados (`a(sa{sv})`) que o `dbus-send` não monta: bom
   para simular um serviço do sistema num cenário.
-- Vários monitores nos testes: `env OLWM_HEADLESS_OUTPUTS=2` (e `OLWM_HEADLESS_SIZE`
+- Vários monitores nos testes: `env CLOVER_HEADLESS_OUTPUTS=2` (e `CLOVER_HEADLESS_SIZE`
   menor, para a captura não ficar enorme); a captura vem com os monitores lado a lado.
 - Antes do commit, conferir o **código de saída** do `tools/check.sh` (`tools/check.sh;
   echo $?`). Encadear `tools/check.sh | grep ... && git commit` faz o commit mesmo com
   falha (o `grep` acha a linha do erro e dá sucesso).
-- Sem `linux-dmabuf`, apps EGL/Vulkan no olwm caem no **llvmpipe** (desenho no
-  processador) sem dar erro. Conferir com `eglinfo -p wayland` dentro do olwm (o
+- Sem `linux-dmabuf`, apps EGL/Vulkan no clover caem no **llvmpipe** (desenho no
+  processador) sem dar erro. Conferir com `eglinfo -p wayland` dentro do clover (o
   cenário `30-gpu-apps` faz isso).
-- Desenho pela placa (`olwm-ui/src/gpu.rs`): o atlas é `GL_ALPHA` (vale no GLES 2 e
+- Desenho pela placa (`clover-ui/src/gpu.rs`): o atlas é `GL_ALPHA` (vale no GLES 2 e
   no 3); coordenadas de textura em `highp` (com `mediump`, um atlas de 2048 perde
   precisão e as letras borram). Antes de esvaziar o atlas cheio, mandar o lote
   (`flush`): senão as letras já juntadas apontariam para lugares sobrescritos.
-- Para saber se um app usou a placa: a linha `olwm-ui: drawing on the GPU` no log
-  (nos cenários, `target/ui-test/<cenário>/olwm.log` com `OLWM_UI_KEEP=1`).
+- Para saber se um app usou a placa: a linha `clover-ui: drawing on the GPU` no log
+  (nos cenários, `target/ui-test/<cenário>/clover.log` com `CLOVER_UI_KEEP=1`).
 - Peças do compositor pela placa (`list_render.rs`): os elementos prontos do Smithay
   (`MemoryRenderBufferRenderElement`) medem em pontos lógicos e arredondam o tamanho;
   para texto num pixel exato em escala fracionária, o elemento próprio
@@ -167,3 +167,7 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   redesenharia a tela toda a cada quadro).
 - O `GlesFrame` tem um `render_texture_from_to` próprio (com programa e uniformes)
   que esconde o do trait `Frame`: chamar `Frame::render_texture_from_to(frame, ...)`.
+- Símbolos feitos de várias formas que se sobrepõem (o trevo do botão Iniciar):
+  preencher cada forma sozinha. Num caminho só, círculos e triângulos desenhados em
+  sentidos diferentes se descontam e a sobreposição vira buraco, mesmo com
+  `FillRule::Winding`.

@@ -1,20 +1,20 @@
 [workspace]
 resolver = "3"
-members = ["crates/olwm", "crates/olwm-appcenter", "crates/olwm-apps", "crates/olwm-config", "crates/olwm-draw", "crates/olwm-files", "crates/olwm-greeter", "crates/olwm-polkit", "crates/olwm-settings", "crates/olwm-system", "crates/olwm-terminal", "crates/olwm-testclient", "crates/olwm-tray", "crates/olwm-ui"]
+members = ["crates/clover", "crates/clover-appcenter", "crates/clover-apps", "crates/clover-config", "crates/clover-draw", "crates/clover-files", "crates/clover-greeter", "crates/clover-polkit", "crates/clover-settings", "crates/clover-system", "crates/clover-terminal", "crates/clover-testclient", "crates/clover-tray", "crates/clover-ui"]
 
 [workspace.package]
-version = "0.12.5"
+version = "0.12.6"
 edition = "2024"
 license = "GPL-3.0-or-later"
 rust-version = "1.88"
 
 [workspace.dependencies]
-olwm-config = { path = "crates/olwm-config" }
-olwm-draw = { path = "crates/olwm-draw" }
-olwm-apps = { path = "crates/olwm-apps" }
-olwm-ui = { path = "crates/olwm-ui" }
-olwm-system = { path = "crates/olwm-system" }
-olwm-tray = { path = "crates/olwm-tray" }
+clover-config = { path = "crates/clover-config" }
+clover-draw = { path = "crates/clover-draw" }
+clover-apps = { path = "crates/clover-apps" }
+clover-ui = { path = "crates/clover-ui" }
+clover-system = { path = "crates/clover-system" }
+clover-tray = { path = "crates/clover-tray" }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 

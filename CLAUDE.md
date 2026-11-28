@@ -1,4 +1,4 @@
-# olwm — instruções para agentes
+# clover — instruções para agentes
 
 Antes de qualquer etapa, leia (e releia a cada etapa) **todos** os arquivos de `agents/`.
 O `agents/CONTEXT.md` é o DNA do projeto e a regra maior.
@@ -28,7 +28,7 @@ O `agents/CONTEXT.md` é o DNA do projeto e a regra maior.
   binários, chaves do `config.lua`) em **inglês**.
 - Visual flat Windows 10 sem efeitos: sem degradê, transparência, sombra ou animação.
 - Nada copiado da Microsoft (fontes, ícones, imagens).
-- Não tocar em `~/.config/olwm` nos testes: use `OLWM_CONFIG`.
+- Não tocar em `~/.config/clover` nos testes: use `CLOVER_CONFIG`.
 - **Testes sem tela** (regra 17): `tools/ui-test.py` (já incluído no `tools/check.sh`).
   Nunca abrir o `--winit` para testar: ele mostra uma janela na tela do usuário.
-- Ver o olwm durante o desenvolvimento (o usuário): `cargo run -p olwm -- --winit -c olwm-testclient`.
+- Ver o clover durante o desenvolvimento (o usuário): `cargo run -p clover -- --winit -c clover-testclient`.

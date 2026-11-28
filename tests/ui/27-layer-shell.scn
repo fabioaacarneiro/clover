@@ -1,18 +1,18 @@
-# layer-shell (programas como swaybg, waybar, mako, wofi), com o olwm-testclient em
-# modo de camada. Tela 1280×800, painel do olwm desligado.
+# layer-shell (programas como swaybg, waybar, mako, wofi), com o clover-testclient em
+# modo de camada. Tela 1280×800, painel do clover desligado.
 config return { panel = { enabled = false } }
 
-# Background (tela inteira, como o swaybg): cobre o papel de parede do olwm.
-exec olwm-testclient --layer background --anchor top,bottom,left,right --color 333300
+# Background (tela inteira, como o swaybg): cobre o papel de parede do clover.
+exec clover-testclient --layer background --anchor top,bottom,left,right --color 333300
 sleep 1
 shot background.png
 expect background.png 640 400 333300
 
 # Bottom (barra de 40 embaixo, com a borda reservada) e uma janela maximizada: a
 # janela para em cima da barra (se ficasse embaixo, a barra sumiria atrás dela).
-exec olwm-testclient --layer bottom --anchor bottom,left,right --size 100x40 --exclusive 40 --color 00AA00
+exec clover-testclient --layer bottom --anchor bottom,left,right --size 100x40 --exclusive 40 --color 00AA00
 sleep 1
-exec olwm-testclient --color 0000AA --size 300x200
+exec clover-testclient --color 0000AA --size 300x200
 sleep 1
 action maximize toggle
 sleep 1
@@ -22,7 +22,7 @@ expect maximized.png 640 780 00AA00
 expect maximized.png 10 790 00AA00
 
 # Overlay (canto de cima à direita, como um aviso): na frente da janela.
-exec olwm-testclient --layer overlay --anchor top,right --size 200x80 --color AA00AA
+exec clover-testclient --layer overlay --anchor top,right --size 200x80 --color AA00AA
 sleep 1
 shot overlay.png
 expect overlay.png 1180 40 AA00AA

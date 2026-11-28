@@ -1,11 +1,11 @@
 # Alt+Tab com a lista (sem efeitos). Três janelas centralizadas, uma sobre a outra:
 # A (600x400, vermelha), B (400x300, verde), C (200x150, azul, por cima).
 config return { panel = { enabled = false } }
-exec olwm-testclient --title "A" --color AA0000 --size 600x400
+exec clover-testclient --title "A" --color AA0000 --size 600x400
 sleep 0.6
-exec olwm-testclient --title "B" --color 00AA00 --size 400x300
+exec clover-testclient --title "B" --color 00AA00 --size 400x300
 sleep 0.6
-exec olwm-testclient --title "C" --color 0000AA --size 200x150
+exec clover-testclient --title "C" --color 0000AA --size 200x150
 sleep 0.8
 
 # Segura o Alt e aperta Tab: lista no meio (512x152 em 384,324); escolhida = B.

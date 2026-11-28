@@ -2,7 +2,7 @@
 # Super+Up seguidos (maximiza e restaura) sem perder a posição de antes.
 # Janela 400x300 centralizada: conteúdo em (440, 265); minimizar em x 702..747, y 235..264.
 config return { panel = { enabled = false } }
-exec olwm-testclient --title "Only" --color 336699 --size 400x300
+exec clover-testclient --title "Only" --color 336699 --size 400x300
 sleep 1.0
 move 725 250
 click

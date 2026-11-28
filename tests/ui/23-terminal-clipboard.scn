@@ -3,7 +3,7 @@
 config return { panel = { enabled = false } }
 write terminal.lua return { font_size = 15, colors = { background = "#000000" } }
 write home/first.sh printf 'copy-me-please and more\n'; exec sh
-exec olwm-terminal -e sh first.sh
+exec clover-terminal -e sh first.sh
 sleep 2
 # A palavra está na primeira linha (y 145–162), colunas 0–13 (9 px cada, desde x 190).
 move 210 153
@@ -18,7 +18,7 @@ send-key ctrl+shift+c
 sleep 0.3
 
 # Segunda janela: cola o texto num comando.
-exec olwm-terminal -e sh
+exec clover-terminal -e sh
 sleep 2
 send-text echo
 send-key space
@@ -29,8 +29,8 @@ send-key Return
 sleep 0.5
 expect-file home/pasted.txt copy-me-please
 
-# OSC 52 (o nvim copia assim): o programa manda o texto em base64 ("olwm-osc").
-send-text printf '\033]52;c;b2x3bS1vc2M=\007'
+# OSC 52 (o nvim copia assim): o programa manda o texto em base64 ("clover-osc").
+send-text printf '\033]52;c;Y2xvdmVyLW9zYw==\007'
 send-key Return
 sleep 0.5
 send-text echo
@@ -40,4 +40,4 @@ sleep 0.5
 send-text >osc.txt
 send-key Return
 sleep 0.5
-expect-file home/osc.txt olwm-osc
+expect-file home/osc.txt clover-osc

@@ -1,0 +1,17 @@
+[package]
+name = "clover-files"
+description = "Gerenciador de arquivos do clover (Explorador do Windows 10, escuro)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+clover-config.workspace = true
+clover-ui.workspace = true
+clover-draw.workspace = true
+clover-apps.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+rustix = { version = "1", features = ["fs"] }
+
+[dev-dependencies]
+tempfile = "3"

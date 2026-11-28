@@ -1,4 +1,4 @@
-# Toolkit dos apps (olwm-ui): a galeria de widgets numa janela do olwm, clicada de
+# Toolkit dos apps (clover-ui): a galeria de widgets numa janela do clover, clicada de
 # verdade pelo Wayland. Janela 900x600 centralizada: conteúdo em (190, 115).
 config return { panel = { enabled = false } }
 exec gallery

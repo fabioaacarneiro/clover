@@ -1,7 +1,7 @@
 # Menu Iniciar: abre pelo botão, lista A–Z com letras, blocos fixados, busca ao
 # digitar, Enter abre, clique fora fecha. Área útil 1280x760 → menu 680x640 em (0, 120).
-app atom|Atom|olwm-testclient --title Atom --color AA0000 --size 300x200
-app blender|Blender|olwm-testclient --title Blender --color 00AA00 --size 300x200
+app atom|Atom|clover-testclient --title Atom --color AA0000 --size 300x200
+app blender|Blender|clover-testclient --title Blender --color 00AA00 --size 300x200
 config return { start_menu = { pinned = { "blender" } } }
 move 24 780
 click
@@ -11,7 +11,7 @@ expect open.png 600 300 1F1F1F
 expect open.png 300 130 2B2B2B
 expect open.png 380 130 0078D7
 expect open.png 1000 300 0063B1
-expect open.png 24 780 2B2B2B
+expect open.png 6 780 2B2B2B
 
 # Linhas: A (160..195), Atom (196..231), B, Blender. Clique no Atom abre o app.
 move 200 214

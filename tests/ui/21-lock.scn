@@ -1,6 +1,6 @@
 # Bloqueio de tela (sistema falso: a senha certa é "test"). Sem painel.
 config return { panel = { enabled = false } }
-exec olwm-testclient --title "Secret" --color 336699 --size 400x300
+exec clover-testclient --title "Secret" --color 336699 --size 400x300
 sleep 1.0
 action lock
 sleep 0.4

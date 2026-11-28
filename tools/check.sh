@@ -19,8 +19,8 @@ if [ ${#@} -eq 0 ]; then
   cargo build -q --workspace
   tools/test-install.sh
 fi
-# Testes de interface, sem tela (regra 17). Pule com OLWM_SKIP_UI=1.
-if [ -z "${OLWM_SKIP_UI:-}" ] && [ ${#@} -eq 0 ]; then
+# Testes de interface, sem tela (regra 17). Pule com CLOVER_SKIP_UI=1.
+if [ -z "${CLOVER_SKIP_UI:-}" ] && [ ${#@} -eq 0 ]; then
   echo "==> tools/ui-test.py"
   tools/ui-test.py
 fi

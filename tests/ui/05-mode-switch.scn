@@ -1,7 +1,7 @@
 # Float → tiling → float: a janela volta para o mesmo lugar e tamanho.
 # Janela 400x300 centralizada (conteúdo em 440,265); arrastada para (240,165).
 config return { panel = { enabled = false } }
-exec olwm-testclient --title "Keep" --color 336699 --size 400x300
+exec clover-testclient --title "Keep" --color 336699 --size 400x300
 sleep 1.0
 move 500 250
 down

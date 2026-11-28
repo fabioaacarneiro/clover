@@ -1,10 +1,10 @@
 # Modo tiling (i3). Tela 1280x800; barras de 24; borda de 2 (azul na janela em foco).
 config return { general = { mode = "tiling" }, panel = { enabled = false } }
-exec olwm-testclient --title "A" --color AA0000
+exec clover-testclient --title "A" --color AA0000
 sleep 1.2
-exec olwm-testclient --title "B" --color 00AA00
+exec clover-testclient --title "B" --color 00AA00
 sleep 1.2
-exec olwm-testclient --title "C" --color 0000AA
+exec clover-testclient --title "C" --color 0000AA
 sleep 1.5
 # Três colunas: 0..427, 427..853, 853..1280 (C em foco).
 shot three.png
@@ -19,7 +19,7 @@ expect three.png 425 400 2B2B2B
 
 # split v na C e uma janela nova: entra embaixo dela.
 action split v
-exec olwm-testclient --title "D" --color AAAA00
+exec clover-testclient --title "D" --color AAAA00
 sleep 0.8
 shot split.png
 expect split.png 1060 300 0000AA

@@ -1,0 +1,13 @@
+[package]
+name = "clover-config"
+description = "Configuração do clover em Lua (~/.config/clover/config.lua)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+mlua = { version = "0.12", features = ["lua54", "vendored", "serde"] }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "3"

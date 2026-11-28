@@ -1,7 +1,7 @@
 # O painel (barra de tarefas do Windows 10): 40 px embaixo, Iniciar à esquerda, um
 # botão por janela (só o ícone), relógio e "mostrar área de trabalho" à direita.
 # Área útil 1280x760: janela 400x300 centralizada → conteúdo em (440, 245).
-exec olwm-testclient --title "Alpha" --color 336699 --size 400x300
+exec clover-testclient --title "Alpha" --color 336699 --size 400x300
 sleep 1.0
 shot panel.png
 expect panel.png 640 780 101010

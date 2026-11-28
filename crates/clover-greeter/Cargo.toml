@@ -1,0 +1,13 @@
+[package]
+name = "clover-greeter"
+description = "Tela de login do clover (Windows 10) para o greetd"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+clover-apps.workspace = true
+clover-config.workspace = true
+clover-system.workspace = true
+clover-ui.workspace = true
+serde_json = "1"

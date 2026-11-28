@@ -1,6 +1,6 @@
-# Tela de login (olwm --greeter + olwm-greeter, modo de teste: contas "maria" e
+# Tela de login (clover --greeter + clover-greeter, modo de teste: contas "maria" e
 # "joao", a senha "test" entra; nada do sistema é tocado).
-env OLWM_GREETER_FAKE=1
+env CLOVER_GREETER_FAKE=1
 args --greeter
 sleep 2.5
 shot login.png
@@ -19,7 +19,7 @@ shot wrong.png
 expect wrong.png 640 200 5A5A5A
 
 # Troca para a conta "joao" e entra com a senha certa: a tela de login fecha e o
-# olwm termina (o greetd abriria a sessão "olwm-session").
+# clover termina (o greetd abriria a sessão "clover-session").
 move 100 648
 click
 sleep 0.3
@@ -28,4 +28,4 @@ click
 send-text test
 send-key Return
 expect-exit
-expect-file home/greeter.log joao: sh -c olwm-session
+expect-file home/greeter.log joao: sh -c clover-session

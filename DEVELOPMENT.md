@@ -1,6 +1,6 @@
-# Guia de desenvolvimento do olwm
+# Guia de desenvolvimento do clover
 
-Como compilar, rodar, testar e mexer no olwm. Escrito para quem está começando em
+Como compilar, rodar, testar e mexer no clover. Escrito para quem está começando em
 Rust: onde dá, compara com Go. O código segue a regra 18 (legível para iniciantes):
 veja as diretrizes em `agents/DECISIONS.md`, decisão D11.
 
@@ -13,23 +13,23 @@ as decisões em [`agents/DECISIONS.md`](agents/DECISIONS.md) e o andamento em
 ## 1. O que é cada pasta
 
 ```
-olwm/
+clover/
 ├── agents/                 regras, plano, completude, decisões e anotações (ler sempre)
 ├── crates/
-│   ├── olwm/               o compositor (o "window manager")
-│   ├── olwm-appcenter/     central de apps (gerenciador de pacotes da distro)
-│   ├── olwm-apps/          apps instalados (.desktop) e ícones dos temas
-│   ├── olwm-config/        leitura do config.lua, settings.lua e terminal.lua
-│   ├── olwm-draw/          desenho: retângulos, texto, ícones, barra de título
-│   ├── olwm-files/         gerenciador de arquivos
-│   ├── olwm-greeter/       tela de login (fala com o greetd)
-│   ├── olwm-settings/      Configurações
-│   ├── olwm-system/        rede, Bluetooth, som, bateria, contas, PAM (pelas ferramentas do sistema)
-│   ├── olwm-terminal/      terminal (núcleo escrito do zero + a janela)
-│   ├── olwm-polkit/        agente do polkit: a janela da senha de administrador (D22)
-│   ├── olwm-testclient/    app mínimo usado nos testes (uma janela de cor sólida; `--layer` = superfície do layer-shell)
-│   ├── olwm-tray/          bandeja (StatusNotifierItem pelo D-Bus); exemplos: tray_testitem, tray_dump
-│   └── olwm-ui/            toolkit dos apps (modo imediato, como o egui)
+│   ├── clover/               o compositor (o "window manager")
+│   ├── clover-appcenter/     central de apps (gerenciador de pacotes da distro)
+│   ├── clover-apps/          apps instalados (.desktop) e ícones dos temas
+│   ├── clover-config/        leitura do config.lua, settings.lua e terminal.lua
+│   ├── clover-draw/          desenho: retângulos, texto, ícones, barra de título
+│   ├── clover-files/         gerenciador de arquivos
+│   ├── clover-greeter/       tela de login (fala com o greetd)
+│   ├── clover-settings/      Configurações
+│   ├── clover-system/        rede, Bluetooth, som, bateria, contas, PAM (pelas ferramentas do sistema)
+│   ├── clover-terminal/      terminal (núcleo escrito do zero + a janela)
+│   ├── clover-polkit/        agente do polkit: a janela da senha de administrador (D22)
+│   ├── clover-testclient/    app mínimo usado nos testes (uma janela de cor sólida; `--layer` = superfície do layer-shell)
+│   ├── clover-tray/          bandeja (StatusNotifierItem pelo D-Bus); exemplos: tray_testitem, tray_dump
+│   └── clover-ui/            toolkit dos apps (modo imediato, como o egui)
 ├── tests/ui/               cenários dos testes de interface (*.scn)
 ├── tools/
 │   ├── check.sh            verificação completa (rodar antes de cada commit)
@@ -43,18 +43,18 @@ olwm/
 Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa. O
 `Cargo.toml` da raiz junta todos num **workspace** (como um `go.work`).
 
-### Dentro do compositor (`crates/olwm/src/`)
+### Dentro do compositor (`crates/clover/src/`)
 
 | Arquivo | O que faz |
 |---------|-----------|
 | `main.rs` | Lê os argumentos, cria o estado, escolhe o backend e roda o laço de eventos. Tem no topo a lista "onde está o quê". |
-| `state.rs` | A struct `Olwm`: todo o estado (janelas, teclado, configuração...) e o foco. |
+| `state.rs` | A struct `Clover`: todo o estado (janelas, teclado, configuração...) e o foco. |
 | `backend/` | Onde desenhar: `winit.rs` (janela no seu desktop), `headless.rs` (GPU, sem tela, para testes) e `drm.rs` (direto nos monitores, a sessão de verdade). |
 | `handlers/` | Respostas aos protocolos Wayland (o que fazer quando um app pede algo). `layer_shell.rs`: barras, avisos e lançadores de terceiros (waybar, mako, wofi). |
 | `input.rs` | Teclado e mouse: cliques, foco, barra de título, bordas. |
 | `bindings.rs` | Atalhos prontos para comparar com as teclas apertadas. |
 | `actions.rs` | O que cada atalho faz (`kill`, `maximize toggle`...). |
-| `window_data.rs` | O que o olwm guarda em cada janela (e perguntas como "está maximizada?"). |
+| `window_data.rs` | O que o clover guarda em cada janela (e perguntas como "está maximizada?"). |
 | `decorations.rs` | Moldura: barra de título, borda e "o que há sob o mouse". |
 | `float_ops.rs` | Modo float: posicionar, maximizar, minimizar, fechar. |
 | `grabs.rs` | Arrastar (mover) e redimensionar com o mouse. |
@@ -63,7 +63,7 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 | `tiling_ops.rs` | Liga a árvore às janelas: arranjar, trocar float ⇄ tiling, ações do i3, barras do tiling. |
 | `workspaces.rs` | Workspaces 1 a 10 (nos dois modos). |
 | `render.rs` | Monta a lista do que desenhar em cada quadro. |
-| `list_render.rs` | As peças do olwm (barras, painel, menus) pela placa de vídeo: a lista de desenho do `olwm-draw` vira retângulos e texturas guardadas (D23). |
+| `list_render.rs` | As peças do clover (barras, painel, menus) pela placa de vídeo: a lista de desenho do `clover-draw` vira retângulos e texturas guardadas (D23). |
 | `panel.rs` | O painel (barra de tarefas): itens, cliques, relógio, ícones dos apps. |
 | `calendar.rs` + `calendar_grid.rs` | O calendário do relógio (desenho/cliques; a grade do mês é lógica pura). |
 | `start_menu.rs` | O menu Iniciar: abrir/fechar, busca, teclas, cliques, desenho. |
@@ -80,12 +80,12 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 
 ### Conceitos do Smithay que aparecem no código
 
-- **Display / cliente**: o olwm é o servidor Wayland; cada app é um cliente que fala com
+- **Display / cliente**: o clover é o servidor Wayland; cada app é um cliente que fala com
   ele por um socket (`$XDG_RUNTIME_DIR/wayland-N`).
 - **Surface (`WlSurface`)**: a "folha" onde o app desenha. Uma janela é uma surface com o
   papel de *toplevel* (protocolo xdg-shell). Menus são *popups*.
-- **Commit**: o app avisa "terminei este quadro". É aí que o olwm descobre o tamanho novo.
-- **Configure**: o olwm avisa o app "seu tamanho/estado agora é este" (maximizada, ativa...).
+- **Commit**: o app avisa "terminei este quadro". É aí que o clover descobre o tamanho novo.
+- **Configure**: o clover avisa o app "seu tamanho/estado agora é este" (maximizada, ativa...).
   O app responde com um commit no tamanho pedido.
 - **Space**: a lista de janelas e onde cada uma está. A posição guardada é a do
   **conteúdo**; a barra de título fica logo acima (ver `frame.rs`).
@@ -99,7 +99,7 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 
 | Rust | Go |
 |------|-----|
-| `struct` + `impl Olwm { fn ... }` | `struct` + métodos `func (o *Olwm) ...` |
+| `struct` + `impl Clover { fn ... }` | `struct` + métodos `func (o *Clover) ...` |
 | `trait` | `interface` (mas implementada explicitamente com `impl Trait for Tipo`) |
 | `Option<T>` (`Some(x)` / `None`) | ponteiro que pode ser `nil` |
 | `Result<T, E>` e o `?` | `(valor, err)` e `if err != nil { return err }` |
@@ -115,21 +115,21 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 
 ```sh
 cargo build                     # compila tudo (target/debug/)
-cargo run -p olwm -- --help     # opções do olwm
+cargo run -p clover -- --help     # opções do clover
 ```
 
-Ver o olwm funcionando, **numa janela dentro do seu desktop**:
+Ver o clover funcionando, **numa janela dentro do seu desktop**:
 
 ```sh
-cargo run -p olwm -- --winit -c olwm-testclient
-cargo run -p olwm -- --winit -c konsole       # qualquer app Wayland
+cargo run -p clover -- --winit -c clover-testclient
+cargo run -p clover -- --winit -c konsole       # qualquer app Wayland
 ```
 
-`-c COMANDO` abre um programa assim que o olwm sobe (pode repetir). Dentro do olwm:
+`-c COMANDO` abre um programa assim que o clover sobe (pode repetir). Dentro do clover:
 `Alt+F4` fecha, `Super+Up` maximiza, `Mod+Shift+t` troca float ⇄ tiling (o arranjo do
 tiling ainda está sendo feito), `Mod+Shift+c` relê a configuração.
 
-> Dica: no modo janela, o seu desktop pode "pegar" a tecla Super antes do olwm. Para
+> Dica: no modo janela, o seu desktop pode "pegar" a tecla Super antes do clover. Para
 > testar atalhos, use outra tecla principal no config de teste: `general = { mod = "Mod1" }`.
 
 ### Sessão de verdade (direto nos monitores)
@@ -138,19 +138,19 @@ Ainda em teste: **use primeiro numa TTY livre**, não no lugar da sua sessão de
 
 1. Compile em modo rápido: `cargo build --release`.
 2. Troque para um console de texto (`Ctrl+Alt+F3`) e entre com seu usuário.
-3. Rode: `~/Proyectos/Fabio/olwm/target/release/olwm -c konsole 2> /tmp/olwm.log`
-   (sem estar dentro de outro desktop, o olwm escolhe sozinho a sessão de verdade;
+3. Rode: `~/Proyectos/Fabio/clover/target/release/clover -c konsole 2> /tmp/clover.log`
+   (sem estar dentro de outro desktop, o clover escolhe sozinho a sessão de verdade;
    `--drm` força).
 4. Para sair: `Mod+Shift+e` (Super+Shift+E). Para voltar ao seu desktop sem sair:
-   `Ctrl+Alt+F1`/`F2` (o número do console dele); voltar ao olwm: `Ctrl+Alt+F3`.
-5. Se algo der errado, o log fica em `/tmp/olwm.log` — me mande o final dele.
+   `Ctrl+Alt+F1`/`F2` (o número do console dele); voltar ao clover: `Ctrl+Alt+F3`.
+5. Se algo der errado, o log fica em `/tmp/clover.log` — me mande o final dele.
 
 Precisa do seu usuário nos grupos `video`/`input` ou do `seatd`/`logind` (o normal
 num Debian com desktop). Monitores: `outputs` no `config.lua` (resolução, escala,
 posição, ligar/desligar). Para aparecer na tela de login: `tools/install.sh`.
 
-**Pela tela de login** (instalado), a sessão é o `olwm-session`: o log do olwm e dos
-apps que ele abre fica em `~/.local/state/olwm/session.log` (o da sessão anterior em
+**Pela tela de login** (instalado), a sessão é o `clover-session`: o log do clover e dos
+apps que ele abre fica em `~/.local/state/clover/session.log` (o da sessão anterior em
 `session.log.old`). É o primeiro lugar a olhar quando algo não abre.
 
 **Bandeja:** cada cenário roda num `dbus-daemon` só dele (o executor sobe e derruba),
@@ -160,10 +160,10 @@ então os testes nunca encostam no D-Bus da sua sessão. Para ver o que a bandej
 bandeja não liga (o nome dela é do desktop por baixo).
 
 Diferenças da sessão de verdade que os testes sem tela **não** pegam:
-- quem desenha a seta do mouse é o olwm, num quadro novo: o que mexe na seta tem
+- quem desenha a seta do mouse é o clover, num quadro novo: o que mexe na seta tem
   que pedir desenho (`dirty`); nos cenários, a captura desenha sempre;
 - apps iniciados pelo D-Bus/systemd (gnome-terminal, Nautilus) não são filhos do
-  olwm: o ambiente vai para eles pelo `dbus-update-activation-environment`
+  clover: o ambiente vai para eles pelo `dbus-update-activation-environment`
   (`session_env.rs`, só na sessão de verdade).
 
 ---
@@ -182,38 +182,38 @@ nascem flutuando. `Mod+f` (e o F11 dos apps) põe em tela cheia, nos dois modos.
 
 ### Tela de login (greetd)
 
-A tela de login é do olwm (`olwm --greeter` + `olwm-greeter`), mas quem confere a
+A tela de login é do clover (`clover --greeter` + `clover-greeter`), mas quem confere a
 senha e abre a sessão é o **greetd** (decisão D18; `sudo apt install greetd`). Exemplo
-de configuração em `data/greetd/config.toml`; a sessão do olwm é o script
-`data/olwm-session` (instalação completa na etapa 13). Testar a tela sem tela:
-`tools/ui-test.py greeter` (modo `OLWM_GREETER_FAKE=1`: contas inventadas, senha `test`).
+de configuração em `data/greetd/config.toml`; a sessão do clover é o script
+`data/clover-session` (instalação completa na etapa 13). Testar a tela sem tela:
+`tools/ui-test.py greeter` (modo `CLOVER_GREETER_FAKE=1`: contas inventadas, senha `test`).
 
 ### Apps X11
 
 Programas antigos (só X11) rodam pelo `xwayland-satellite` (decisão D12), um programa
-à parte que o olwm inicia sozinho se ele estiver no `PATH`. O Debian não tem pacote;
+à parte que o clover inicia sozinho se ele estiver no `PATH`. O Debian não tem pacote;
 para compilar e instalar no seu usuário (precisa de `clang` e `libxcb-cursor-dev`):
 
 ```sh
 cargo install --locked --git https://github.com/Supreeeme/xwayland-satellite
 ```
 
-Desligar: `general = { xwayland = false }`. O log do olwm mostra
+Desligar: `general = { xwayland = false }`. O log do clover mostra
 `X11 apps on DISPLAY=:N` quando funcionou.
 
-### Terminal (`olwm-terminal`)
+### Terminal (`clover-terminal`)
 
 Terminal próprio (regra 16, decisão D19), com o núcleo escrito do zero em
-`crates/olwm-terminal/src/`: `parser.rs` (bytes → ações), `terminal.rs` e `csi.rs`
+`crates/clover-terminal/src/`: `parser.rs` (bytes → ações), `terminal.rs` e `csi.rs`
 (o que cada sequência faz), `grid.rs` (linhas e histórico), `keys.rs` (teclas e mouse →
 bytes), `pty.rs` (o shell), `selection.rs` (seleção), `boxdraw.rs` (molduras e blocos
 desenhados por código). A janela é `main.rs` + `view.rs` (desenho célula por
-célula, com cache dos caracteres). Configuração em `~/.config/olwm/terminal.lua`
-(`olwm-terminal --write-default-config` cria o arquivo comentado).
+célula, com cache dos caracteres). Configuração em `~/.config/clover/terminal.lua`
+(`clover-terminal --write-default-config` cria o arquivo comentado).
 
 ```sh
-cargo run -p olwm -- --winit -c olwm-terminal        # ver dentro do olwm
-cargo test -p olwm-terminal                           # núcleo (sem janela)
+cargo run -p clover -- --winit -c clover-terminal        # ver dentro do clover
+cargo test -p clover-terminal                           # núcleo (sem janela)
 tools/ui-test.py terminal                             # cenário sem tela
 ```
 
@@ -221,20 +221,20 @@ Para entender uma sequência que um programa manda, procure o nome dela (CUP, ED
 DECSET...) nos comentários de `csi.rs`.
 
 Copiar e colar (todos os apps): `ui.copy(texto)` e `ui.request_paste()`; o texto
-colado chega em `ui.input().pasted` num quadro seguinte (`crates/olwm-ui/src/clipboard.rs`).
+colado chega em `ui.input().pasted` num quadro seguinte (`crates/clover-ui/src/clipboard.rs`).
 Campo de senha: `ui.password_input(...)`.
 
-### Fazer um app com o `olwm-ui`
+### Fazer um app com o `clover-ui`
 
 ```rust
-use olwm_ui::{App, Ui};
+use clover_ui::{App, Ui};
 
 #[derive(Default)]
 struct Mouse { natural: bool, speed: f64 }
 
 impl App for Mouse {
     fn title(&self) -> String { "Mouse".into() }
-    fn app_id(&self) -> String { "olwm-mouse".into() }
+    fn app_id(&self) -> String { "clover-mouse".into() }
     fn ui(&mut self, ui: &mut Ui) {
         ui.padding(24.0);
         ui.heading("Mouse");
@@ -244,40 +244,40 @@ impl App for Mouse {
     }
 }
 
-fn main() { olwm_ui::run(Mouse::default()).unwrap(); }
+fn main() { clover_ui::run(Mouse::default()).unwrap(); }
 ```
 
-Todos os widgets: `cargo run -p olwm-ui --example gallery` (dentro do olwm).
+Todos os widgets: `cargo run -p clover-ui --example gallery` (dentro do clover).
 
 ## 3. Configuração
 
 ```sh
-cargo run -p olwm -- --write-default-config   # cria ~/.config/olwm/config.lua (+ config-reference.lua)
-cargo run -p olwm -- --check-config           # confere o arquivo e os atalhos
+cargo run -p clover -- --write-default-config   # cria ~/.config/clover/config.lua (+ config-reference.lua)
+cargo run -p clover -- --check-config           # confere o arquivo e os atalhos
 ```
 
-Para testar outra configuração sem mexer na sua: `OLWM_CONFIG=/tmp/teste.lua`.
+Para testar outra configuração sem mexer na sua: `CLOVER_CONFIG=/tmp/teste.lua`.
 
 Há duas camadas por cima dos padrões (decisão D15): o `settings.lua`, que o app
 de Configurações grava, e o seu `config.lua`, que **sempre vence**. O `config.lua`
 inicial vem quase vazio, com exemplos; todas as opções estão no `config-reference.lua`
 ao lado dele.
 
-Salvou o arquivo, o olwm aplica sozinho em até 1 segundo (erro no arquivo: ele
+Salvou o arquivo, o clover aplica sozinho em até 1 segundo (erro no arquivo: ele
 avisa no log e segue com os padrões). O arquivo é Lua e **retorna uma tabela**; o que você não escrever usa o padrão. Exemplo:
 
 ```lua
 return {
-  general = { mode = "tiling", terminal = "olwm-terminal" },
+  general = { mode = "tiling", terminal = "clover-terminal" },
   theme = { colors = { titlebar_active = "#101010" } },
   keys = {
-    tiling = { ["Mod+Return"] = "exec olwm-terminal", ["Mod+h"] = false }, -- false desliga
+    tiling = { ["Mod+Return"] = "exec clover-terminal", ["Mod+h"] = false }, -- false desliga
   },
 }
 ```
 
 O modelo completo, com todas as opções comentadas, está em
-[`crates/olwm-config/src/config_reference.lua`](crates/olwm-config/src/config_reference.lua).
+[`crates/clover-config/src/config_reference.lua`](crates/clover-config/src/config_reference.lua).
 
 ---
 
@@ -292,7 +292,7 @@ tools/check.sh
 Roda, nesta ordem: formatação (`cargo fmt`), lints (`cargo clippy`, avisos viram
 erros), testes unitários (`cargo test`), a instalação numa pasta temporária
 (`tools/test-install.sh`) e os testes de interface (`tools/ui-test.py`).
-Termina com `==> OK`. Para pular os de interface: `OLWM_SKIP_UI=1 tools/check.sh`.
+Termina com `==> OK`. Para pular os de interface: `CLOVER_SKIP_UI=1 tools/check.sh`.
 
 ### Testes unitários
 
@@ -300,8 +300,8 @@ Ficam no fim de cada arquivo, num bloco `#[cfg(test)] mod tests` (como os `_test
 que no mesmo arquivo). Rodar só um crate ou um teste:
 
 ```sh
-cargo test -p olwm-config
-cargo test -p olwm hits          # testes com "hits" no nome
+cargo test -p clover-config
+cargo test -p clover hits          # testes com "hits" no nome
 ```
 
 ### Testes de interface (sem tela — regra 17)
@@ -309,16 +309,16 @@ cargo test -p olwm hits          # testes com "hits" no nome
 ```sh
 tools/ui-test.py            # todos os cenários
 tools/ui-test.py hidpi      # só os que têm "hidpi" no nome
-OLWM_UI_KEEP=1 tools/ui-test.py   # guarda as capturas em target/ui-test/<cenário>/
+CLOVER_UI_KEEP=1 tools/ui-test.py   # guarda as capturas em target/ui-test/<cenário>/
 ```
 
-O que acontece: o olwm sobe com `--headless` (desenha na GPU pelo
+O que acontece: o clover sobe com `--headless` (desenha na GPU pelo
 `/dev/dri/renderD128`, **sem abrir janela nenhuma**), com uma pasta temporária própria
 (`XDG_RUNTIME_DIR`) e um `config.lua` próprio. O cenário abre apps, mexe o mouse,
 tira capturas e confere a cor de pixels. Nada aparece na sua tela e nada toca na sua
 configuração. Os apps de teste rodam com um `HOME` temporário (nunca veem nem mexem nos seus
 arquivos). Os apps instalados no seu computador também não entram: o menu Iniciar
-dos testes só tem os apps de teste (linhas `app`). Se um cenário falha, as capturas e o `olwm.log` ficam em
+dos testes só tem os apps de teste (linhas `app`). Se um cenário falha, as capturas e o `clover.log` ficam em
 `target/ui-test/<cenário>/` para você ver.
 
 Precisa do Pillow para conferir pixels (`sudo apt install python3-pil`); sem ele, as
@@ -330,19 +330,19 @@ Crie `tests/ui/NN-nome.scn`. Uma linha por comando:
 
 ```
 # comentário
-env OLWM_HEADLESS_SIZE=1280x800     # (opcional, no começo) tamanho da tela
-env OLWM_HEADLESS_SCALE=1.25        # (opcional) escala
-env OLWM_HEADLESS_OUTPUTS=2         # (opcional) monitores lado a lado (a captura junta todos)
-env OLWM_HEADLESS_CURSOR=1          # (opcional) desenha a seta do mouse
+env CLOVER_HEADLESS_SIZE=1280x800     # (opcional, no começo) tamanho da tela
+env CLOVER_HEADLESS_SCALE=1.25        # (opcional) escala
+env CLOVER_HEADLESS_OUTPUTS=2         # (opcional) monitores lado a lado (a captura junta todos)
+env CLOVER_HEADLESS_CURSOR=1          # (opcional) desenha a seta do mouse
 config return { general = { mode = "tiling" } }   # (opcional) config de teste
-app atom|Atom|olwm-testclient --title Atom          # (opcional) app de teste no menu
-args --greeter                                      # (opcional) opções a mais para o olwm
+app atom|Atom|clover-testclient --title Atom          # (opcional) app de teste no menu
+args --greeter                                      # (opcional) opções a mais para o clover
 mkdir Documents                                     # (opcional) pasta no HOME de teste
 touch notes.txt                                     # (opcional) arquivo no HOME de teste
 write terminal.lua return { font_size = 15 }        # (opcional) arquivo com conteúdo na pasta do teste
 png wall.png 400 200 AA0000 0000AA                  # (opcional) imagem de teste; no config: "$RUNTIME/wall.png"
 
-exec olwm-testclient --title "A" --color 336699 --size 400x300
+exec clover-testclient --title "A" --color 336699 --size 400x300
 sleep 1.0
 move 820 250            # mouse em (x, y), em pontos lógicos
 down                    # aperta o botão esquerdo
@@ -352,7 +352,7 @@ action maximize toggle  # roda uma ação de atalho (mesmo texto do config.lua)
 rewrite-config return { ... }   # troca o config.lua no meio (testa a recarga)
 type ble                # digita no menu Iniciar aberto
 hold-mod / release-mod  # finge segurar/soltar o Alt (Alt+Tab com a lista)
-expect-exit             # o olwm tem que terminar (ex.: login aceito na tela de login)
+expect-exit             # o clover tem que terminar (ex.: login aceito na tela de login)
 send-key Return         # aperta uma tecla de verdade no app em foco (nome do xkb)
 send-key ctrl+shift+c   # com modificadores (ctrl, shift, alt)
 send-text .todo         # digita no app em foco
@@ -365,16 +365,16 @@ expect nome.png 836 238 E81123   # pixel (x, y) em pixels físicos tem esta cor
 Os cenários antigos desligam o painel (`config return { panel = { enabled = false } }`)
 para as coordenadas não dependerem dele; o `08-panel` testa o painel.
 
-Dica: rode com `OLWM_UI_KEEP=1`, abra a captura e use um editor de imagem para achar
+Dica: rode com `CLOVER_UI_KEEP=1`, abra a captura e use um editor de imagem para achar
 as coordenadas e as cores.
 
-### Ver o olwm com os comandos de teste (opcional)
+### Ver o clover com os comandos de teste (opcional)
 
-O modo de depuração também funciona na janela: `OLWM_DEBUG_CTL=1 cargo run -p olwm -- --winit`
+O modo de depuração também funciona na janela: `CLOVER_DEBUG_CTL=1 cargo run -p clover -- --winit`
 e, em outro terminal:
 
 ```sh
-echo "shot /tmp/olwm.png" > $XDG_RUNTIME_DIR/olwm-ctl-wayland-1
+echo "shot /tmp/clover.png" > $XDG_RUNTIME_DIR/clover-ctl-wayland-1
 ```
 
 (o nome do socket aparece no log ao iniciar: `WAYLAND_DISPLAY=wayland-1`).
@@ -384,21 +384,21 @@ echo "shot /tmp/olwm.png" > $XDG_RUNTIME_DIR/olwm-ctl-wayland-1
 ## 5. Como fazer mudanças comuns
 
 **Novo atalho padrão**: acrescente a linha na lista certa em
-`crates/olwm-config/src/lib.rs` (`DEFAULT_FLOAT_KEYS`, `DEFAULT_TILING_KEYS`...) **e** no
+`crates/clover-config/src/lib.rs` (`DEFAULT_FLOAT_KEYS`, `DEFAULT_TILING_KEYS`...) **e** no
 `config_reference.lua`. O teste `default_file_matches_defaults` falha se os dois ficarem
 diferentes — é de propósito.
 
 **Nova ação** (o texto à direita do atalho): 1) acrescente a variante no `enum Action`
-em `crates/olwm-config/src/keys.rs`; 2) ensine o `Action::parse` a ler o texto (e um
-caso no teste `action_parse`); 3) trate a ação no `match` de `crates/olwm/src/actions.rs`.
+em `crates/clover-config/src/keys.rs`; 2) ensine o `Action::parse` a ler o texto (e um
+caso no teste `action_parse`); 3) trate a ação no `match` de `crates/clover/src/actions.rs`.
 O compilador avisa se faltar algum lugar.
 
 **Nova opção no config.lua**: acrescente o campo na struct certa em
-`crates/olwm-config/src/lib.rs`, com o valor padrão no `impl Default`, e a linha
+`crates/clover-config/src/lib.rs`, com o valor padrão no `impl Default`, e a linha
 comentada no `config_reference.lua`.
 
-**Nova cor do tema**: campo em `Colors` (`olwm-config`), padrão, linha no
-`config_reference.lua`, e use em `olwm-draw`.
+**Nova cor do tema**: campo em `Colors` (`clover-config`), padrão, linha no
+`config_reference.lua`, e use em `clover-draw`.
 
 ---
 
@@ -416,7 +416,7 @@ comentada no `config_reference.lua`.
 
 | Sintoma | Causa / solução |
 |---------|-----------------|
-| `cannot open /dev/dri/renderD128` nos testes | Seu usuário precisa estar no grupo `render` (`sudo usermod -aG render $USER`, depois sair e entrar). Outra placa: `OLWM_HEADLESS_DEVICE=/dev/dri/renderD129`. |
+| `cannot open /dev/dri/renderD128` nos testes | Seu usuário precisa estar no grupo `render` (`sudo usermod -aG render $USER`, depois sair e entrar). Outra placa: `CLOVER_HEADLESS_DEVICE=/dev/dri/renderD129`. |
 | Atalho com Super não funciona no `--winit` | O desktop por baixo pegou a tecla. Use `mod = "Mod1"` (Alt) para testar. |
-| App abre fora do olwm | O app achou outro desktop: confira se ele é Wayland. Apps X11 ainda não funcionam (Xwayland é a etapa 2.6). |
+| App abre fora do clover | O app achou outro desktop: confira se ele é Wayland. Apps X11 ainda não funcionam (Xwayland é a etapa 2.6). |
 | `--check-config` acusa erro | A mensagem diz o arquivo, a linha (erros de Lua) ou a opção inválida. |

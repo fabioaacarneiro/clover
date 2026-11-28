@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Testes de interface do olwm, sem tela (regra 17 do CONTEXT).
+"""Testes de interface do clover, sem tela (regra 17 do CONTEXT).
 
-Sobe o olwm com `--headless` (desenho na GPU, fora da tela), com XDG_RUNTIME_DIR e
+Sobe o clover com `--headless` (desenho na GPU, fora da tela), com XDG_RUNTIME_DIR e
 configuração próprios, roda cada cenário de `tests/ui/*.scn` e confere os pixels das
 capturas. Nada aparece na tela de quem usa o computador.
 
 Uso: tools/ui-test.py [filtro]      (ex.: tools/ui-test.py float)
-     OLWM_UI_KEEP=1 mantém as capturas em target/ui-test/<cenário>/
+     CLOVER_UI_KEEP=1 mantém as capturas em target/ui-test/<cenário>/
 
 Linhas do cenário:
   sleep SEGUNDOS
@@ -18,10 +18,10 @@ Linhas do cenário:
   expect-file ARQUIVO TEXTO       o arquivo (relativo à pasta temporária do teste,
                                   ex.: settings.lua) contém o texto
   config TEXTO-LUA                (só no começo) conteúdo do config.lua de teste
-  env NOME=VALOR                  (só no começo) variável para o olwm (ex.: OLWM_HEADLESS_SCALE)
+  env NOME=VALOR                  (só no começo) variável para o clover (ex.: CLOVER_HEADLESS_SCALE)
   rewrite-config TEXTO-LUA        troca o config.lua no meio do cenário (testa a recarga)
-  args OPÇÕES                     (só no começo) opções a mais para o olwm (ex.: --greeter)
-  expect-exit                     o olwm tem que terminar (até 5 s) — ex.: login aceito
+  args OPÇÕES                     (só no começo) opções a mais para o clover (ex.: --greeter)
+  expect-exit                     o clover tem que terminar (até 5 s) — ex.: login aceito
   png NOME L A RRGGBB RRGGBB      (só no começo) cria NOME.png (metade esquerda de uma
                                   cor, direita de outra); no config, use $RUNTIME/NOME.png;
                                   `png home/foto.png ...` põe no HOME de teste
@@ -31,9 +31,9 @@ Linhas do cenário:
                                   $RUNTIME vira a pasta)
                                   (os apps de teste nunca veem o seu HOME de verdade)
   app ID|Nome|Comando             (só no começo) um app instalado de teste (.desktop);
-                                  o olwm só enxerga os apps de teste, nunca os do sistema
-  qualquer outra linha            vai para o olwm (move, down, up, click, action, exec,
-                                  combo Mod4+y = um atalho do olwm, como apertar as teclas)
+                                  o clover só enxerga os apps de teste, nunca os do sistema
+  qualquer outra linha            vai para o clover (move, down, up, click, action, exec,
+                                  combo Mod4+y = um atalho do clover, como apertar as teclas)
 """
 import os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
@@ -60,7 +60,7 @@ def start_private_bus(env: dict) -> int | None:
     if out.returncode != 0 or len(lines) < 2:
         return None
     env["DBUS_SESSION_BUS_ADDRESS"] = lines[0]
-    env["OLWM_TRAY"] = "1"
+    env["CLOVER_TRAY"] = "1"
     return int(lines[1])
 
 
@@ -70,7 +70,7 @@ def run_scenario(path: Path) -> list[str]:
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)
-    runtime = Path(tempfile.mkdtemp(prefix="olwm-ui-"))
+    runtime = Path(tempfile.mkdtemp(prefix="clover-ui-"))
     os.chmod(runtime, 0o700)
     lines = [l.rstrip("\n") for l in path.read_text().splitlines()]
     config = "\n".join(l[len("config "):] for l in lines if l.startswith("config "))
@@ -103,7 +103,7 @@ def run_scenario(path: Path) -> list[str]:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text.replace("$RUNTIME", str(runtime)) + "\n")
 
-    # Apps de teste: o olwm não vê os apps instalados no computador.
+    # Apps de teste: o clover não vê os apps instalados no computador.
     share = runtime / "share"
     (share / "applications").mkdir(parents=True)
     for l in lines:
@@ -118,29 +118,29 @@ def run_scenario(path: Path) -> list[str]:
         env.pop(var, None)
     env.update({
         "XDG_RUNTIME_DIR": str(runtime),
-        "OLWM_CONFIG": str(runtime / "config.lua"),
-        "OLWM_DEBUG_CTL": "1",
+        "CLOVER_CONFIG": str(runtime / "config.lua"),
+        "CLOVER_DEBUG_CTL": "1",
         "PATH": f"{BIN}:{BIN / 'examples'}:{env.get('PATH', '')}",
-        "RUST_LOG": "olwm=info,smithay=warn",
+        "RUST_LOG": "clover=info,smithay=warn",
         "XDG_DATA_HOME": str(share),
         "HOME": str(home),
         # Rede, Bluetooth, som e bateria inventados: nada do sistema é lido nem mudado.
-        "OLWM_SYSTEM_BACKEND": "fake",
+        "CLOVER_SYSTEM_BACKEND": "fake",
         "XDG_DATA_DIRS": str(share),
     })
     for l in lines:
         if l.startswith("env "):
             k, _, v = l[4:].partition("=")
             env[k.strip()] = v.strip()
-    # D-Bus só deste cenário: a bandeja do olwm e os apps de teste nunca encostam no
+    # D-Bus só deste cenário: a bandeja do clover e os apps de teste nunca encostam no
     # barramento da sessão de verdade. Sem dbus-daemon, sem bandeja (e nenhum D-Bus).
     bus_pid = start_private_bus(env)
-    log = open(out_dir / "olwm.log", "w")
+    log = open(out_dir / "clover.log", "w")
     extra = [a for l in lines if l.startswith("args ") for a in l[5:].split()]
-    proc = subprocess.Popen([str(BIN / "olwm"), "--headless", *extra], env=env, stdout=log, stderr=subprocess.STDOUT)
+    proc = subprocess.Popen([str(BIN / "clover"), "--headless", *extra], env=env, stdout=log, stderr=subprocess.STDOUT)
     expected_exit = False
     try:
-        # O socket aparece quando o olwm está pronto.
+        # O socket aparece quando o clover está pronto.
         sock = None
         for _ in range(100):
             socks = [p for p in runtime.iterdir() if p.name.startswith("wayland-") and not p.name.endswith(".lock")]
@@ -148,11 +148,11 @@ def run_scenario(path: Path) -> list[str]:
                 sock = socks[0].name
                 break
             if proc.poll() is not None:
-                return [f"olwm terminou antes de abrir o socket (ver {out_dir}/olwm.log)"]
+                return [f"clover terminou antes de abrir o socket (ver {out_dir}/clover.log)"]
             time.sleep(0.05)
         if not sock:
-            return ["o socket do olwm não apareceu"]
-        ctl = runtime / f"olwm-ctl-{sock}"
+            return ["o socket do clover não apareceu"]
+        ctl = runtime / f"clover-ctl-{sock}"
         time.sleep(0.3)
 
         def send(cmd: str):
@@ -160,7 +160,7 @@ def run_scenario(path: Path) -> list[str]:
                 if not ctl.exists():
                     break
                 time.sleep(0.01)
-            # Escreve num arquivo à parte e renomeia (atômico): o olwm nunca lê o
+            # Escreve num arquivo à parte e renomeia (atômico): o clover nunca lê o
             # arquivo pela metade (senão o comando se perderia).
             tmp = runtime / "ctl.tmp"
             tmp.write_text(cmd + "\n")
@@ -192,7 +192,7 @@ def run_scenario(path: Path) -> list[str]:
                 try:
                     proc.wait(timeout=5)
                 except subprocess.TimeoutExpired:
-                    errors.append(f"{path.name}:{n}: o olwm não terminou")
+                    errors.append(f"{path.name}:{n}: o clover não terminou")
             elif word == "expect-file":
                 name, _, text = rest.partition(" ")
                 target = runtime / name
@@ -220,7 +220,7 @@ def run_scenario(path: Path) -> list[str]:
             else:
                 send(line)
         if proc.poll() is not None and not expected_exit:
-            errors.append(f"olwm terminou durante o cenário (código {proc.returncode})")
+            errors.append(f"clover terminou durante o cenário (código {proc.returncode})")
     finally:
         proc.terminate()
         try:
@@ -234,7 +234,7 @@ def run_scenario(path: Path) -> list[str]:
             except ProcessLookupError:
                 pass
         shutil.rmtree(runtime, ignore_errors=True)
-    if not errors and not os.environ.get("OLWM_UI_KEEP"):
+    if not errors and not os.environ.get("CLOVER_UI_KEEP"):
         shutil.rmtree(out_dir, ignore_errors=True)
     return errors
 
@@ -249,7 +249,7 @@ def missing_programs(path: Path) -> list[str]:
 def main():
     flt = sys.argv[1] if len(sys.argv) > 1 else ""
     build = subprocess.run(["cargo", "build", "-q", "--workspace"], cwd=ROOT)
-    examples = subprocess.run(["cargo", "build", "-q", "-p", "olwm-ui", "--examples"], cwd=ROOT)
+    examples = subprocess.run(["cargo", "build", "-q", "-p", "clover-ui", "--examples"], cwd=ROOT)
     if build.returncode != 0 or examples.returncode != 0:
         sys.exit(1)
     if Image is None:

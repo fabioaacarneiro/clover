@@ -1,0 +1,19 @@
+[package]
+name = "clover-terminal"
+description = "Terminal do clover (regra 16): núcleo escrito do zero (parser, tela, teclas, pty) e a janela"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "clover-terminal"
+path = "src/main.rs"
+
+[dependencies]
+clover-config.workspace = true
+clover-draw.workspace = true
+clover-ui.workspace = true
+rustix = { version = "1", features = ["pty", "termios", "process", "fs"] }

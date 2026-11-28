@@ -1,0 +1,3 @@
+# PAM do bloqueio de tela do clover (confere a senha como o login).
+auth include login
+account include login

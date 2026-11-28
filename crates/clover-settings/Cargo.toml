@@ -1,0 +1,11 @@
+[package]
+name = "clover-settings"
+description = "Configurações do clover (Windows 10): grava em ~/.config/clover/settings.lua"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+clover-config.workspace = true
+clover-ui.workspace = true
+clover-system.workspace = true

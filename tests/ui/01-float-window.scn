@@ -2,7 +2,7 @@
 # Tela 1280x800, escala 1. Janela 400x300 centralizada: conteúdo em (440, 265),
 # barra de título em y 235..264, borda em x=439.
 config return { panel = { enabled = false } }
-exec olwm-testclient --title "Test A" --color 336699 --size 400x300
+exec clover-testclient --title "Test A" --color 336699 --size 400x300
 sleep 1.0
 shot base.png
 expect base.png 600 400 336699

@@ -1,6 +1,6 @@
 # Aero Snap sem efeitos. Sem painel: área 1280x800. Janela 400x300 → conteúdo (440,265).
 config return { panel = { enabled = false } }
-exec olwm-testclient --title "Snap" --color 336699 --size 400x300
+exec clover-testclient --title "Snap" --color 336699 --size 400x300
 sleep 1.0
 
 # Arrasta a barra até a borda esquerda: contorno azul de 2 px na metade esquerda.
