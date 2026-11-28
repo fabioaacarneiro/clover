@@ -2,6 +2,16 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.12.2 — 2026-11-28
+- **linux-dmabuf**: apps que desenham na placa de vídeo (Firefox, Chromium, Electron,
+  jogos, players de vídeo) entregam o quadro direto da placa ao compositor. Antes, sem
+  o protocolo, o Mesa desses apps caía no llvmpipe (OpenGL emulado no processador).
+  O olwm anuncia os formatos e a placa (render node, versão 4 do protocolo) nos três
+  backends.
+- `tools/ui-test.py`: `require PROGRAMA` (pula o cenário sem ele) e `expect-file-not`.
+- Cenário novo `30-gpu-apps` (`eglinfo` usando a placa, não o llvmpipe; engrenagens
+  do `es2gears_wayland` na tela).
+
 ## v0.12.1 — 2026-11-19
 - Notas para agentes: conferir o código de saída do `tools/check.sh` antes do commit.
 

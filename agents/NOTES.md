@@ -150,3 +150,6 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
 - Antes do commit, conferir o **código de saída** do `tools/check.sh` (`tools/check.sh;
   echo $?`). Encadear `tools/check.sh | grep ... && git commit` faz o commit mesmo com
   falha (o `grep` acha a linha do erro e dá sucesso).
+- Sem `linux-dmabuf`, apps EGL/Vulkan no olwm caem no **llvmpipe** (desenho no
+  processador) sem dar erro. Conferir com `eglinfo -p wayland` dentro do olwm (o
+  cenário `30-gpu-apps` faz isso).

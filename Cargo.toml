@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/olwm", "crates/olwm-appcenter", "crates/olwm-apps", "crates/olwm-config", "crates/olwm-draw", "crates/olwm-files", "crates/olwm-greeter", "crates/olwm-polkit", "crates/olwm-settings", "crates/olwm-system", "crates/olwm-terminal", "crates/olwm-testclient", "crates/olwm-tray", "crates/olwm-ui"]
 
 [workspace.package]
-version = "0.12.1"
+version = "0.12.2"
 edition = "2024"
 license = "GPL-3.0-or-later"
 rust-version = "1.88"

@@ -56,6 +56,9 @@ pub struct Olwm {
     pub xdg_decoration_state: XdgDecorationState,
     /// Barras, avisos e lançadores de terceiros (ver `handlers/layer_shell.rs`).
     pub layer_shell_state: WlrLayerShellState,
+    /// Apps que desenham na placa de vídeo (ver `handlers/dmabuf.rs`).
+    pub dmabuf_state: smithay::wayland::dmabuf::DmabufState,
+    pub dmabuf_global: Option<smithay::wayland::dmabuf::DmabufGlobal>,
     pub shm_state: ShmState,
     // Só precisa existir: enquanto este campo vive, o protocolo fica anunciado aos apps.
     #[allow(dead_code)]
@@ -229,6 +232,8 @@ impl Olwm {
             xdg_shell_state,
             xdg_decoration_state,
             layer_shell_state,
+            dmabuf_state: smithay::wayland::dmabuf::DmabufState::new(),
+            dmabuf_global: None,
             shm_state,
             output_manager_state,
             seat_state,

@@ -91,6 +91,7 @@ pub fn init(
         heads.push(make_head(&mut renderer, data, index + 1, (w, h), scale, x)?);
     }
     data.state.write_outputs_info();
+    data.state.start_dmabuf(&renderer);
     data.backend = Backend::Headless(Box::new(HeadlessBackend { renderer, heads }));
     tracing::info!("headless: {count} output(s) {w}x{h} at scale {scale} ({path})");
 

@@ -433,6 +433,7 @@ pub fn init(
         )
             .into();
     }
+    data.state.start_dmabuf(&backend.renderer);
     data.backend = Backend::Drm(Box::new(backend));
     let handle = event_loop.handle();
 

@@ -12,6 +12,9 @@ Linhas do cenário:
   sleep SEGUNDOS
   shot NOME.png                   captura (espera ficar pronta)
   expect NOME.png X Y RRGGBB      pixel da captura (em pixels físicos)
+  expect-file-not ARQUIVO TEXTO   o arquivo existe e NÃO contém o texto
+  require PROGRAMA                (só no começo) sem o programa no PATH, o cenário é
+                                  pulado (ex.: ferramentas do Mesa)
   expect-file ARQUIVO TEXTO       o arquivo (relativo à pasta temporária do teste,
                                   ex.: settings.lua) contém o texto
   config TEXTO-LUA                (só no começo) conteúdo do config.lua de teste
@@ -166,7 +169,7 @@ def run_scenario(path: Path) -> list[str]:
 
         for n, line in enumerate(lines, 1):
             line = line.strip()
-            if not line or line.startswith("#") or line.startswith(("config ", "env ", "app ", "png ", "mkdir ", "touch ", "args ", "write ")):
+            if not line or line.startswith("#") or line.startswith(("config ", "env ", "app ", "png ", "mkdir ", "touch ", "args ", "write ", "require ")):
                 continue
             word, _, rest = line.partition(" ")
             if word == "sleep":
@@ -196,6 +199,13 @@ def run_scenario(path: Path) -> list[str]:
                 content = target.read_text() if target.exists() else ""
                 if text not in content:
                     errors.append(f"{path.name}:{n}: {name} não contém {text!r}")
+            elif word == "expect-file-not":
+                name, _, text = rest.partition(" ")
+                target = runtime / name
+                if not target.exists():
+                    errors.append(f"{path.name}:{n}: {name} não existe")
+                elif text in target.read_text():
+                    errors.append(f"{path.name}:{n}: {name} contém {text!r}")
             elif word == "expect":
                 name, x, y, color = rest.split()
                 if Image is None:
@@ -229,6 +239,13 @@ def run_scenario(path: Path) -> list[str]:
     return errors
 
 
+def missing_programs(path: Path) -> list[str]:
+    """Os programas das linhas `require` que não estão no PATH."""
+    lines = path.read_text().splitlines()
+    wanted = [l[len("require "):].strip() for l in lines if l.startswith("require ")]
+    return [p for p in wanted if shutil.which(p) is None]
+
+
 def main():
     flt = sys.argv[1] if len(sys.argv) > 1 else ""
     build = subprocess.run(["cargo", "build", "-q", "--workspace"], cwd=ROOT)
@@ -241,6 +258,10 @@ def main():
     failed = 0
     for scn in scenarios:
         t0 = time.time()
+        missing = missing_programs(scn)
+        if missing:
+            print(f"{scn.stem}: pulado (falta {', '.join(missing)})")
+            continue
         errors = run_scenario(scn)
         status = "ok" if not errors else "FALHOU"
         print(f"{scn.stem}: {status} ({time.time() - t0:.1f}s)")

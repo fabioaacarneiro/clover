@@ -58,6 +58,8 @@ pub fn init(
     data.state.write_outputs_info();
 
     let damage_tracker = OutputDamageTracker::from_output(&output);
+    let mut backend = backend;
+    data.state.start_dmabuf(backend.renderer());
     data.backend = Backend::Winit(Box::new(WinitBackend {
         backend,
         output,

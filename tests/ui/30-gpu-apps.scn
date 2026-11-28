@@ -1,0 +1,22 @@
+# Apps que desenham na placa de vídeo (linux-dmabuf): o `eglinfo` mostra que o Mesa
+# do app usa a placa de verdade, não o llvmpipe (OpenGL emulado no processador, o que
+# acontecia sem o protocolo); as engrenagens do `es2gears_wayland` aparecem numa
+# janela com a moldura do olwm. Sem as ferramentas do Mesa (mesa-utils), é pulado.
+require eglinfo
+require es2gears_wayland
+config return { panel = { enabled = false } }
+exec eglinfo -p wayland > "$HOME/egl.txt" 2>&1
+sleep 1.5
+expect-file home/egl.txt OpenGL ES profile renderer
+expect-file-not home/egl.txt llvmpipe
+
+# O GTK do exemplo precisa dos ícones do sistema (o cenário só vê as pastas de teste).
+exec env XDG_DATA_DIRS=/usr/share es2gears_wayland
+sleep 3
+shot gears.png
+# A moldura do olwm em volta (barra de título preta) e o fundo preto do exemplo.
+expect gears.png 600 249 000000
+expect gears.png 760 540 000000
+# A face da engrenagem vermelha (gira, mas o anel em volta do furo é sempre vermelho).
+expect gears.png 629 462 C11800
+expect gears.png 594 497 C11800
