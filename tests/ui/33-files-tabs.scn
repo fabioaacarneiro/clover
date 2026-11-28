@@ -1,0 +1,104 @@
+# Gerenciador de arquivos (15.4): menu da aba (renomear, travar, duplicar, fechar as
+# outras, travar o endereço), arrastar uma aba para outro lugar e as abas lembradas
+# ao abrir de novo. Medidas como no 17-files; abas de 200 em y 203 (primeira 364..564,
+# segunda 566..766, terceira 768..968); o "×"/cadeado fica nos 20 da direita de cada
+# aba (centro da primeira em 550, da segunda em 752). Menu da aba (aberto no mouse,
+# itens a partir de y 204): Duplicate 243, Rename 339, Lock 365, Lock and Address
+# 391, Close Other Tabs 452.
+mkdir Documents
+config return { panel = { enabled = false }, files = { start = "home" } }
+env CLOVER_SYSTEM_BACKEND=fake
+exec clover-files
+sleep 1.5
+
+# Aba nova pelo "+" e Rename Tab: "Work" (o nome fica gravado com as abas).
+move 580 203
+click
+sleep 0.4
+move 650 203
+right-click
+sleep 0.3
+move 700 339
+click
+sleep 0.3
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-text Work
+send-key Return
+sleep 0.4
+expect-file state/clover/files-tabs Work
+
+# Lock Tab: o cadeado aparece (branco, aba aberta) e o botão do meio não fecha.
+move 650 203
+right-click
+sleep 0.3
+move 700 365
+click
+sleep 0.3
+move 650 203
+middle-click
+sleep 0.3
+shot locked.png
+expect locked.png 752 206 FFFFFF
+expect locked.png 650 203 191919
+
+# Duplicate Tab na primeira: a cópia entra logo depois dela (três abas).
+move 450 203
+right-click
+sleep 0.3
+move 500 243
+click
+sleep 0.4
+shot duplicated.png
+expect duplicated.png 850 203 202020
+expect duplicated.png 954 206 A0A0A0
+
+# Arrasta a aba travada (terceira) para o começo: o cadeado vai para a primeira.
+move 850 203
+down
+move 700 203
+move 500 203
+move 400 203
+up
+sleep 0.4
+shot dragged.png
+expect dragged.png 550 206 A0A0A0
+
+# Close Other Tabs na segunda (Home): a travada fica, a cópia sai.
+move 650 203
+right-click
+sleep 0.3
+move 700 452
+click
+sleep 0.4
+shot others.png
+expect others.png 850 210 202020
+expect others.png 550 206 A0A0A0
+
+# Lock Tab and Address na segunda: o duplo clique em Documents abre uma aba nova (a
+# terceira) em vez de sair de Home.
+move 650 203
+right-click
+sleep 0.3
+move 700 391
+click
+sleep 0.3
+move 600 250
+click
+click
+sleep 0.5
+shot address-locked.png
+expect address-locked.png 850 210 191919
+expect-file state/clover/files-tabs Documents
+
+# Fecha a janela e abre de novo: as três abas voltam (a travada com o cadeado na
+# primeira; a de Documents, que era a aberta, continua aberta).
+action kill
+sleep 0.5
+exec clover-files
+sleep 1.5
+shot restored.png
+expect restored.png 550 206 A0A0A0
+expect restored.png 850 210 191919

@@ -2,6 +2,23 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.12.10 — 2026-11-28
+- **Gerenciador de arquivos: abas como no Explorer++** (15.4):
+  - menu da aba (botão direito): New Tab, Duplicate Tab, Open Parent in New Tab,
+    Refresh, Rename Tab..., Lock Tab, Lock Tab and Address, Close Tab, Close Other
+    Tabs, Close Tabs to the Right;
+  - aba travada mostra um cadeado e não fecha (nem pelo botão do meio nem por "Close
+    Other Tabs"); com o endereço travado, abrir outra pasta abre uma aba nova;
+  - arrastar uma aba leva para outro lugar na barra;
+  - as abas são lembradas ao abrir de novo (lugar, modo de visão, ordem, grupos,
+    nome e travas), em `~/.local/state/clover/files-tabs`; opção nova
+    `files.restore_tabs` (padrão `true`; com uma pasta na linha de comando, abre só
+    ela).
+- Corrigido antes de entrar: "Close Other Tabs" fechava o programa (a aba aberta
+  apontava para um lugar que não existia mais).
+- `tools/ui-test.py`: `XDG_STATE_HOME` na pasta do teste.
+- Cenário novo `33-files-tabs`.
+
 ## v0.12.9 — 2026-11-28
 - **Gerenciador de arquivos: modos de visão, colunas, ordem e grupos** (15.3):
   - os seis modos do Explorer++: Thumbnails (miniatura das fotos), Tiles (nome, tipo

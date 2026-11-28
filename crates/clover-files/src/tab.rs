@@ -25,6 +25,12 @@ pub struct Tab {
     pub sort: Column,
     pub ascending: bool,
     pub group_by: GroupBy,
+    /// O nome dado pelo usuário (Rename Tab); sem ele, o nome do lugar.
+    pub custom_name: Option<String>,
+    /// Travada: não fecha (Lock Tab).
+    pub locked: bool,
+    /// Endereço travado: abrir outra pasta abre uma aba nova (Lock Tab and Address).
+    pub address_locked: bool,
 }
 
 impl Tab {
@@ -40,6 +46,9 @@ impl Tab {
             sort: Column::Name,
             ascending: true,
             group_by: GroupBy::None,
+            custom_name: None,
+            locked: false,
+            address_locked: false,
         }
     }
 
@@ -87,6 +96,41 @@ pub fn active_after_close(active: usize, closed: usize, count: usize) -> usize {
     }
 }
 
+/// Qual aba fica aberta depois de levar a aba `from` para o lugar `to` (arrastando),
+/// com `active` aberta antes.
+pub fn active_after_move(active: usize, from: usize, to: usize) -> usize {
+    if active == from {
+        // A aberta é a que andou.
+        to
+    } else if from < active && active <= to {
+        // Uma aba da esquerda passou para depois dela: ela anda uma casa para trás.
+        active - 1
+    } else if to <= active && active < from {
+        // Uma aba da direita passou para antes dela: anda uma casa para frente.
+        active + 1
+    } else {
+        active
+    }
+}
+
+/// "Close Other Tabs" (ou "Close Tabs to the Right", `only_right`) a partir da aba
+/// `keep`: quais abas ficam (índices, na ordem) e qual fica aberta depois. As
+/// travadas (`locked`) nunca fecham; a `keep` fica aberta.
+pub fn tabs_after_closing_others(locked: &[bool], keep: usize, only_right: bool) -> (Vec<usize>, usize) {
+    let mut kept = Vec::new();
+    let mut new_active = 0;
+    for (index, &is_locked) in locked.iter().enumerate() {
+        let spare = index == keep || (only_right && index < keep) || is_locked;
+        if spare {
+            if index == keep {
+                new_active = kept.len();
+            }
+            kept.push(index);
+        }
+    }
+    (kept, new_active)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -100,6 +144,26 @@ mod tests {
         // Fechar a última, aberta: fica a anterior.
         assert_eq!(active_after_close(2, 2, 3), 1);
         assert_eq!(active_after_close(0, 0, 2), 0);
+    }
+
+    #[test]
+    fn fechar_as_outras() {
+        // Abas 0..4, a 1 travada; menu na 3.
+        let locked = [false, true, false, false, false];
+        assert_eq!(tabs_after_closing_others(&locked, 3, false), (vec![1, 3], 1));
+        // Só as da direita: a 4 sai, as da esquerda ficam.
+        assert_eq!(tabs_after_closing_others(&locked, 3, true), (vec![0, 1, 2, 3], 3));
+        // Uma aba só.
+        assert_eq!(tabs_after_closing_others(&[false], 0, false), (vec![0], 0));
+    }
+
+    #[test]
+    fn mover_abas() {
+        // Abas 0 1 2 3, aberta a 1.
+        assert_eq!(active_after_move(1, 1, 3), 3);
+        assert_eq!(active_after_move(1, 0, 2), 0);
+        assert_eq!(active_after_move(1, 3, 0), 2);
+        assert_eq!(active_after_move(1, 2, 3), 1);
     }
 
     #[test]

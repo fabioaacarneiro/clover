@@ -1,6 +1,8 @@
 //! A barra de abas, em cima da lista (como no Explorer++): uma aba por lugar, com o
-//! ícone e o nome. Clicar troca de aba; o "×" ou o botão do meio fecham; o "+" e o
-//! duplo clique no espaço vazio abrem uma aba nova.
+//! ícone e o nome (ou o nome dado pelo usuário). Clicar troca de aba; o "×" ou o
+//! botão do meio fecham (travada, com cadeado, não fecha); o "+" e o duplo clique no
+//! espaço vazio abrem uma aba nova; arrastar leva a aba para outro lugar; o botão
+//! direito abre o menu da aba (duplicar, renomear, travar, fechar as outras...).
 
 use clover_ui::{MouseButton, Rect, Ui};
 
@@ -27,6 +29,7 @@ pub fn draw(explorer: &mut Explorer, ui: &mut Ui) {
         x += tab_w + 2.0;
         draw_tab(explorer, ui, index, rect);
     }
+    drag_tab(explorer, ui, bar, tab_w);
     // O "+" de aba nova.
     let plus = Rect::new(x + 2.0, bar.y + 3.0, TAB_BAR_H - 3.0, TAB_BAR_H - 3.0);
     let id = ui.next_id("new-tab");
@@ -80,20 +83,24 @@ fn draw_tab(explorer: &mut Explorer, ui: &mut Ui, index: usize, rect: Rect) {
     let location = explorer.tabs[index].location.clone();
     let icon_y = rect.y + (rect.h - SMALL_ICON) / 2.0;
     draw_place_icon(explorer, ui, &location, rect.x + 8.0, icon_y, SMALL_ICON);
-    let title = explorer.title_of(&location);
+    let title = explorer.tab_title(index);
     let color = if active { TEXT_COLOR } else { DIM_TEXT };
     let text_box = Rect::new(rect.x, rect.y, rect.w - CLOSE_W - 4.0, rect.h);
     ui.draw_text_in(&title, text_box, rect.x + 30.0, TEXT, color);
 
-    // O "×" aparece na aba aberta e na com o mouse em cima.
+    // Travada: o cadeado no lugar do "×" (não fecha). Senão, o "×" aparece na aba
+    // aberta e na com o mouse em cima.
     let close = Rect::new(
         rect.x + rect.w - CLOSE_W - 4.0,
         rect.y + 3.0,
         CLOSE_W,
         rect.h - 6.0,
     );
+    let locked = explorer.tabs[index].locked;
     let mut close_clicked = false;
-    if (active || resp.hovered) && explorer.tabs.len() > 1 {
+    if locked {
+        draw_padlock(ui, close, color);
+    } else if (active || resp.hovered) && explorer.tabs.len() > 1 {
         let on_close = ui.pointer().is_some_and(|p| close.contains(p));
         if on_close {
             ui.fill(close, HOVER);
@@ -111,6 +118,81 @@ fn draw_tab(explorer: &mut Explorer, ui: &mut Ui, index: usize, rect: Rect) {
     } else if resp.clicked {
         explorer.actions.push(Action::SwitchTab(index));
     }
+    if ui.right_clicked(rect)
+        && let Some((x, y)) = ui.pointer_in_window()
+    {
+        explorer.actions.push(Action::TabMenu { index, x, y });
+    }
+    // Começou a apertar nesta aba: ela pode ser arrastada para outro lugar.
+    if resp.pressed && explorer.tab_drag.is_none() {
+        explorer.tab_drag = Some(index);
+    }
+}
+
+/// Arrastando uma aba: quando o mouse passa para o lugar de outra, as duas trocam
+/// (a aba acompanha o mouse). Soltar o botão termina.
+fn drag_tab(explorer: &mut Explorer, ui: &mut Ui, bar: Rect, tab_w: f32) {
+    let Some(dragged) = explorer.tab_drag else {
+        return;
+    };
+    if !ui.input().button_down {
+        explorer.tab_drag = None;
+        return;
+    }
+    let Some((x, _)) = ui.pointer() else {
+        return;
+    };
+    let slot = ((x - bar.x - 4.0) / (tab_w + 2.0)).floor().max(0.0) as usize;
+    let target = slot.min(explorer.tabs.len() - 1);
+    if target != dragged {
+        explorer.actions.push(Action::MoveTab {
+            from: dragged,
+            to: target,
+        });
+        explorer.tab_drag = Some(target);
+    }
+}
+
+/// A caixa "Rename Tab": o nome novo, ou voltar ao nome do lugar.
+pub fn rename_dialog(explorer: &mut Explorer, ui: &mut Ui) {
+    let Some((index, mut name)) = explorer.tab_rename.take() else {
+        return;
+    };
+    let mut answer: Option<Option<String>> = None;
+    let close = ui.dialog("Rename Tab", 420.0, 170.0, |ui| {
+        ui.label("Tab name:");
+        ui.focus_text("tab-name");
+        ui.text_input("tab-name", &mut name, "");
+        ui.row(|ui| {
+            if ui.accent_button("OK").clicked || ui.key_pressed(clover_ui::Key::Enter) {
+                answer = Some(Some(name.trim().to_string()));
+            }
+            if ui.button("Use Default Name").clicked {
+                answer = Some(None);
+            }
+        });
+    });
+    match answer {
+        Some(new_name) => {
+            if let Some(tab) = explorer.tabs.get_mut(index) {
+                tab.custom_name = new_name.filter(|n| !n.is_empty());
+            }
+            ui.clear_focus();
+        }
+        None if close => ui.clear_focus(),
+        None => explorer.tab_rename = Some((index, name)),
+    }
+}
+
+/// O cadeado de uma aba travada: o arco em cima e o corpo cheio.
+fn draw_padlock(ui: &mut Ui, area: Rect, color: clover_ui::Color) {
+    let x = (area.x + area.w / 2.0 - 4.0).round();
+    let y = (area.y + area.h / 2.0 - 5.0).round();
+    // O arco (três lados de um retângulo) e o corpo.
+    ui.fill(Rect::new(x + 2.0, y, 4.0, 1.0), color);
+    ui.fill(Rect::new(x + 1.0, y + 1.0, 1.0, 3.0), color);
+    ui.fill(Rect::new(x + 6.0, y + 1.0, 1.0, 3.0), color);
+    ui.fill(Rect::new(x, y + 4.0, 8.0, 6.0), color);
 }
 
 /// Um "×" de 7×7 no meio do retângulo.

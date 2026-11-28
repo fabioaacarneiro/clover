@@ -21,6 +21,17 @@ pub enum Action {
     Open(usize),
     SwitchTab(usize),
     CloseTab(usize),
+    /// Levar uma aba para outro lugar na barra (arrastando).
+    MoveTab {
+        from: usize,
+        to: usize,
+    },
+    /// Menu de contexto de uma aba.
+    TabMenu {
+        index: usize,
+        x: f32,
+        y: f32,
+    },
     /// Abrir ou fechar uma pasta da árvore.
     ToggleFolder(PathBuf),
     /// Menu de contexto na lista, onde está o mouse (pontos da janela): num item

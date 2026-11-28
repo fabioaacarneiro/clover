@@ -195,4 +195,14 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   vez que dois lugares pediam tamanhos diferentes no mesmo quadro.
 - A coluna Owner lê o `/etc/passwd` de verdade (só leitura); nos cenários aparece o
   nome do usuário da máquina: não conferir esse texto por pixel.
+- A pasta `target` cresce muito (chegou a 256 GB e encheu o disco do usuário): depois
+  de renomear crates, os artefatos com o nome antigo ficam lá para sempre. Ao trocar
+  nomes de crates, apagar os `target/*/{deps,incremental,.fingerprint,build}/<nome
+  antigo>*`. Se o check falhar com "No space left on device", olhar o `df -h` antes
+  de procurar erro no código.
+- Fechar várias abas de uma vez: calcular a lista que fica numa função pura
+  (`tabs_after_closing_others`) antes de mexer no vetor; acessar `self.tab()` no meio
+  da remoção usava um índice que não existia mais e derrubava o programa.
+- Estado que o app guarda sozinho (abas) vai em `$XDG_STATE_HOME/clover`, nunca no
+  `config.lua` (D15: o arquivo do usuário não é reescrito por programa).
 

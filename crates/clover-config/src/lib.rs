@@ -513,6 +513,8 @@ pub struct Files {
     pub start: String,
     /// Mostrar os arquivos ocultos (os que começam com ponto).
     pub show_hidden: bool,
+    /// Abrir com as abas da última vez (sem pasta dada na linha de comando).
+    pub restore_tabs: bool,
 }
 
 impl Default for Files {
@@ -520,6 +522,7 @@ impl Default for Files {
         Self {
             start: "this_pc".into(),
             show_hidden: false,
+            restore_tabs: true,
         }
     }
 }

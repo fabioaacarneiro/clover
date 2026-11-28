@@ -15,7 +15,8 @@ use crate::drives::DriveScan;
 use crate::icons::Icons;
 use crate::listing::{Entry, folder_entry, read_dir, user_dirs};
 use crate::ops::{Job, items_label};
-use crate::tab::{Tab, active_after_close};
+use crate::tab::{Tab, active_after_close, active_after_move, tabs_after_closing_others};
+use crate::tab_state::{self, SavedTab};
 use crate::thumbs::Thumbnails;
 use crate::tree::{FolderTree, Root};
 use crate::users::read_user_names;
@@ -79,12 +80,24 @@ pub struct Explorer {
     /// O que as partes da tela pediram neste quadro.
     pub actions: Vec<Action>,
     pub waker: Option<Waker>,
+    /// As abas como foram gravadas da última vez (`tab_state.rs`).
+    pub saved_tabs: String,
+    /// A aba sendo arrastada para outro lugar na barra (o lugar atual dela).
+    pub tab_drag: Option<usize>,
+    /// Renomeando uma aba: qual e o nome sendo digitado.
+    pub tab_rename: Option<(usize, String)>,
 }
 
 impl Explorer {
     pub fn new(start: Option<PathBuf>) -> Explorer {
         let home = home_dir();
         let config = clover_config::Config::load();
+        // Sem pasta dada, as abas da última vez (opção `files.restore_tabs`).
+        let saved = if start.is_none() && config.files.restore_tabs {
+            tab_state::load(&tab_state::state_file())
+        } else {
+            Vec::new()
+        };
         let start = start.unwrap_or_else(|| places::start_place(&config.files.start, &home));
         let mut explorer = Explorer {
             home,
@@ -117,9 +130,52 @@ impl Explorer {
             trash_full: false,
             actions: Vec::new(),
             waker: None,
+            saved_tabs: String::new(),
+            tab_drag: None,
+            tab_rename: None,
         };
         explorer.load(start);
+        explorer.restore_tabs(&saved);
+        explorer.saved_tabs = explorer.tabs_text();
         explorer
+    }
+
+    /// Troca as abas pelas guardadas (se houver), cada uma já lida.
+    fn restore_tabs(&mut self, saved: &[SavedTab]) {
+        if saved.is_empty() {
+            return;
+        }
+        self.tabs = saved.iter().map(SavedTab::to_tab).collect();
+        for index in 0..self.tabs.len() {
+            self.active = index;
+            let location = self.tabs[index].location.clone();
+            self.load(location);
+        }
+        self.active = saved.iter().position(|t| t.active).unwrap_or(0);
+        self.reload();
+    }
+
+    /// As abas no formato do arquivo (para saber se mudaram desde a última gravação).
+    fn tabs_text(&self) -> String {
+        let mut saved = Vec::new();
+        for (index, tab) in self.tabs.iter().enumerate() {
+            saved.push(SavedTab::from_tab(tab, index == self.active));
+        }
+        tab_state::to_text(&saved)
+    }
+
+    /// Grava as abas se mudaram (lugar, modo, travas...): a janela pode fechar a
+    /// qualquer momento.
+    fn save_tabs_if_changed(&mut self) {
+        let text = self.tabs_text();
+        if text == self.saved_tabs {
+            return;
+        }
+        let saved = tab_state::parse(&text);
+        if let Err(e) = tab_state::save(&tab_state::state_file(), &saved) {
+            eprintln!("clover-files: cannot save the tabs: {e}");
+        }
+        self.saved_tabs = text;
     }
 
     // ---------------------------------------------------------------------
@@ -239,6 +295,11 @@ impl Explorer {
         if place == self.location() {
             return;
         }
+        // Aba com o endereço travado: o lugar novo abre numa aba nova.
+        if self.tab().address_locked {
+            self.new_tab(place);
+            return;
+        }
         let current = self.location().to_path_buf();
         let tab = self.tab_mut();
         tab.back.push(current);
@@ -326,7 +387,7 @@ impl Explorer {
 
     /// Fecha uma aba. A última não fecha (a janela fica com uma).
     pub fn close_tab(&mut self, index: usize) {
-        if self.tabs.len() < 2 || index >= self.tabs.len() {
+        if self.tabs.len() < 2 || index >= self.tabs.len() || self.tabs[index].locked {
             return;
         }
         let next = active_after_close(self.active, index, self.tabs.len());
@@ -349,6 +410,11 @@ impl Explorer {
                 Action::Open(index) => self.open(index),
                 Action::SwitchTab(index) => self.switch_tab(index),
                 Action::CloseTab(index) => self.close_tab(index),
+                Action::MoveTab { from, to } => self.move_tab(from, to),
+                Action::TabMenu { index, x, y } => {
+                    let items = menu_items::tab_menu(self, index);
+                    self.menu.open_at(x, y, items);
+                }
                 Action::ToggleFolder(path) => self.tree.toggle(&path),
                 Action::ListMenu { x, y, on_item } => {
                     let items = menu_items::list_menu(self, on_item);
@@ -373,7 +439,7 @@ impl Explorer {
             self.select_tab_by_number(digit);
             return;
         }
-        if self.run_view_command(id) {
+        if self.run_view_command(id) || self.run_tab_command(id) {
             return;
         }
         if let Some(path) = id.strip_prefix("tree.new_tab:") {
@@ -516,6 +582,97 @@ impl Explorer {
         target
     }
 
+    /// Os comandos do menu de uma aba, com o número dela no fim
+    /// (`tab.duplicate.2`). Devolve se era um deles.
+    fn run_tab_command(&mut self, id: &str) -> bool {
+        let Some((name, number)) = id.rsplit_once('.') else {
+            return false;
+        };
+        let Ok(index) = number.parse::<usize>() else {
+            return false;
+        };
+        if index >= self.tabs.len() {
+            return false;
+        }
+        match name {
+            "tab.duplicate" => self.duplicate_tab(index),
+            "tab.open_parent" => {
+                if let Some(parent) = places::parent(&self.tabs[index].location) {
+                    self.new_tab(parent);
+                }
+            }
+            "tab.refresh" => {
+                self.switch_tab(index);
+                self.reload();
+            }
+            "tab.rename" => {
+                let name = self.tab_title(index);
+                self.tab_rename = Some((index, name));
+            }
+            "tab.lock" => self.tabs[index].locked = !self.tabs[index].locked,
+            "tab.lock_address" => {
+                let tab = &mut self.tabs[index];
+                tab.address_locked = !tab.address_locked;
+                // Endereço travado também trava a aba (como no Explorer++).
+                tab.locked = tab.address_locked || tab.locked;
+            }
+            "tab.close" => self.close_tab(index),
+            "tab.close_others" => self.close_tabs_except(index, false),
+            "tab.close_right" => self.close_tabs_except(index, true),
+            _ => return false,
+        }
+        true
+    }
+
+    /// O nome mostrado numa aba: o dado pelo usuário ou o do lugar.
+    pub fn tab_title(&self, index: usize) -> String {
+        let tab = &self.tabs[index];
+        match &tab.custom_name {
+            Some(name) => name.clone(),
+            None => self.title_of(&tab.location),
+        }
+    }
+
+    /// Uma aba igual à `index` logo depois dela (o histórico não vai junto, como no
+    /// Explorer++).
+    fn duplicate_tab(&mut self, index: usize) {
+        let mut copy = Tab::new(self.tabs[index].location.clone());
+        let original = &self.tabs[index];
+        copy.view = original.view;
+        copy.sort = original.sort;
+        copy.ascending = original.ascending;
+        copy.group_by = original.group_by;
+        copy.custom_name = original.custom_name.clone();
+        self.tabs.insert(index + 1, copy);
+        self.active = index + 1;
+        self.reload();
+    }
+
+    /// Fecha as outras abas (ou só as da direita), menos as travadas. A aba `keep`
+    /// fica aberta.
+    fn close_tabs_except(&mut self, keep: usize, only_right: bool) {
+        let locked: Vec<bool> = self.tabs.iter().map(|t| t.locked).collect();
+        let (kept, new_active) = tabs_after_closing_others(&locked, keep, only_right);
+        let old_tabs = std::mem::take(&mut self.tabs);
+        for (index, tab) in old_tabs.into_iter().enumerate() {
+            if kept.contains(&index) {
+                self.tabs.push(tab);
+            }
+        }
+        self.active = new_active;
+        self.reload();
+    }
+
+    /// Leva a aba `from` para o lugar `to` (arrastando na barra).
+    fn move_tab(&mut self, from: usize, to: usize) {
+        if from >= self.tabs.len() || to >= self.tabs.len() || from == to {
+            return;
+        }
+        let tab = self.tabs.remove(from);
+        self.tabs.insert(to, tab);
+        self.active = active_after_move(self.active, from, to);
+    }
+
     /// `Ctrl+1`..`Ctrl+8` vão para a aba com o número; `Ctrl+9`, para a última.
     fn select_tab_by_number(&mut self, digit: &str) {
         let Ok(number) = digit.parse::<usize>() else {
@@ -532,7 +689,10 @@ impl Explorer {
     /// Os atalhos do teclado viram comandos. Com um campo de texto em uso (endereço,
     /// renomear) ou um menu aberto, as teclas são deles.
     fn keyboard(&mut self, ui: &mut Ui) {
-        let dialog_open = self.confirm.is_some() || self.about_open || self.columns_dialog.is_some();
+        let dialog_open = self.confirm.is_some()
+            || self.about_open
+            || self.columns_dialog.is_some()
+            || self.tab_rename.is_some();
         if ui.typing() || self.menu.is_open() || dialog_open {
             return;
         }
@@ -607,6 +767,9 @@ impl Explorer {
         if self.columns_dialog.is_some() {
             crate::columns_dialog::draw(self, ui);
         }
+        if self.tab_rename.is_some() {
+            crate::tab_bar::rename_dialog(self, ui);
+        }
         if self.about_open {
             let close = ui.dialog("About Clover Files", 380.0, 150.0, |ui| {
                 ui.label(&format!("Clover Files {}", env!("CARGO_PKG_VERSION")));
@@ -671,6 +834,7 @@ impl App for Explorer {
             self.actions.push(Action::Command(id));
         }
         self.run_actions(ui);
+        self.save_tabs_if_changed();
     }
 }
 

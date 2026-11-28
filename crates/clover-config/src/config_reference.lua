@@ -204,6 +204,8 @@ return {
     start = "this_pc",
     -- Show hidden files (names starting with a dot).
     show_hidden = false,
+    -- Open with the tabs from last time (when no folder is given).
+    restore_tabs = true,
   },
 
   -- Commands started with the session.

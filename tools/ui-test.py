@@ -124,6 +124,9 @@ def run_scenario(path: Path) -> list[str]:
         "PATH": f"{BIN}:{BIN / 'examples'}:{env.get('PATH', '')}",
         "RUST_LOG": "clover=info,smithay=warn",
         "XDG_DATA_HOME": str(share),
+        # O que os apps guardam entre uma vez e outra (abas do gerenciador de
+        # arquivos) também fica na pasta do teste, nunca na de quem usa a máquina.
+        "XDG_STATE_HOME": str(runtime / "state"),
         "HOME": str(home),
         # Rede, Bluetooth, som e bateria inventados: nada do sistema é lido nem mudado.
         "CLOVER_SYSTEM_BACKEND": "fake",

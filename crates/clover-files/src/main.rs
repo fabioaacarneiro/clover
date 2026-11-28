@@ -16,7 +16,7 @@
 //!   `columns_dialog.rs` (escolher colunas),
 //!   `display_window.rs` (detalhes), `status_bar.rs`; `style.rs`: cores e medidas;
 //!   `item_icons.rs`: o ícone de cada item;
-//! - sem tela (testados): `tab.rs` (uma aba), `tree.rs` (a árvore de pastas),
+//! - sem tela (testados): `tab.rs` (uma aba), `tab_state.rs` (abas lembradas), `tree.rs` (a árvore de pastas),
 //!   `view_mode.rs` (modos de visão e setas), `columns.rs` (colunas e textos),
 //!   `arrange.rs` (ordenar e agrupar), `users.rs` (nomes dos donos),
 //!   `places.rs` (This PC, títulos, endereço), `listing.rs` (ler pastas),
@@ -48,6 +48,7 @@ mod status_bar;
 mod style;
 mod tab;
 mod tab_bar;
+mod tab_state;
 mod thumbs;
 mod toolbar;
 mod trash;

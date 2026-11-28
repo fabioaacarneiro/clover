@@ -233,3 +233,27 @@ pub fn tree_menu(path: &Path) -> Vec<MenuItem> {
     let id = format!("tree.new_tab:{}", path.display());
     vec![MenuItem::action(&id, "Open in New Tab")]
 }
+
+/// Botão direito numa aba (o número dela vai no fim de cada comando).
+pub fn tab_menu(explorer: &Explorer, index: usize) -> Vec<MenuItem> {
+    let tab = &explorer.tabs[index];
+    let id = |name: &str| format!("tab.{name}.{index}");
+    let has_parent = crate::places::parent(&tab.location).is_some();
+    let can_close = explorer.tabs.len() > 1 && !tab.locked;
+    vec![
+        MenuItem::action("file.new_tab", "New Tab").shortcut("Ctrl+T"),
+        MenuItem::action(&id("duplicate"), "Duplicate Tab"),
+        MenuItem::action(&id("open_parent"), "Open Parent in New Tab").enabled(has_parent),
+        MenuItem::separator(),
+        MenuItem::action(&id("refresh"), "Refresh"),
+        MenuItem::separator(),
+        MenuItem::action(&id("rename"), "Rename Tab..."),
+        MenuItem::action(&id("lock"), "Lock Tab").checked(tab.locked),
+        MenuItem::action(&id("lock_address"), "Lock Tab and Address").checked(tab.address_locked),
+        MenuItem::separator(),
+        MenuItem::action(&id("close"), "Close Tab").enabled(can_close),
+        MenuItem::action(&id("close_others"), "Close Other Tabs").enabled(explorer.tabs.len() > 1),
+        MenuItem::action(&id("close_right"), "Close Tabs to the Right")
+            .enabled(index + 1 < explorer.tabs.len()),
+    ]
+}
