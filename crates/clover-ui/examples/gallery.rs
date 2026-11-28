@@ -1,7 +1,7 @@
 //! Mostra todos os widgets (conferência visual).
 //! Uso (dentro do clover): cargo run -p clover-ui --example gallery
 
-use clover_ui::{App, Ui};
+use clover_ui::{App, MenuItem, MenuState, Rect, Ui};
 
 #[derive(Default)]
 struct Gallery {
@@ -16,6 +16,10 @@ struct Gallery {
     font: usize,
     folder_open: bool,
     tree_selected: usize,
+    menu: MenuState,
+    /// Opção ligada pelo menu View (o quadrado azul aparece na página).
+    big_icons: bool,
+    dialog_open: bool,
 }
 
 impl App for Gallery {
@@ -28,7 +32,7 @@ impl App for Gallery {
     }
 
     fn ui(&mut self, ui: &mut Ui) {
-        let pages = ["Controls", "Lists", "Choosers"];
+        let pages = ["Controls", "Lists", "Choosers", "Menus"];
         let left_bg = ui.theme().colors.menu;
         ui.sidebar(240.0, left_bg, |ui| {
             ui.space(12.0);
@@ -55,6 +59,8 @@ impl App for Gallery {
             });
         } else if self.page == 2 {
             self.choosers(ui);
+        } else if self.page == 3 {
+            self.menus(ui);
         } else {
             ui.scroll_area("items", 0.0, |ui| {
                 for i in 0..40 {
@@ -62,10 +68,60 @@ impl App for Gallery {
                 }
             });
         }
+        // Por último, por cima de tudo: a caixa de diálogo e o menu aberto.
+        if self.dialog_open
+            && ui.dialog("About", 360.0, 160.0, |ui| {
+                ui.label("A dialog inside the window.")
+            })
+        {
+            self.dialog_open = false;
+        }
+        match self.menu.show(ui).as_deref() {
+            Some("view.big_icons") => self.big_icons = !self.big_icons,
+            Some("help.about") => self.dialog_open = true,
+            _ => {}
+        }
     }
 }
 
 impl Gallery {
+    /// Barra de menus, menu de contexto (botão direito na caixa) e caixa de diálogo.
+    fn menus(&mut self, ui: &mut Ui) {
+        let view = vec![
+            MenuItem::action("view.big_icons", "Large icons").checked(self.big_icons),
+            MenuItem::separator(),
+            MenuItem::submenu(
+                "Sort by",
+                vec![
+                    MenuItem::action("sort.name", "Name").checked(true),
+                    MenuItem::action("sort.size", "Size"),
+                ],
+            ),
+            MenuItem::action("view.refresh", "Refresh").shortcut("F5"),
+        ];
+        let help = vec![MenuItem::action("help.about", "About")];
+        self.menu.bar(ui, &[("View", view), ("Help", help)]);
+        ui.space(16.0);
+        let area = ui.allocate(300.0, 120.0);
+        let border = ui.theme().colors.control_border;
+        ui.stroke(area, 1.0, border);
+        let text = ui.theme().colors.text_dim;
+        ui.draw_text_in("Right-click here", area, area.x + 16.0, 14.0, text);
+        if ui.right_clicked(area)
+            && let Some((x, y)) = ui.pointer_in_window()
+        {
+            let items = vec![
+                MenuItem::action("view.big_icons", "Large icons").checked(self.big_icons),
+                MenuItem::action("help.about", "About"),
+            ];
+            self.menu.open_at(x, y, items);
+        }
+        if self.big_icons {
+            let accent = ui.theme().colors.accent;
+            ui.fill(Rect::new(area.x + area.w + 16.0, area.y, 40.0, 40.0), accent);
+        }
+    }
+
     /// Abas, menu suspenso e árvore.
     fn choosers(&mut self, ui: &mut Ui) {
         ui.tabs(&["General", "Advanced", "About"], &mut self.tab);

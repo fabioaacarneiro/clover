@@ -19,6 +19,8 @@
 //! - `file_list.rs`: arquivos na área de transferência (o formato dos gerenciadores);
 //! - `wrap.rs`: quebrar texto em linhas (parágrafos);
 //! - `choosers.rs`: abas, menu suspenso e linha de árvore;
+//! - `menus.rs`: barra de menus, menu de contexto e submenus (numa camada por cima);
+//! - `panels.rs`: painéis presos às bordas com divisor arrastável e a caixa de diálogo;
 //! - `file_chooser.rs`: escolher um arquivo (como um diálogo, dentro da janela);
 //! - `gpu.rs`: o desenho pela placa de vídeo (OpenGL ES; decisão D23).
 
@@ -28,6 +30,8 @@ pub mod file_chooser;
 pub mod file_list;
 mod gpu;
 pub mod input;
+pub mod menus;
+mod panels;
 pub mod ui;
 pub mod widgets;
 pub mod window;
@@ -38,5 +42,6 @@ pub use clover_config::{Color, Theme};
 pub use file_chooser::{Choice, FileChooser};
 pub use file_list::FileList;
 pub use input::{ButtonEvent, Input, Key, KeyPress, MouseButton, TextEdit};
+pub use menus::{MenuItem, MenuState};
 pub use ui::{Memory, Rect, Response, Ui};
 pub use window::{App, Waker, run};

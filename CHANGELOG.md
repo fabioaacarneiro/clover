@@ -2,6 +2,21 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.12.7 — 2026-11-28
+- Começa a etapa 15: o gerenciador de arquivos novo, no estilo do Explorer++ (decisão
+  D25).
+- `clover-ui` ganha o que o Explorer++ precisa, desenhado dentro da janela:
+  - **camadas por cima** (`ui.overlay`): o mouse em cima de um menu ou de uma caixa
+    de diálogo não chega ao que está embaixo; com uma camada modal aberta, um clique
+    fora só fecha o menu;
+  - **menus** (`MenuState`, `MenuItem`): barra de menus (o mouse troca de menu com um
+    aberto), menu de contexto no botão direito (`ui.right_clicked`), submenus, marca
+    de "ligado", atalho à direita, itens apagados; setas, `Enter` e `Esc`;
+  - **caixa de diálogo** (`ui.dialog`) com a barra de título preta e o fechar vermelho;
+  - **painéis presos às bordas** (`bottom_panel`) e com divisor arrastável
+    (`resizable_sidebar`, `resizable_bottom_panel`).
+- Galeria de widgets com a página "Menus" (cenário `15-ui-gallery`).
+
 ## v0.12.6 — 2026-11-28
 - **Novo nome: Clover** (trevo de quatro folhas; antes `olwm`, decisão D24). Crates,
   programas (`clover`, `clover-files`, `clover-terminal`...), pasta de configuração

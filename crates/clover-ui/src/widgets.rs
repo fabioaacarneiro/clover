@@ -465,7 +465,7 @@ impl Ui<'_> {
     }
 
     /// Roda `f` numa parte da área (mesmo desenho, layout próprio).
-    fn sub_area(&mut self, rect: Rect, salt: u64, f: impl FnOnce(&mut Ui)) {
+    pub(crate) fn sub_area(&mut self, rect: Rect, salt: u64, f: impl FnOnce(&mut Ui)) {
         let (saved_area, saved_cursor, saved_h, saved_salt) =
             (self.area, self.cursor, self.horizontal, self.id_salt);
         self.area = rect;
@@ -534,6 +534,7 @@ impl Ui<'_> {
             row_height: 0.0,
             counter: 0,
             id_salt: id,
+            in_overlay: self.in_overlay,
         };
         // O conteúdo começa `scroll` pontos acima do topo visível.
         child.cursor.1 = -scroll;

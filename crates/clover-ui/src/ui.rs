@@ -65,6 +65,15 @@ pub struct Memory {
     pub paste_request: Option<crate::clipboard::PasteRequest>,
     /// O menu suspenso aberto (só um por vez).
     pub open_dropdown: Option<Id>,
+    /// As camadas por cima (menus, caixas de diálogo) desenhadas no quadro anterior,
+    /// em pontos da janela: o mouse em cima delas não chega ao que está embaixo.
+    pub overlays: Vec<Rect>,
+    /// Alguma camada do quadro anterior era modal (caixa de diálogo, menu aberto):
+    /// nada fora das camadas recebe o mouse.
+    pub modal: bool,
+    /// As camadas deste quadro (viram `overlays` e `modal` no `finish`).
+    overlays_next: Vec<Rect>,
+    modal_next: bool,
 }
 
 /// Resposta de um widget.
@@ -106,6 +115,9 @@ pub struct Ui<'a> {
     /// Conta os widgets do quadro (para os identificadores).
     pub(crate) counter: u64,
     pub(crate) id_salt: u64,
+    /// Esta área é uma camada por cima (menu, caixa de diálogo): recebe o mouse mesmo
+    /// com uma camada modal aberta.
+    pub(crate) in_overlay: bool,
 }
 
 impl<'a> Ui<'a> {
@@ -137,6 +149,7 @@ impl<'a> Ui<'a> {
             row_height: 0.0,
             counter: 0,
             id_salt: 0,
+            in_overlay: false,
         }
     }
 
@@ -169,7 +182,8 @@ impl<'a> Ui<'a> {
     }
 
     /// Termina o quadro: um clique fora dos campos de texto tira o foco deles; soltar
-    /// o botão esquece o widget apertado.
+    /// o botão esquece o widget apertado. As camadas desenhadas neste quadro passam a
+    /// tapar o mouse no próximo.
     pub fn finish(self) {
         if self.input.pressed && !self.mem.focus_claimed {
             self.mem.focused = None;
@@ -177,6 +191,44 @@ impl<'a> Ui<'a> {
         if self.input.released {
             self.mem.active = None;
         }
+        self.mem.overlays = std::mem::take(&mut self.mem.overlays_next);
+        self.mem.modal = std::mem::take(&mut self.mem.modal_next);
+    }
+
+    /// Desenha `f` numa camada por cima de tudo (menu, caixa de diálogo), no
+    /// retângulo `rect` em pontos **da janela**. Chamar depois de desenhar o resto
+    /// (a lista é desenhada na ordem: o que vem depois fica por cima). Do quadro
+    /// seguinte em diante, o mouse em cima da camada não chega ao que está embaixo;
+    /// com `modal`, nada fora das camadas recebe o mouse (um clique fora só fecha o
+    /// menu, sem apertar o botão que estava embaixo).
+    pub fn overlay(&mut self, rect: Rect, modal: bool, f: impl FnOnce(&mut Ui)) {
+        self.mem.overlays_next.push(rect);
+        self.mem.modal_next |= modal;
+        let mut child = Ui {
+            list: &mut *self.list,
+            offset: (0, 0),
+            text: &mut *self.text,
+            theme: self.theme,
+            input: self.input,
+            mem: &mut *self.mem,
+            scale: self.scale,
+            origin: (0.0, 0.0),
+            area: rect,
+            cursor: (rect.x, rect.y),
+            horizontal: false,
+            row_height: 0.0,
+            counter: 0,
+            id_salt: crate::widgets::id_from("overlay") ^ (rect.x as u64).wrapping_mul(7919) ^ rect.y as u64,
+            in_overlay: true,
+        };
+        f(&mut child);
+    }
+
+    /// O tamanho da janela inteira, em pontos.
+    pub fn window_size(&self) -> (f32, f32) {
+        let w = (self.list.width as f64 / self.scale) as f32;
+        let h = (self.list.height as f64 / self.scale) as f32;
+        (w, h)
     }
 
     /// Copia o texto para a área de transferência (os outros apps podem colar).
@@ -310,11 +362,29 @@ impl<'a> Ui<'a> {
         hash ^ self.counter.wrapping_mul(0x9E3779B97F4A7C15)
     }
 
-    /// Onde está o mouse, nas coordenadas desta área.
+    /// Onde está o mouse, nas coordenadas desta área. `None` fora da janela ou
+    /// quando uma camada por cima (menu, caixa de diálogo) tapa esta área.
     pub fn pointer(&self) -> Option<(f32, f32)> {
-        self.input
-            .pointer
-            .map(|(x, y)| (x - self.origin.0, y - self.origin.1))
+        let (x, y) = self.input.pointer?;
+        if !self.in_overlay {
+            let under_overlay = self.mem.overlays.iter().any(|r| r.contains((x, y)));
+            if self.mem.modal || under_overlay {
+                return None;
+            }
+        }
+        Some((x - self.origin.0, y - self.origin.1))
+    }
+
+    /// Onde está o mouse, mesmo com uma camada por cima (a barra de menus troca de
+    /// menu com o mouse passando por cima dos títulos enquanto um está aberto).
+    pub(crate) fn pointer_unblocked(&self) -> Option<(f32, f32)> {
+        let (x, y) = self.input.pointer?;
+        Some((x - self.origin.0, y - self.origin.1))
+    }
+
+    /// Onde está o mouse em pontos da janela (para abrir um menu de contexto lá).
+    pub fn pointer_in_window(&self) -> Option<(f32, f32)> {
+        self.input.pointer
     }
 
     /// Mouse em cima, apertado, clicado — o comportamento de qualquer botão.

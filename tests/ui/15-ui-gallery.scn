@@ -44,3 +44,51 @@ shot tree.png
 expect tree.png 558 218 0078D7
 expect tree.png 484 218 000000
 expect tree.png 1000 319 454545
+
+# Página "Menus" (quarto item, y 301): barra de menus, submenu, menu de contexto e
+# caixa de diálogo, todos numa camada por cima dentro da janela.
+move 300 301
+click
+sleep 0.5
+# "View" na barra (475, 198) abre o menu embaixo (fundo #2B2B2B).
+move 475 198
+click
+sleep 0.3
+shot menu-open.png
+expect menu-open.png 600 290 2B2B2B
+# Mouse em "Sort by" (y 260): a linha acende e o submenu abre à direita.
+move 520 260
+sleep 0.3
+move 521 260
+sleep 0.3
+shot submenu.png
+expect submenu.png 600 260 414141
+expect submenu.png 780 290 2B2B2B
+# "Large icons" (y 225) liga a opção (quadrado azul) e fecha o menu.
+move 500 225
+click
+sleep 0.3
+shot big-icons.png
+expect big-icons.png 790 247 0078D7
+expect big-icons.png 600 290 000000
+# Botão direito na caixa abre o menu de contexto onde está o mouse; "About" (y 340)
+# abre a caixa de diálogo no meio da janela (borda em x 460).
+move 600 300
+right-click
+sleep 0.3
+shot context.png
+expect context.png 750 340 2B2B2B
+move 640 340
+click
+sleep 0.3
+move 800 352
+sleep 0.3
+shot dialog.png
+expect dialog.png 460 420 5A5A5A
+expect dialog.png 600 420 2B2B2B
+# O X da caixa fica vermelho com o mouse em cima e fecha a caixa.
+expect dialog.png 780 342 E81123
+click
+sleep 0.3
+shot dialog-closed.png
+expect dialog-closed.png 460 420 000000

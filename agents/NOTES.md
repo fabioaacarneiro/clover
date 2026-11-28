@@ -171,3 +171,10 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   preencher cada forma sozinha. Num caminho só, círculos e triângulos desenhados em
   sentidos diferentes se descontam e a sobreposição vira buraco, mesmo com
   `FillRule::Winding`.
+- Camadas por cima no modo imediato (`ui.overlay`): o que está embaixo é desenhado
+  **antes** da camada, então o bloqueio do mouse usa os retângulos das camadas do
+  quadro **anterior** (`Memory::overlays`). Por isso, o menu tem que ser desenhado
+  por último (`menu.show(ui)` no fim do `ui()`), com o `ui` da janela inteira.
+- A barra de menus precisa ver o mouse mesmo com o menu (modal) aberto, para trocar
+  de menu passando por cima dos títulos: `pointer_unblocked`, só dentro do `clover-ui`.
+

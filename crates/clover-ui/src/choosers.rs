@@ -179,7 +179,7 @@ fn draw_chevron_down(ui: &mut Ui, x: f32, y: f32, color: Color) {
 }
 
 /// Setinha para a direita (›) de 5×9 com a ponta de cima em `(x, y)`.
-fn draw_chevron_right(ui: &mut Ui, x: f32, y: f32, color: Color) {
+pub(crate) fn draw_chevron_right(ui: &mut Ui, x: f32, y: f32, color: Color) {
     for i in 0..5 {
         let i = i as f32;
         ui.fill(Rect::new(x + i, y + i, 1.0, 1.0), color);
