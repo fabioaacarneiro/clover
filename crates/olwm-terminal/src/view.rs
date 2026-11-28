@@ -6,10 +6,12 @@
 //! cantos arredondados, sem transparência, cursor sem piscar.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use olwm_config::terminal::TerminalConfig;
-use olwm_draw::text::{CellFont, GlyphMask, Text, blend};
-use olwm_draw::{Color, Pixmap, fill_rect, stroke_rect};
+use olwm_draw::Color;
+use olwm_draw::draw_list::DrawList;
+use olwm_draw::text::{CellFont, GlyphMask, Text};
 use olwm_terminal::Terminal;
 use olwm_terminal::cell::{Cell, Style};
 use olwm_terminal::palette::Rgb;
@@ -47,9 +49,13 @@ pub struct View {
     /// A escala e o tamanho da fonte com que o cache foi feito.
     made_for: (f64, f32),
     cell: CellSize,
-    cache: HashMap<GlyphKey, GlyphMask>,
+    /// As máscaras já desenhadas, cada uma com um número único (a placa de vídeo
+    /// guarda cada máscara uma vez só, pelo número).
+    cache: HashMap<GlyphKey, (u64, Arc<GlyphMask>)>,
     /// Os trechos de símbolos já desenhados (texto, negrito, itálico).
-    run_cache: HashMap<(String, bool, bool), GlyphMask>,
+    run_cache: HashMap<(String, bool, bool), (u64, Arc<GlyphMask>)>,
+    /// O próximo número de máscara (nunca se repete, nem depois de limpar o cache).
+    next_mask: u64,
 }
 
 impl View {
@@ -74,7 +80,14 @@ impl View {
             cell: CellSize { width: 1, height: 1 },
             cache: HashMap::new(),
             run_cache: HashMap::new(),
+            next_mask: 1,
         }
+    }
+
+    /// Um número de máscara novo.
+    fn new_mask_id(&mut self) -> u64 {
+        self.next_mask += 1;
+        self.next_mask
     }
 
     /// Tamanho da fonte em pixels de tela.
@@ -133,7 +146,7 @@ impl View {
     /// selecionada.
     pub fn draw(
         &mut self,
-        pm: &mut Pixmap,
+        list: &mut DrawList,
         text: &mut Text,
         terminal: &Terminal,
         scroll: usize,
@@ -144,7 +157,7 @@ impl View {
         let cell = self.cell;
         let pad = self.padding_px(scale);
         let background = color(terminal.colors.background);
-        pm.fill(olwm_draw::sk(background));
+        list.rect(0, 0, list.width as i32, list.height as i32, background);
         let grid = terminal.grid();
         for row in 0..grid.rows {
             let line = grid.view_line(row, scroll);
@@ -166,7 +179,7 @@ impl View {
                 }
                 if bg != terminal.colors.background {
                     let width = c.width as i32 * cell.width;
-                    fill_rect(pm, x, y, width, cell.height, color(bg));
+                    list.rect(x, y, width, cell.height, color(bg));
                 }
                 if fg == bg {
                     continue;
@@ -175,16 +188,16 @@ impl View {
                 // células só as linhas (sublinhado, riscado).
                 match runs.iter().find(|run| run.contains(&col)) {
                     Some(run) if run.start == col => {
-                        self.draw_run(pm, text, &line.cells[run.clone()], x, y, fg);
-                        self.draw_lines(pm, c, x, y, fg);
+                        self.draw_run(list, text, &line.cells[run.clone()], x, y, fg);
+                        self.draw_lines(list, c, x, y, fg);
                     }
-                    Some(_) => self.draw_lines(pm, c, x, y, fg),
-                    None => self.draw_text(pm, text, c, x, y, fg),
+                    Some(_) => self.draw_lines(list, c, x, y, fg),
+                    None => self.draw_text(list, text, c, x, y, fg),
                 }
             }
         }
         if scroll == 0 && terminal.modes.cursor_visible {
-            self.draw_cursor(pm, text, terminal, focused, scale);
+            self.draw_cursor(list, text, terminal, focused, scale);
         }
     }
 
@@ -212,33 +225,34 @@ impl View {
     }
 
     /// O caractere de uma célula e as linhas (sublinhado, riscado).
-    fn draw_text(&mut self, pm: &mut Pixmap, text: &mut Text, c: &Cell, x: i32, y: i32, fg: Rgb) {
+    fn draw_text(&mut self, list: &mut DrawList, text: &mut Text, c: &Cell, x: i32, y: i32, fg: Rgb) {
         if c.c != ' ' {
-            self.draw_glyph(pm, text, c, x, y, fg);
+            self.draw_glyph(list, text, c, x, y, fg);
         }
-        self.draw_lines(pm, c, x, y, fg);
+        self.draw_lines(list, c, x, y, fg);
     }
 
     /// Um trecho de símbolos desenhado de uma vez (ligaduras), do cache.
-    fn draw_run(&mut self, pm: &mut Pixmap, text: &mut Text, cells: &[Cell], x: i32, y: i32, fg: Rgb) {
+    fn draw_run(&mut self, list: &mut DrawList, text: &mut Text, cells: &[Cell], x: i32, y: i32, fg: Rgb) {
         let style = cells[0].style;
         let content: String = cells.iter().map(|c| c.c).collect();
         let key = (content, style.bold, style.italic);
         if !self.run_cache.contains_key(&key) {
             let font = self.font(style.bold, style.italic);
             let mask = text.text_mask(&key.0, &font);
-            self.run_cache.insert(key.clone(), mask);
+            let id = self.new_mask_id();
+            self.run_cache.insert(key.clone(), (id, Arc::new(mask)));
         }
-        paint_mask(pm, &self.run_cache[&key], x, y, fg);
+        let (id, mask) = &self.run_cache[&key];
+        list.mask(x, y, *id, mask.clone(), color(fg));
     }
 
     /// O sublinhado e o riscado de uma célula.
-    fn draw_lines(&mut self, pm: &mut Pixmap, c: &Cell, x: i32, y: i32, fg: Rgb) {
+    fn draw_lines(&mut self, list: &mut DrawList, c: &Cell, x: i32, y: i32, fg: Rgb) {
         let width = c.width as i32 * self.cell.width;
         let thickness = self.made_for.0.round().max(1.0) as i32;
         if c.style.underline {
-            fill_rect(
-                pm,
+            list.rect(
                 x,
                 y + self.cell.height - 2 * thickness,
                 width,
@@ -247,12 +261,12 @@ impl View {
             );
         }
         if c.style.strikethrough {
-            fill_rect(pm, x, y + self.cell.height / 2, width, thickness, color(fg));
+            list.rect(x, y + self.cell.height / 2, width, thickness, color(fg));
         }
     }
 
     /// O caractere da célula, de uma máscara do cache (desenhada na primeira vez).
-    fn draw_glyph(&mut self, pm: &mut Pixmap, text: &mut Text, c: &Cell, x: i32, y: i32, fg: Rgb) {
+    fn draw_glyph(&mut self, list: &mut DrawList, text: &mut Text, c: &Cell, x: i32, y: i32, fg: Rgb) {
         let key = GlyphKey {
             c: c.c,
             bold: c.style.bold,
@@ -269,15 +283,16 @@ impl View {
                     text.glyph_mask(c.c, &font)
                 }
             };
-            self.cache.insert(key, mask);
+            let id = self.new_mask_id();
+            self.cache.insert(key, (id, Arc::new(mask)));
         }
-        let mask = &self.cache[&key];
-        paint_mask(pm, mask, x, y, fg);
+        let (id, mask) = &self.cache[&key];
+        list.mask(x, y, *id, mask.clone(), color(fg));
     }
 
     fn draw_cursor(
         &mut self,
-        pm: &mut Pixmap,
+        list: &mut DrawList,
         text: &mut Text,
         terminal: &Terminal,
         focused: bool,
@@ -298,42 +313,22 @@ impl View {
         };
         if !focused {
             // Sem foco: só o contorno (como nos outros terminais).
-            stroke_rect(pm, x, y, width, self.cell.height, 1, color(cursor_color));
+            list.stroke(x, y, width, self.cell.height, 1, color(cursor_color));
             return;
         }
         match shape {
             CursorShape::Block => {
-                fill_rect(pm, x, y, width, self.cell.height, color(cursor_color));
+                list.rect(x, y, width, self.cell.height, color(cursor_color));
                 if cell.c != ' ' {
                     let text_color = terminal.colors.background;
-                    self.draw_glyph(pm, text, &cell, x, y, text_color);
+                    self.draw_glyph(list, text, &cell, x, y, text_color);
                 }
             }
-            CursorShape::Bar => fill_rect(pm, x, y, thickness, self.cell.height, color(cursor_color)),
+            CursorShape::Bar => list.rect(x, y, thickness, self.cell.height, color(cursor_color)),
             CursorShape::Underline => {
                 let bottom = y + self.cell.height - thickness;
-                fill_rect(pm, x, bottom, width, thickness, color(cursor_color));
+                list.rect(x, bottom, width, thickness, color(cursor_color));
             }
-        }
-    }
-}
-
-/// Pinta uma máscara de caractere com a cor `rgb`, com o canto da célula em `(x, y)`.
-fn paint_mask(pm: &mut Pixmap, mask: &GlyphMask, x: i32, y: i32, (r, g, b): Rgb) {
-    let (pw, ph) = (pm.width() as i32, pm.height() as i32);
-    let data = pm.data_mut();
-    for my in 0..mask.height {
-        let py = y + mask.top + my as i32;
-        if py < 0 || py >= ph {
-            continue;
-        }
-        for mx in 0..mask.width {
-            let px = x + mask.left + mx as i32;
-            let alpha = mask.coverage[my * mask.width + mx];
-            if px < 0 || px >= pw || alpha == 0 {
-                continue;
-            }
-            blend(data, ((py * pw + px) * 4) as usize, r, g, b, alpha as u32);
         }
     }
 }

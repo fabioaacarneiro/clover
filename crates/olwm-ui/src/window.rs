@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use olwm_config::Config;
 use olwm_draw::Pixmap;
+use olwm_draw::draw_list::DrawList;
 use olwm_draw::text::Text;
 use smithay_client_toolkit::data_device_manager::{
     WritePipe, data_device::DataDeviceHandler, data_offer::DataOfferHandler, data_offer::DragOffer,
@@ -243,13 +244,11 @@ impl Runner {
         self.needs_redraw = false;
         let scale = self.scale.max(1);
         let (w, h) = (self.width as i32 * scale, self.height as i32 * scale);
-        let Some(mut pm) = Pixmap::new(w as u32, h as u32) else {
-            return;
-        };
+        let mut list = DrawList::new(w as u32, h as u32);
         let theme = self.config.theme.clone();
         {
             let mut ui = Ui::new(
-                &mut pm,
+                &mut list,
                 &mut self.text,
                 &theme,
                 &self.input,
@@ -266,6 +265,16 @@ impl Runner {
         if std::mem::take(&mut self.memory.repaint) {
             self.needs_redraw = true;
         }
+        self.present(&list, w, h, scale);
+    }
+
+    /// Entrega o quadro ao olwm: desenhado no processador (plano B) e copiado para
+    /// a memória compartilhada (`wl_shm`).
+    fn present(&mut self, list: &DrawList, w: i32, h: i32, scale: i32) {
+        let Some(mut pm) = Pixmap::new(w as u32, h as u32) else {
+            return;
+        };
+        list.paint(&mut pm, &mut self.text);
 
         let Ok((buffer, canvas)) = self.pool.create_buffer(w, h, w * 4, wl_shm::Format::Argb8888) else {
             return;

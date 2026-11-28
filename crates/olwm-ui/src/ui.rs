@@ -7,7 +7,10 @@ use std::collections::HashMap;
 
 use olwm_config::Theme;
 use olwm_draw::text::{Style, Text};
-use olwm_draw::{Color, Pixmap, fill_rect, stroke_rect};
+use std::sync::Arc;
+
+use olwm_draw::draw_list::DrawList;
+use olwm_draw::{Color, Pixmap};
 
 use crate::input::Input;
 
@@ -83,7 +86,10 @@ pub struct Response {
 /// Uma área de desenho com layout de cima para baixo (ou da esquerda para a direita
 /// dentro de `row`).
 pub struct Ui<'a> {
-    pub(crate) pm: &'a mut Pixmap,
+    /// A lista do quadro (a placa de vídeo desenha depois; decisão D23).
+    pub(crate) list: &'a mut DrawList,
+    /// Onde esta área começa na janela, em pixels (as áreas que rolam têm o seu).
+    pub(crate) offset: (i32, i32),
     pub(crate) text: &'a mut Text,
     pub(crate) theme: &'a Theme,
     pub(crate) input: &'a Input,
@@ -105,19 +111,20 @@ pub struct Ui<'a> {
 impl<'a> Ui<'a> {
     /// Uma área para desenhar a janela inteira.
     pub fn new(
-        pm: &'a mut Pixmap,
+        list: &'a mut DrawList,
         text: &'a mut Text,
         theme: &'a Theme,
         input: &'a Input,
         mem: &'a mut Memory,
         scale: f64,
     ) -> Self {
-        let w = (pm.width() as f64 / scale) as f32;
-        let h = (pm.height() as f64 / scale) as f32;
+        let w = (list.width as f64 / scale) as f32;
+        let h = (list.height as f64 / scale) as f32;
         mem.focus_claimed = false;
         let area = Rect::new(0.0, 0.0, w, h);
         Ui {
-            pm,
+            list,
+            offset: (0, 0),
             text,
             theme,
             input,
@@ -207,8 +214,8 @@ impl<'a> Ui<'a> {
 
     /// Acesso direto aos pixels e ao texto, para quem desenha sozinho (o terminal
     /// desenha a grade de caracteres célula por célula).
-    pub fn canvas(&mut self) -> (&mut Pixmap, &mut Text) {
-        (self.pm, self.text)
+    pub fn canvas(&mut self) -> (&mut DrawList, &mut Text) {
+        (self.list, self.text)
     }
 
     pub fn theme(&self) -> &Theme {
@@ -349,30 +356,60 @@ impl<'a> Ui<'a> {
     pub fn fill(&mut self, r: Rect, color: Color) {
         let (x, y) = (self.px(r.x), self.px(r.y));
         let (w, h) = (self.px(r.x + r.w) - x, self.px(r.y + r.h) - y);
-        fill_rect(self.pm, x, y, w, h, color);
+        let (ox, oy) = self.offset;
+        self.list.rect(x + ox, y + oy, w, h, color);
     }
 
     pub fn stroke(&mut self, r: Rect, thickness: f32, color: Color) {
         let (x, y) = (self.px(r.x), self.px(r.y));
         let (w, h) = (self.px(r.x + r.w) - x, self.px(r.y + r.h) - y);
         let t = self.px(thickness).max(1);
-        stroke_rect(self.pm, x, y, w, h, t, color);
+        let (ox, oy) = self.offset;
+        self.list.stroke(x + ox, y + oy, w, h, t, color);
     }
 
     /// Círculo cheio (ou só o contorno, com `thickness > 0`), em pontos lógicos.
+    /// As formas redondas são pequenas: desenhadas numa imagenzinha que vai na lista.
     pub fn circle(&mut self, cx: f32, cy: f32, r: f32, thickness: f32, color: Color) {
         let s = self.scale as f32;
-        if thickness > 0.0 {
-            olwm_draw::stroke_circle(self.pm, cx * s, cy * s, r * s, thickness * s, color);
-        } else {
-            olwm_draw::fill_circle(self.pm, cx * s, cy * s, r * s, color);
-        }
+        let (left, top) = ((cx - r - 1.0) * s, (cy - r - 1.0) * s);
+        let size = ((r + 1.0) * 2.0 * s).ceil() as u32 + 1;
+        let image = small_image(size, size, |pm| {
+            let (x, y) = (cx * s - left.floor(), cy * s - top.floor());
+            if thickness > 0.0 {
+                olwm_draw::stroke_circle(pm, x, y, r * s, thickness * s, color);
+            } else {
+                olwm_draw::fill_circle(pm, x, y, r * s, color);
+            }
+        });
+        self.push_image(image, left.floor() as i32, top.floor() as i32);
     }
 
     /// Pílula (pontas redondas), cheia ou só o contorno, em pontos lógicos.
     pub fn pill(&mut self, r: Rect, thickness: f32, color: Color) {
         let s = self.scale as f32;
-        olwm_draw::pill(self.pm, r.x * s, r.y * s, r.w * s, r.h * s, thickness * s, color);
+        let (left, top) = ((r.x * s).floor() - 1.0, (r.y * s).floor() - 1.0);
+        let (w, h) = ((r.w * s).ceil() as u32 + 3, (r.h * s).ceil() as u32 + 3);
+        let image = small_image(w, h, |pm| {
+            olwm_draw::pill(
+                pm,
+                r.x * s - left,
+                r.y * s - top,
+                r.w * s,
+                r.h * s,
+                thickness * s,
+                color,
+            );
+        });
+        self.push_image(image, left as i32, top as i32);
+    }
+
+    /// Põe uma imagem (já em pixels) na lista, com o canto em `(x, y)` pixels da área.
+    pub(crate) fn push_image(&mut self, image: Option<Pixmap>, x: i32, y: i32) {
+        if let Some(image) = image {
+            let (ox, oy) = self.offset;
+            self.list.image(x + ox, y + oy, Arc::new(image));
+        }
     }
 
     /// Estilo de texto no tamanho `size` (pontos).
@@ -396,7 +433,8 @@ impl<'a> Ui<'a> {
         let style = self.style(size, color);
         let (px, py) = (self.px(x), self.px(y));
         let max = max_w.map(|m| (m as f64 * self.scale) as f32);
-        self.text.draw(self.pm, text, px, py, max, &style);
+        let (ox, oy) = self.offset;
+        self.list.text(px + ox, py + oy, text, &style, max);
     }
 
     /// Escreve um texto centralizado na vertical dentro de `r`, a partir de `x`.
@@ -405,4 +443,11 @@ impl<'a> Ui<'a> {
         let max = (r.x + r.w - x).max(0.0);
         self.draw_text(text, x, r.y + (r.h - h) / 2.0, size, color, Some(max));
     }
+}
+
+/// Uma imagem transparente de `w × h` pixels desenhada por `draw` (formas redondas).
+fn small_image(w: u32, h: u32, draw: impl FnOnce(&mut Pixmap)) -> Option<Pixmap> {
+    let mut pm = Pixmap::new(w.max(1), h.max(1))?;
+    draw(&mut pm);
+    Some(pm)
 }

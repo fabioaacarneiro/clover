@@ -458,9 +458,9 @@ impl App for TerminalApp {
         let scale = ui.scale();
         let input = ui.input().clone();
         {
-            let (pm, text) = ui.canvas();
+            let (list, text) = ui.canvas();
             self.view.cell_size(text, scale);
-            let (width, height) = (pm.width(), pm.height());
+            let (width, height) = (list.width, list.height);
             self.fit_to_window(width, height, scale);
         }
         self.keyboard(&input);
@@ -476,9 +476,9 @@ impl App for TerminalApp {
             let line = selection::absolute_row(grid, row, scroll);
             current.is_some_and(|s| s.contains(line, col))
         };
-        let (pm, text) = ui.canvas();
+        let (list, text) = ui.canvas();
         self.view
-            .draw(pm, text, &self.terminal, scroll, input.focused, &is_selected);
+            .draw(list, text, &self.terminal, scroll, input.focused, &is_selected);
     }
 }
 

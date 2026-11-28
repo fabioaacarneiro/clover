@@ -401,36 +401,27 @@ impl Ui<'_> {
 
     /// Ícone de pasta ou de arquivo (desenhado por código) em `[x, y]` com `size` pontos.
     pub fn file_icon(&mut self, icon: olwm_draw::file_icons::FileIcon, x: f32, y: f32, size: f32) {
-        let at = [self.px(x), self.px(y), self.px(size)];
-        olwm_draw::file_icons::draw_file_icon(self.pm, icon, at);
+        let size_px = self.px(size);
+        let mut image = Pixmap::new(size_px.max(1) as u32, size_px.max(1) as u32);
+        if let Some(pm) = image.as_mut() {
+            olwm_draw::file_icons::draw_file_icon(pm, icon, [0, 0, size_px]);
+        }
+        let (x, y) = (self.px(x), self.px(y));
+        self.push_image(image, x, y);
     }
 
     /// Uma imagem (ícone) já no tamanho certo, em `size` pontos.
     pub fn image(&mut self, image: &Pixmap, size: f32) {
         let r = self.allocate(size, size);
         let (x, y) = (self.px(r.x), self.px(r.y));
-        self.pm.draw_pixmap(
-            x,
-            y,
-            image.as_ref(),
-            &Default::default(),
-            Default::default(),
-            None,
-        );
+        self.push_image(Some(image.clone()), x, y);
     }
 
     /// Desenha uma imagem com o canto em `(x, y)` (pontos), sem ocupar espaço no
     /// layout. A imagem já deve estar em pixels da tela (tamanho × `ui.scale()`).
     pub fn draw_image(&mut self, image: &Pixmap, x: f32, y: f32) {
         let (x, y) = (self.px(x), self.px(y));
-        self.pm.draw_pixmap(
-            x,
-            y,
-            image.as_ref(),
-            &Default::default(),
-            Default::default(),
-            None,
-        );
+        self.push_image(Some(image.clone()), x, y);
     }
 
     // ---------------------------------------------------------------------
@@ -522,19 +513,21 @@ impl Ui<'_> {
         self.mem.scroll.insert(id, scroll);
         let content_w = if scrollable { rect.w - SCROLLBAR_W } else { rect.w };
 
-        // Desenha num quadro à parte do tamanho da área: o que passar fica de fora.
-        let (pw, ph) = (self.px(rect.w).max(1) as u32, self.px(rect.h).max(1) as u32);
-        let Some(mut child_pm) = Pixmap::new(pw, ph) else {
-            return;
-        };
+        // Só o que cair dentro da área aparece (o recorte); o conteúdo é desenhado
+        // a partir do canto dela.
+        let (rx, ry) = (self.px(rect.x) + self.offset.0, self.px(rect.y) + self.offset.1);
+        let (pw, ph) = (self.px(rect.w).max(1), self.px(rect.h).max(1));
+        self.list.clip_start(rx, ry, pw, ph);
         let mut child = Ui {
-            pm: &mut child_pm,
+            list: &mut *self.list,
+            offset: (rx, ry),
             text: &mut *self.text,
             theme: self.theme,
             input: self.input,
             mem: &mut *self.mem,
             scale: self.scale,
-            origin: (self.origin.0 + rect.x, self.origin.1 + rect.y - scroll),
+            // O conteúdo já começa `scroll` acima (o cursor): o mouse não desconta de novo.
+            origin: (self.origin.0 + rect.x, self.origin.1 + rect.y),
             area: Rect::new(0.0, 0.0, content_w, f32::MAX / 4.0),
             cursor: (0.0, 0.0),
             horizontal: false,
@@ -549,15 +542,7 @@ impl Ui<'_> {
         let content_height = child.cursor.1 + scroll;
         self.mem.content_height.insert(id, content_height);
 
-        let (x, y) = (self.px(rect.x), self.px(rect.y));
-        self.pm.draw_pixmap(
-            x,
-            y,
-            child_pm.as_ref(),
-            &Default::default(),
-            Default::default(),
-            None,
-        );
+        self.list.clip_end();
         if scrollable {
             let (thumb_y, thumb_h) = thumb_span(scroll, rect.h, content);
             let color = if bar_resp.pressed || bar_resp.hovered {
@@ -622,10 +607,13 @@ pub(crate) mod tests {
     pub(crate) fn frame<T>(mem: &mut Memory, input: &Input, f: impl FnOnce(&mut Ui) -> T) -> (T, Pixmap) {
         let theme = Theme::default();
         let mut text = Text::new();
-        let mut pm = Pixmap::new(400, 300).unwrap();
-        let mut ui = Ui::new(&mut pm, &mut text, &theme, input, mem, 1.0);
+        let mut list = olwm_draw::draw_list::DrawList::new(400, 300);
+        let mut ui = Ui::new(&mut list, &mut text, &theme, input, mem, 1.0);
         let out = f(&mut ui);
         ui.finish();
+        // Os testes conferem os pixels do plano B (a mesma lista, no processador).
+        let mut pm = Pixmap::new(400, 300).unwrap();
+        list.paint(&mut pm, &mut text);
         (out, pm)
     }
 

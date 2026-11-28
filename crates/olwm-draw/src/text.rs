@@ -13,6 +13,9 @@ use crate::Color;
 pub struct Text {
     fonts: FontSystem,
     cache: SwashCache,
+    /// Medidas já feitas (texto, família, tamanho): os widgets medem os mesmos
+    /// rótulos a cada quadro, e formatar texto é a parte cara.
+    measures: std::collections::HashMap<(String, String, u32), (f32, f32)>,
 }
 
 impl Default for Text {
@@ -36,6 +39,7 @@ impl Text {
         Self {
             fonts: FontSystem::new(),
             cache: SwashCache::new(),
+            measures: std::collections::HashMap::new(),
         }
     }
 
@@ -55,11 +59,43 @@ impl Text {
         buf
     }
 
-    /// Largura e altura da linha, em pixels.
+    /// Largura e altura da linha, em pixels (guardadas: medir de novo é de graça).
     pub fn measure(&mut self, text: &str, style: &Style) -> (f32, f32) {
+        let key = (text.to_string(), style.family.to_string(), style.size.to_bits());
+        if let Some(size) = self.measures.get(&key) {
+            return *size;
+        }
         let buf = self.buffer(text, style, None);
         let w = buf.layout_runs().map(|r| r.line_w).fold(0.0, f32::max);
-        (w, buf.metrics().line_height)
+        let size = (w, buf.metrics().line_height);
+        // Um teto, para não crescer sem fim (o terminal muda de título, por exemplo).
+        if self.measures.len() > 4096 {
+            self.measures.clear();
+        }
+        self.measures.insert(key, size);
+        size
+    }
+
+    /// A linha como máscara de cobertura (o que `draw` pintaria, sem cor), com o
+    /// topo da caixa em (0, 0): o desenhista da placa guarda uma por texto.
+    pub fn mask(&mut self, text: &str, max_w: Option<f32>, style: &Style) -> GlyphMask {
+        let mut buf = self.buffer(text, style, max_w);
+        let clip_r = max_w.map(|m| m.ceil() as i32).unwrap_or(i32::MAX);
+        let mut points = Vec::new();
+        let white = cosmic_text::Color::rgb(255, 255, 255);
+        buf.draw(&mut self.fonts, &mut self.cache, white, |gx, gy, gw, gh, col| {
+            if col.a() == 0 {
+                return;
+            }
+            for yy in 0..gh as i32 {
+                for xx in 0..gw as i32 {
+                    if gx + xx < clip_r {
+                        points.push((gx + xx, gy + yy, col.a()));
+                    }
+                }
+            }
+        });
+        mask_from_points(&points)
     }
 
     /// Desenha uma linha com o topo da caixa em `(x, y)`, cortada com "…" se passar

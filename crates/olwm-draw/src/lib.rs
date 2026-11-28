@@ -1,11 +1,14 @@
 //! Desenho do olwm: formas, texto e ícones no visual flat do Windows 10
 //! (sem degradê, sem transparência, sem sombras — regra 7 do CONTEXT).
 //!
-//! Tudo é desenhado em software num [`Pixmap`] do `tiny-skia` (RGBA pré-multiplicado).
+//! Os apps descrevem a tela numa [`draw_list::DrawList`] (a placa de vídeo desenha,
+//! decisão D23); o desenho em software num [`Pixmap`] do `tiny-skia` (RGBA
+//! pré-multiplicado) fica para o plano B, os testes e as peças do compositor.
 
 pub mod calendar;
 pub mod cursor;
 pub mod deco;
+pub mod draw_list;
 pub mod file_icons;
 pub mod icons;
 pub mod image;

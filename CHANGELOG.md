@@ -2,6 +2,18 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.12.3 — 2026-11-28
+- Começo do desenho pela placa de vídeo (decisão D23): `olwm-draw::draw_list` — a
+  tela vira uma lista de pedidos (retângulos, texto, imagens, máscaras, recortes) e
+  `DrawList::paint` desenha a mesma lista no processador (plano B e testes). O
+  `olwm-ui` e o terminal passam a gravar na lista; por enquanto a janela ainda pinta
+  no processador.
+- `Text::measure` guarda as medidas (os widgets medem os mesmos rótulos a cada
+  quadro); `Text::mask` (uma linha como máscara, para o atlas da placa).
+- Corrigido: dentro de uma área que rola (listas do gerenciador de arquivos,
+  Configurações), o mouse descontava a rolagem duas vezes — depois de rolar, o
+  clique caía na linha errada.
+
 ## v0.12.2 — 2026-11-28
 - **linux-dmabuf**: apps que desenham na placa de vídeo (Firefox, Chromium, Electron,
   jogos, players de vídeo) entregam o quadro direto da placa ao compositor. Antes, sem
