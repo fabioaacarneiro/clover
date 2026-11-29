@@ -2,9 +2,10 @@
 //! lista em detalhes e em que ordem. Clicar no quadradinho mostra/esconde; clicar no
 //! nome escolhe a linha, que "Move Up"/"Move Down" levam para cima ou para baixo.
 
-use clover_ui::{Color, Rect, Ui};
+use clover_ui::{Rect, Ui};
 
 use crate::app::Explorer;
+use crate::check_box::draw_check_box;
 use crate::columns::{Column, default_columns};
 use crate::style::{HOVER, SELECTED, TEXT, TEXT_COLOR};
 
@@ -55,13 +56,7 @@ fn column_line(explorer: &mut Explorer, ui: &mut Ui, index: usize, chosen: bool)
     }
     let setting = explorer.columns[index].clone();
     let check_box = Rect::new(row.x + 6.0, row.y + (LINE_H - BOX) / 2.0, BOX, BOX);
-    let accent = ui.theme().colors.accent;
-    if setting.visible {
-        ui.fill(check_box, accent);
-        draw_tick(ui, check_box);
-    } else {
-        ui.stroke(check_box, 1.0, TEXT_COLOR);
-    }
+    draw_check_box(ui, check_box, setting.visible);
     ui.draw_text_in(
         setting.column.title(),
         row,
@@ -78,18 +73,4 @@ fn column_line(explorer: &mut Explorer, ui: &mut Ui, index: usize, chosen: bool)
         return false;
     }
     true
-}
-
-/// O "✓" branco dentro do quadradinho (traços de 1 ponto).
-fn draw_tick(ui: &mut Ui, check_box: Rect) {
-    let white = Color::hex(0xFFFFFF);
-    let (x, y) = (check_box.x + 4.0, check_box.y + 9.0);
-    for i in 0..3 {
-        let i = i as f32;
-        ui.fill(Rect::new(x + i, y + i, 1.0, 1.0), white);
-    }
-    for i in 0..7 {
-        let i = i as f32;
-        ui.fill(Rect::new(x + 2.0 + i, y + 2.0 - i, 1.0, 1.0), white);
-    }
 }

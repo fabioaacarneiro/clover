@@ -1,4 +1,5 @@
-//! Os nomes dos usuários pelo número (a coluna Owner), lidos do `/etc/passwd`.
+//! Os nomes dos usuários e dos grupos pelo número (a coluna Owner e as
+//! propriedades), lidos do `/etc/passwd` e do `/etc/group`.
 
 use std::collections::HashMap;
 
@@ -8,7 +9,14 @@ pub fn read_user_names() -> HashMap<u32, String> {
     parse_passwd(&text)
 }
 
-/// Lê as linhas `nome:x:número:...` do `/etc/passwd`.
+/// Número → nome de todos os grupos do sistema.
+pub fn read_group_names() -> HashMap<u32, String> {
+    let text = std::fs::read_to_string("/etc/group").unwrap_or_default();
+    // O `/etc/group` tem o mesmo começo de linha: `nome:x:número:...`.
+    parse_passwd(&text)
+}
+
+/// Lê as linhas `nome:x:número:...` do `/etc/passwd` (e do `/etc/group`).
 pub fn parse_passwd(text: &str) -> HashMap<u32, String> {
     let mut names = HashMap::new();
     for line in text.lines() {

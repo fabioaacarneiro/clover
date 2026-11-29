@@ -205,4 +205,20 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   da remoção usava um índice que não existia mais e derrubava o programa.
 - Estado que o app guarda sozinho (abas) vai em `$XDG_STATE_HOME/clover`, nunca no
   `config.lua` (D15: o arquivo do usuário não é reescrito por programa).
+- Arrastar para fora no Wayland: o `start_drag` precisa do serial do botão
+  **ainda segurado**. O Smithay dá um "grab" implícito ao apertar: com o botão
+  segurado, o mouse continua mandando movimentos para a janela mesmo fora dela (com
+  coordenadas fora da janela) — é aí que o app começa o arrasto do Wayland.
+- Arquivos soltos por outro app: o "por cima da janela" acaba (evento de soltar)
+  antes de a lista chegar (lida numa thread). Guardar a pasta-alvo enquanto o
+  arrasto está por cima (`outside_target`), não só a do último quadro.
+- Para testar arrastar entre apps sem um segundo programa: duas janelas do próprio
+  gerenciador no modo tiling (`config general.mode = "tiling"`), lado a lado.
+- `exec` dos cenários roda com a pasta do compositor, não o HOME de teste: caminho
+  relativo na linha de comando não acha a pasta; usar `~/...`.
+- Barra de status desenhada antes da lista mostra o estado do quadro anterior: quando
+  o que ela mostra muda no meio do quadro, pedir mais um desenho
+  (`ui.request_repaint`).
+- Mudou um menu? Os cenários que clicam por posição nos itens dele mudam junto (o 24
+  abria Empty Trash pela altura no menu File).
 

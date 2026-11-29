@@ -22,13 +22,19 @@ pub struct FileList {
 }
 
 impl FileList {
+    /// A lista no formato `text/uri-list` (um `file://` por linha, com `\r\n`): o que
+    /// vai nos arrastos entre apps.
+    pub fn uri_list(&self) -> String {
+        self.paths.iter().map(|p| format!("{}\r\n", to_uri(p))).collect()
+    }
+
     /// Os formatos oferecidos aos outros apps e o conteúdo de cada um. O texto puro vai
     /// junto (colar num editor dá os caminhos).
     pub fn offers(&self) -> Vec<(String, Vec<u8>)> {
         let uris: Vec<String> = self.paths.iter().map(|p| to_uri(p)).collect();
         let action = if self.cut { "cut" } else { "copy" };
         let gnome = format!("{action}\n{}", uris.join("\n"));
-        let uri_list: String = uris.iter().map(|u| format!("{u}\r\n")).collect();
+        let uri_list = self.uri_list();
         let plain: Vec<String> = self.paths.iter().map(|p| p.display().to_string()).collect();
         let mut offers = vec![
             (GNOME_COPIED_FILES.to_string(), gnome.into_bytes()),

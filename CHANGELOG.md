@@ -2,6 +2,26 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.12.11 — 2026-11-29
+- **Gerenciador de arquivos: operações** (15.5):
+  - **arrastar e soltar**: itens arrastados para uma pasta da lista ou da árvore são
+    movidos (com Ctrl, copiados; na lixeira, apagados), com o contorno azul na pasta
+    e "Move to ..." na barra de status; arrastar para fora da janela leva os arquivos
+    para outro app pelo Wayland, e arquivos soltos por outros apps são copiados para
+    a pasta onde caíram;
+  - **Copy To Folder / Move To Folder** com uma árvore para escolher o destino;
+  - **Delete Permanently** (Shift+Delete), com a pergunta;
+  - **Paste Shortcut** (link simbólico, "nome - Shortcut") e **Paste Hard Link**;
+  - **Undo** (Ctrl+Z): renomear, lixeira, nova pasta, copiar (as cópias vão para a
+    lixeira), mover e atalhos; o menu diz o que vai desfazer;
+  - **Properties** (Alt+Enter): nome, tipo, lugar, tamanho (pastas somadas numa
+    thread, com quantos arquivos e pastas), datas, dono, grupo e as permissões, que
+    dá para mudar (OK/Apply).
+  - Barra de botões com Delete Permanently, Properties, Copy To e Move To.
+- `clover-ui`: arrastar e soltar entre apps (`dnd.rs`: `ui.start_drag_files`,
+  `Input::drag_over`, `Input::dropped_files`).
+- Cenários novos `34-files-operations` e `35-files-dnd` (de uma janela para outra).
+
 ## v0.12.10 — 2026-11-28
 - **Gerenciador de arquivos: abas como no Explorer++** (15.4):
   - menu da aba (botão direito): New Tab, Duplicate Tab, Open Parent in New Tab,

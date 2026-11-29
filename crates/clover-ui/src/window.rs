@@ -171,6 +171,12 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
             }
             runner.needs_redraw = true;
         }
+        // Arquivos soltos por outro app: vão para o próximo quadro.
+        if let Ok(dropped) = runner.clipboard.dnd.dropped.try_recv() {
+            runner.input.dropped_files = Some(dropped);
+            runner.clipboard.finish_drop();
+            runner.needs_redraw = true;
+        }
         if runner.needs_redraw && runner.configured {
             runner.draw();
         }
@@ -339,8 +345,13 @@ impl Runner {
         }
     }
 
-    /// O app pediu para copiar ou colar neste quadro.
+    /// O app pediu para copiar, colar ou arrastar arquivos neste quadro.
     fn clipboard_requests(&mut self) {
+        if let Some(paths) = self.memory.drag_request.take() {
+            let surface = self.window.wl_surface().clone();
+            self.clipboard
+                .start_drag(&self.qh, paths, &surface, self.last_serial);
+        }
         if let Some(request) = self.memory.copy_request.take() {
             self.clipboard.copy(&self.qh, request, self.last_serial);
         }
@@ -657,24 +668,51 @@ impl ShmHandler for Runner {
     }
 }
 
-// Área de transferência: só a seleção (copiar/colar) interessa; arrastar e soltar
-// entre apps não é usado, então esses eventos não fazem nada.
+// Área de transferência e arrastar e soltar entre apps (`clipboard.rs`, `dnd.rs`).
 impl DataDeviceHandler for Runner {
+    /// Um arrasto entrou na janela: aceita se trouxer arquivos.
     fn enter(
         &mut self,
         _: &Connection,
         _: &QueueHandle<Self>,
         _: &WlDataDevice,
-        _: f64,
-        _: f64,
+        x: f64,
+        y: f64,
         _: &wl_surface::WlSurface,
     ) {
+        if self.clipboard.drag_entered() {
+            self.input.drag_over = true;
+            self.input.pointer = Some((x as f32, y as f32));
+            self.needs_redraw = true;
+        }
     }
-    fn leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice) {}
-    fn motion(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice, _: f64, _: f64) {}
+    fn leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice) {
+        if self.input.drag_over {
+            self.input.drag_over = false;
+            self.input.pointer = None;
+            self.needs_redraw = true;
+        }
+    }
+    /// O arrasto andou por cima da janela: o "mouse" dos widgets segue.
+    fn motion(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice, x: f64, y: f64) {
+        if self.input.drag_over {
+            self.input.pointer = Some((x as f32, y as f32));
+            self.needs_redraw = true;
+        }
+    }
     /// Outro app copiou algo (o texto só é lido quando o app pedir para colar).
     fn selection(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice) {}
-    fn drop_performed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice) {}
+    /// Soltou aqui: lê a lista de arquivos (chega num quadro seguinte).
+    fn drop_performed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice) {
+        if !self.input.drag_over {
+            return;
+        }
+        let at = self.input.pointer.unwrap_or((0.0, 0.0));
+        let ping = self.ping.clone();
+        self.clipboard.dropped_here(at, move || ping.ping());
+        self.input.drag_over = false;
+        self.needs_redraw = true;
+    }
 }
 
 impl DataOfferHandler for Runner {
@@ -689,17 +727,30 @@ impl DataSourceHandler for Runner {
         &mut self,
         _: &Connection,
         _: &QueueHandle<Self>,
-        _: &WlDataSource,
+        source: &WlDataSource,
         mime: String,
         pipe: WritePipe,
     ) {
-        self.clipboard.send(&mime, pipe);
+        if self.clipboard.is_drag_source(source) {
+            self.clipboard.send_drag(pipe);
+        } else {
+            self.clipboard.send(&mime, pipe);
+        }
     }
     fn cancelled(&mut self, _: &Connection, _: &QueueHandle<Self>, source: &WlDataSource) {
-        self.clipboard.cancelled(source);
+        if self.clipboard.is_drag_source(source) {
+            self.clipboard.drag_ended();
+        } else {
+            self.clipboard.cancelled(source);
+        }
     }
     fn dnd_dropped(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
-    fn dnd_finished(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
+    /// O outro app terminou de receber o nosso arrasto.
+    fn dnd_finished(&mut self, _: &Connection, _: &QueueHandle<Self>, source: &WlDataSource) {
+        if self.clipboard.is_drag_source(source) {
+            self.clipboard.drag_ended();
+        }
+    }
     fn action(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource, _: DndAction) {}
 }
 

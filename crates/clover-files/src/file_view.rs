@@ -63,6 +63,23 @@ pub fn item_interaction(
         ui.fill(rect, color);
     }
     let renaming_here = explorer.renaming.as_ref().is_some_and(|r| r.index == index);
+    // Apertou aqui: pode virar um arrastar (dos escolhidos, se este é um deles).
+    if resp.hovered && ui.input().pressed && !renaming_here {
+        let paths = if selected {
+            explorer.tab().selected_paths()
+        } else {
+            vec![entry.path.clone()]
+        };
+        if let Some(at) = ui.pointer_in_window() {
+            explorer.press_on_items(paths, at);
+        }
+    }
+    // Arrastando por cima de uma pasta: ela é o destino (contorno azul).
+    if resp.hovered && entry.is_dir && explorer.dragging(ui) && explorer.can_drop_on(&entry.path) {
+        explorer.drop_target = Some(entry.path.clone());
+        let accent = ui.theme().colors.accent;
+        ui.stroke(rect, 1.0, accent);
+    }
     let (ctrl, shift) = (ui.input().ctrl, ui.input().shift);
     if resp.clicked && !renaming_here {
         let names = explorer.tab().names();

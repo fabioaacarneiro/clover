@@ -13,12 +13,14 @@
 //! - a tela, de cima para baixo: `toolbar.rs` (botões e endereço),
 //!   `folders_pane.rs` (árvore), `tab_bar.rs` (abas), `file_view.rs` (a lista:
 //!   `details_view.rs` no modo Details, `grid_view.rs` nos outros),
-//!   `columns_dialog.rs` (escolher colunas),
+//!   `columns_dialog.rs` (escolher colunas), `folder_picker.rs` (Copy/Move To
+//!   Folder), `properties.rs` (propriedades e permissões),
 //!   `display_window.rs` (detalhes), `status_bar.rs`; `style.rs`: cores e medidas;
-//!   `item_icons.rs`: o ícone de cada item;
+//!   `item_icons.rs`: o ícone de cada item; `check_box.rs`: o quadradinho de marcar;
 //! - sem tela (testados): `tab.rs` (uma aba), `tab_state.rs` (abas lembradas), `tree.rs` (a árvore de pastas),
 //!   `view_mode.rs` (modos de visão e setas), `columns.rs` (colunas e textos),
-//!   `arrange.rs` (ordenar e agrupar), `users.rs` (nomes dos donos),
+//!   `arrange.rs` (ordenar e agrupar), `users.rs` (nomes dos donos), `undo.rs`
+//!   (desfazer),
 //!   `places.rs` (This PC, títulos, endereço), `listing.rs` (ler pastas),
 //!   `selection.rs`, `ops.rs` (copiar e mover numa thread), `trash.rs` (a lixeira),
 //!   `drives.rs` (os discos), `kinds.rs` e `icons.rs` (ícones do tema), `thumbs.rs`
@@ -27,6 +29,7 @@
 mod actions;
 mod app;
 mod arrange;
+mod check_box;
 mod columns;
 mod columns_dialog;
 mod commands;
@@ -34,6 +37,7 @@ mod details_view;
 mod display_window;
 mod drives;
 mod file_view;
+mod folder_picker;
 mod folders_pane;
 mod grid_view;
 mod icons;
@@ -43,6 +47,7 @@ mod listing;
 mod menu_items;
 mod ops;
 mod places;
+mod properties;
 mod selection;
 mod status_bar;
 mod style;
@@ -53,6 +58,7 @@ mod thumbs;
 mod toolbar;
 mod trash;
 mod tree;
+mod undo;
 mod users;
 mod view_mode;
 

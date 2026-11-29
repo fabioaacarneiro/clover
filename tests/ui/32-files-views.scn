@@ -39,9 +39,9 @@ sleep 0.3
 shot owner.png
 expect owner.png 1109 227 3F3F3F
 
-# Botão "Views" da barra (437, 135): Thumbnails. A foto (terceira célula, x 620..744)
+# Botão "Views" da barra (549, 135): Thumbnails. A foto (terceira célula, x 620..744)
 # mostra a miniatura: vermelha à esquerda, azul à direita.
-move 437 135
+move 549 135
 click
 sleep 0.8
 shot thumbnails.png

@@ -1,0 +1,33 @@
+# Gerenciador de arquivos (15.5): arrastar um arquivo de uma janela para outra pelo
+# arrasto do Wayland (o mesmo que leva arquivos para outros apps). Modo tiling: a
+# janela da pasta pessoal à esquerda (0..640), a de Pictures à direita (640..1280).
+# Na esquerda, notes.txt fica na linha y 203 (x 230..640); a lista da direita começa
+# em x 862.
+mkdir Pictures
+write home/notes.txt hello
+config return { general = { mode = "tiling" }, panel = { enabled = false }, files = { start = "home", restore_tabs = false } }
+env CLOVER_SYSTEM_BACKEND=fake
+exec clover-files
+sleep 1.5
+exec clover-files ~/Pictures
+sleep 1.5
+shot two.png
+expect two.png 236 181 FFC83D
+
+# Aperta em notes.txt, arrasta para fora da janela da esquerda (vira o arrasto do
+# Wayland) e solta na lista da direita: a cópia aparece em Pictures; o original fica.
+move 300 203
+down
+move 320 203
+move 500 203
+move 700 300
+sleep 0.3
+move 900 400
+move 1000 450
+sleep 0.3
+up
+sleep 1.0
+shot dropped.png
+expect-file home/Pictures/notes.txt hello
+expect-file home/notes.txt hello
+expect dropped.png 876 181 F2F2F2

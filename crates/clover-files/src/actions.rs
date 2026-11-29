@@ -2,14 +2,27 @@
 //! copiar/recortar/colar. Quem chama é o `Explorer::run_command` (menus, botões e
 //! atalhos).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use clover_ui::{FileList, Ui};
 
-use crate::app::{Confirm, Explorer, Rename};
+use crate::app::{Confirm, Explorer, PasteKind, Rename};
+use crate::folder_picker::FolderPicker;
 use crate::listing::unique_name;
-use crate::ops::{Job, items_label};
+use crate::ops::{Job, JobResult, items_label, make_hard_link, make_symlink, remove_tree};
+use crate::properties::Properties;
+use crate::undo::{UndoStep, undo};
 use crate::{places, trash};
+
+/// "1 shortcut", "2 hard links".
+fn link_label(count: usize, hard: bool) -> String {
+    let kind = if hard { "hard link" } else { "shortcut" };
+    if count == 1 {
+        format!("1 {kind}")
+    } else {
+        format!("{count} {kind}s")
+    }
+}
 
 impl Explorer {
     /// Abre o item: pasta → entra; arquivo → o app padrão do sistema (`xdg-open`).
@@ -86,6 +99,7 @@ impl Explorer {
         let name = unique_name(&folder, "New folder");
         match std::fs::create_dir(folder.join(&name)) {
             Ok(()) => {
+                self.undo.push(UndoStep::CreatedFolder(folder.join(&name)));
                 self.reload();
                 // Já entra renomeando, como no Windows.
                 if let Some(index) = self.tab().index_of(&name) {
@@ -135,6 +149,18 @@ impl Explorer {
         }
         match std::fs::rename(&entry.path, &target) {
             Ok(()) => {
+                // Renomear a pasta recém-criada não precisa de outro passo: desfazer a
+                // pasta nova apaga a pasta com o nome novo.
+                if let Some(UndoStep::CreatedFolder(created)) = self.undo.last_mut()
+                    && *created == entry.path
+                {
+                    *created = target.clone();
+                } else {
+                    self.undo.push(UndoStep::Renamed {
+                        from: entry.path.clone(),
+                        to: target.clone(),
+                    });
+                }
                 self.reload();
                 self.tab_mut().selection.set(&new_name);
             }
@@ -153,15 +179,40 @@ impl Explorer {
             return;
         }
         let paths = self.tab().selected_paths();
+        self.move_to_trash(&paths);
+    }
+
+    /// Manda os itens para a lixeira (e guarda como desfazer).
+    pub fn move_to_trash(&mut self, paths: &[PathBuf]) {
         let trash_dir = trash::trash_dir();
-        for path in &paths {
-            if let Err(e) = trash::move_to_trash(path, &trash_dir) {
-                let name = path.file_name().unwrap_or_default().to_string_lossy();
-                self.message = Some(format!("Cannot delete {name}: {e}"));
-                break;
+        let mut trashed = Vec::new();
+        for path in paths {
+            match trash::move_to_trash(path, &trash_dir) {
+                Ok(name) => trashed.push(name),
+                Err(e) => {
+                    let name = path.file_name().unwrap_or_default().to_string_lossy();
+                    self.message = Some(format!("Cannot delete {name}: {e}"));
+                    break;
+                }
             }
         }
+        if !trashed.is_empty() {
+            self.undo.push(UndoStep::Trashed(trashed));
+        }
         self.reload();
+    }
+
+    /// Shift+Delete: apaga de vez, sem a lixeira (pergunta antes). Na lixeira, é o
+    /// mesmo que o Delete de lá.
+    pub fn delete_permanently(&mut self) {
+        if self.in_virtual() || self.tab().selection.is_empty() {
+            return;
+        }
+        if self.in_trash() {
+            self.delete_selected();
+            return;
+        }
+        self.confirm = Some(Confirm::DeletePermanently(self.tab().selected_paths()));
     }
 
     /// A resposta "Delete" da pergunta.
@@ -172,6 +223,7 @@ impl Explorer {
             Some(Confirm::DeleteForever(names)) => names
                 .iter()
                 .try_for_each(|name| trash::delete_forever(&trash_dir, name)),
+            Some(Confirm::DeletePermanently(paths)) => paths.iter().try_for_each(|path| remove_tree(path)),
             None => Ok(()),
         };
         if let Err(e) = result {
@@ -207,6 +259,16 @@ impl Explorer {
 
     /// Colar: pede os arquivos; eles chegam num quadro seguinte (`pasted`).
     pub fn paste(&mut self, ui: &mut Ui) {
+        self.paste_as(ui, PasteKind::Files);
+    }
+
+    /// Colar como cópia/movimento, atalho ou link físico.
+    pub fn paste_as(&mut self, ui: &mut Ui, kind: PasteKind) {
+        self.paste_kind = kind;
+        self.request_paste(ui);
+    }
+
+    fn request_paste(&mut self, ui: &mut Ui) {
         if self.in_trash() || self.in_virtual() {
             let place = places::address_text(self.location());
             self.message = Some(format!("Cannot paste into {place}"));
@@ -215,10 +277,95 @@ impl Explorer {
         ui.request_paste_files();
     }
 
-    /// Chegaram os arquivos colados: copia (ou move) para a pasta mostrada.
+    /// Chegaram os arquivos colados: copia (ou move) para a pasta mostrada, ou cria
+    /// atalhos/links para eles.
     pub fn pasted(&mut self, list: FileList) {
         let dest = self.location().to_path_buf();
-        self.start_job(list.paths, dest, list.cut);
+        match self.paste_kind {
+            PasteKind::Files => self.start_job(list.paths, dest, list.cut),
+            PasteKind::Shortcut => self.make_links(&list.paths, &dest, false),
+            PasteKind::HardLink => self.make_links(&list.paths, &dest, true),
+        }
+        self.paste_kind = PasteKind::Files;
+    }
+
+    /// Cria atalhos (ou links físicos) em `dest` para cada item.
+    fn make_links(&mut self, sources: &[PathBuf], dest: &Path, hard: bool) {
+        let mut created = Vec::new();
+        for source in sources {
+            let result = if hard {
+                make_hard_link(source, dest)
+            } else {
+                make_symlink(source, dest)
+            };
+            match result {
+                Ok(link) => created.push(link),
+                Err(e) => {
+                    self.message = Some(format!("Cannot create the link: {e}"));
+                    break;
+                }
+            }
+        }
+        if !created.is_empty() {
+            self.message = Some(format!("Created {}", link_label(created.len(), hard)));
+            self.undo.push(UndoStep::Linked(created));
+        }
+        self.reload();
+    }
+
+    /// Terminou um copiar/mover: o aviso, e guarda como desfazer.
+    pub fn job_finished(&mut self, result: JobResult) {
+        let count = result.done.len();
+        self.message = Some(match &result.error {
+            None => format!("Done: {}", items_label(count)),
+            Some(e) => format!("Stopped: {e}"),
+        });
+        if count > 0 {
+            let step = if result.moved {
+                UndoStep::Moved(result.done)
+            } else {
+                UndoStep::Copied(result.done)
+            };
+            self.undo.push(step);
+        }
+        self.reload();
+    }
+
+    /// Ctrl+Z: desfaz a última ação.
+    pub fn undo_last(&mut self) {
+        let Some(step) = self.undo.pop() else {
+            return;
+        };
+        self.message = Some(match undo(&step, &trash::trash_dir()) {
+            Ok(done) => done,
+            Err(e) => format!("Cannot undo: {e}"),
+        });
+        self.reload();
+    }
+
+    /// Copy To Folder / Move To Folder: a caixa com a árvore para escolher o destino.
+    pub fn open_picker(&mut self, cut: bool) {
+        let sources = self.tab().selected_paths();
+        if sources.is_empty() || self.in_virtual() {
+            return;
+        }
+        let start = self.location().to_path_buf();
+        let roots = [self.home.clone(), self.trash_files()];
+        let drives = self.drive_roots();
+        self.picker = Some(FolderPicker::new(sources, cut, start, &roots, &drives));
+    }
+
+    /// As propriedades dos itens escolhidos (sem escolha, da pasta mostrada).
+    pub fn open_properties(&mut self) {
+        let mut paths = self.tab().selected_paths();
+        if paths.is_empty() && !self.in_virtual() {
+            paths.push(self.location().to_path_buf());
+        }
+        if paths.is_empty() {
+            return;
+        }
+        let waker = self.waker.clone();
+        self.properties = Some(Properties::new(paths, &self.owners, waker));
     }
 
     /// Copia ou move numa thread (a janela segue respondendo).

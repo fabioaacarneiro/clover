@@ -12,13 +12,16 @@ use crate::arrange::{GroupBy, sort_entries};
 use crate::columns::{Column, ColumnSetting, default_columns};
 use crate::commands::{Action, shortcut_command};
 use crate::drives::DriveScan;
+use crate::folder_picker::FolderPicker;
 use crate::icons::Icons;
 use crate::listing::{Entry, folder_entry, read_dir, user_dirs};
 use crate::ops::{Job, items_label};
+use crate::properties::Properties;
 use crate::tab::{Tab, active_after_close, active_after_move, tabs_after_closing_others};
 use crate::tab_state::{self, SavedTab};
 use crate::thumbs::Thumbnails;
 use crate::tree::{FolderTree, Root};
+use crate::undo::UndoStep;
 use crate::users::read_user_names;
 use crate::view_mode::ViewMode;
 use crate::{menu_items, places, trash};
@@ -42,11 +45,37 @@ pub struct Rename {
     pub focused: bool,
 }
 
+/// Itens sendo arrastados com o mouse dentro da janela.
+pub struct Drag {
+    pub paths: Vec<PathBuf>,
+    /// Onde o botão foi apertado (pontos da janela): o arrastar só começa depois de
+    /// andar alguns pontos (senão é um clique).
+    pub start: (f32, f32),
+    pub active: bool,
+}
+
+/// Quantos pontos o mouse anda antes de um clique virar arrastar.
+const DRAG_THRESHOLD: f32 = 6.0;
+
 /// Uma pergunta antes de apagar de vez.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Confirm {
     EmptyTrash,
+    /// Itens da lixeira (pelo nome lá dentro).
     DeleteForever(Vec<String>),
+    /// Shift+Delete fora da lixeira: apagar de vez, sem passar por ela.
+    DeletePermanently(Vec<PathBuf>),
+}
+
+/// O que fazer com os arquivos que chegarem da área de transferência.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PasteKind {
+    /// Copiar ou mover (conforme foi copiado ou recortado).
+    Files,
+    /// Criar atalhos (links simbólicos) para eles.
+    Shortcut,
+    /// Criar links físicos (só arquivos).
+    HardLink,
 }
 
 pub struct Explorer {
@@ -86,6 +115,24 @@ pub struct Explorer {
     pub tab_drag: Option<usize>,
     /// Renomeando uma aba: qual e o nome sendo digitado.
     pub tab_rename: Option<(usize, String)>,
+    /// As ações que dá para desfazer (a última no fim).
+    pub undo: Vec<UndoStep>,
+    /// O que fazer com o próximo colar.
+    pub paste_kind: PasteKind,
+    /// A caixa "Copy To Folder" / "Move To Folder" aberta.
+    pub picker: Option<FolderPicker>,
+    /// A caixa de propriedades aberta.
+    pub properties: Option<Properties>,
+    /// Itens sendo arrastados (dentro da janela).
+    pub drag: Option<Drag>,
+    /// A pasta sob o mouse durante um arrasto (as linhas marcam neste quadro) e a do
+    /// quadro anterior (a barra de status mostra "Move to ..."; arquivos soltos por
+    /// outro app vão para ela).
+    pub drop_target: Option<PathBuf>,
+    pub last_drop_target: Option<PathBuf>,
+    /// A pasta sob um arrasto de outro app no último quadro em que ele estava por
+    /// cima (a lista solta chega depois que o arrasto já saiu).
+    pub outside_target: Option<PathBuf>,
 }
 
 impl Explorer {
@@ -133,6 +180,14 @@ impl Explorer {
             saved_tabs: String::new(),
             tab_drag: None,
             tab_rename: None,
+            undo: Vec::new(),
+            paste_kind: PasteKind::Files,
+            picker: None,
+            properties: None,
+            drag: None,
+            drop_target: None,
+            last_drop_target: None,
+            outside_target: None,
         };
         explorer.load(start);
         explorer.restore_tabs(&saved);
@@ -411,6 +466,7 @@ impl Explorer {
                 Action::SwitchTab(index) => self.switch_tab(index),
                 Action::CloseTab(index) => self.close_tab(index),
                 Action::MoveTab { from, to } => self.move_tab(from, to),
+                Action::Drop { paths, target, copy } => self.drop_into(paths, target, copy),
                 Action::TabMenu { index, x, y } => {
                     let items = menu_items::tab_menu(self, index);
                     self.menu.open_at(x, y, items);
@@ -466,6 +522,13 @@ impl Explorer {
             "file.restore" => self.restore_selected(),
             "file.empty_trash" => self.confirm = Some(Confirm::EmptyTrash),
             "file.exit" => std::process::exit(0),
+            "edit.undo" => self.undo_last(),
+            "edit.paste_shortcut" => self.paste_as(ui, PasteKind::Shortcut),
+            "edit.paste_hard_link" => self.paste_as(ui, PasteKind::HardLink),
+            "edit.copy_to" => self.open_picker(false),
+            "edit.move_to" => self.open_picker(true),
+            "file.delete_permanently" => self.delete_permanently(),
+            "file.properties" => self.open_properties(),
             "edit.cut" => self.copy(ui, true),
             "edit.copy" => self.copy(ui, false),
             "edit.paste" => self.paste(ui),
@@ -692,7 +755,9 @@ impl Explorer {
         let dialog_open = self.confirm.is_some()
             || self.about_open
             || self.columns_dialog.is_some()
-            || self.tab_rename.is_some();
+            || self.tab_rename.is_some()
+            || self.picker.is_some()
+            || self.properties.is_some();
         if ui.typing() || self.menu.is_open() || dialog_open {
             return;
         }
@@ -701,6 +766,120 @@ impl Explorer {
                 self.actions.push(Action::Command(command));
             }
         }
+    }
+
+    /// Arrastando (dentro da janela, ou outro app por cima dela).
+    pub fn dragging(&self, ui: &Ui) -> bool {
+        self.drag.as_ref().is_some_and(|d| d.active) || ui.input().drag_over
+    }
+
+    /// Os itens arrastados agora (vazio quando o arrasto vem de outro app).
+    pub fn dragged_paths(&self) -> &[PathBuf] {
+        match &self.drag {
+            Some(drag) => &drag.paths,
+            None => &[],
+        }
+    }
+
+    /// Começou a apertar em itens: guarda para um possível arrastar.
+    pub fn press_on_items(&mut self, paths: Vec<PathBuf>, at: (f32, f32)) {
+        if self.in_virtual() {
+            return;
+        }
+        self.drag = Some(Drag {
+            paths,
+            start: at,
+            active: false,
+        });
+    }
+
+    /// Antes de desenhar: o arrastar começa depois de andar alguns pontos; saindo da
+    /// janela, vira um arrasto do Wayland (outro app recebe os arquivos).
+    fn update_drag(&mut self, ui: &mut Ui) {
+        let Some(drag) = &mut self.drag else {
+            return;
+        };
+        if !ui.input().button_down {
+            return;
+        }
+        let (width, height) = ui.window_size();
+        let pointer = ui.pointer_in_window();
+        let outside = match pointer {
+            None => true,
+            Some((x, y)) => x < 0.0 || y < 0.0 || x >= width || y >= height,
+        };
+        if let Some((x, y)) = pointer {
+            let moved = (x - drag.start.0).abs().max((y - drag.start.1).abs());
+            if moved > DRAG_THRESHOLD {
+                drag.active = true;
+            }
+        }
+        if drag.active && outside {
+            let paths = drag.paths.clone();
+            self.drag = None;
+            ui.start_drag_files(paths);
+        }
+    }
+
+    /// Depois de desenhar: soltou o botão em cima de uma pasta? Move (com Ctrl,
+    /// copia). Guarda a pasta sob o mouse para o próximo quadro.
+    fn finish_drag(&mut self, ui: &mut Ui) {
+        let target_now = if self.dragging(ui) {
+            self.drop_target.clone()
+        } else {
+            None
+        };
+        // A barra de status é desenhada antes da lista: com a pasta-alvo nova, mais
+        // um desenho para ela mostrar "Move to" certo.
+        if target_now != self.last_drop_target {
+            ui.request_repaint();
+        }
+        self.last_drop_target = target_now;
+        if ui.input().drag_over {
+            self.outside_target = self.drop_target.clone();
+        }
+        if ui.input().drag_over || ui.input().button_down {
+            return;
+        }
+        let Some(drag) = self.drag.take() else {
+            return;
+        };
+        if let (true, Some(target)) = (drag.active, self.drop_target.clone()) {
+            let copy = ui.input().ctrl;
+            self.actions.push(Action::Drop {
+                paths: drag.paths,
+                target,
+                copy,
+            });
+        }
+    }
+
+    /// Outro app soltou arquivos na janela: copia para a pasta onde caíram (ou para a
+    /// mostrada).
+    fn dropped_from_outside(&mut self, list: clover_ui::FileList) {
+        let target = match self.outside_target.take() {
+            Some(folder) => folder,
+            None if self.in_virtual() || self.in_trash() => return,
+            None => self.location().to_path_buf(),
+        };
+        self.drop_into(list.paths, target, true);
+    }
+
+    /// Soltou itens numa pasta: na lixeira, apaga; senão move (ou copia).
+    pub fn drop_into(&mut self, paths: Vec<PathBuf>, target: PathBuf, copy: bool) {
+        if target == self.trash_files() {
+            self.move_to_trash(&paths);
+            return;
+        }
+        self.start_job(paths, target, !copy);
+    }
+
+    /// Uma pasta sob o mouse pode receber o arrasto (não é um dos itens arrastados
+    /// nem This PC).
+    pub fn can_drop_on(&self, folder: &Path) -> bool {
+        let dragged = self.dragged_paths();
+        let inside_dragged = dragged.iter().any(|d| folder.starts_with(d));
+        !places::is_virtual(folder) && !inside_dragged
     }
 
     /// A janela inteira, de cima para baixo (cada parte no seu arquivo).
@@ -741,6 +920,12 @@ impl Explorer {
         if let Some(confirm) = self.confirm.clone() {
             let question = match &confirm {
                 Confirm::EmptyTrash => "Permanently delete everything in the Trash?".to_string(),
+                Confirm::DeletePermanently(paths) => {
+                    format!(
+                        "Permanently delete {}? This cannot be undone.",
+                        items_label(paths.len())
+                    )
+                }
                 Confirm::DeleteForever(names) => {
                     format!("Permanently delete {}?", items_label(names.len()))
                 }
@@ -769,6 +954,12 @@ impl Explorer {
         }
         if self.tab_rename.is_some() {
             crate::tab_bar::rename_dialog(self, ui);
+        }
+        if self.picker.is_some() {
+            crate::folder_picker::draw(self, ui);
+        }
+        if self.properties.is_some() {
+            crate::properties::draw(self, ui);
         }
         if self.about_open {
             let close = ui.dialog("About Clover Files", 380.0, 150.0, |ui| {
@@ -813,11 +1004,7 @@ impl App for Explorer {
         }
         if let Some(result) = self.job.as_ref().and_then(Job::finished) {
             self.job = None;
-            self.message = Some(match result {
-                Ok(count) => format!("Done: {}", items_label(count)),
-                Err(e) => format!("Stopped: {e}"),
-            });
-            self.reload();
+            self.job_finished(result);
             changed = true;
         }
         changed
@@ -827,8 +1014,14 @@ impl App for Explorer {
         if let Some(list) = ui.input().pasted_files.clone() {
             self.pasted(list);
         }
+        if let Some((list, _)) = ui.input().dropped_files.clone() {
+            self.dropped_from_outside(list);
+        }
         self.keyboard(ui);
+        self.update_drag(ui);
+        self.drop_target = None;
         self.layout(ui);
+        self.finish_drag(ui);
         self.dialogs(ui);
         if let Some(id) = self.menu.show(ui) {
             self.actions.push(Action::Command(id));

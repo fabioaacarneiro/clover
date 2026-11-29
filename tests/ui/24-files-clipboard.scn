@@ -81,7 +81,7 @@ expect-file home/notes.txt
 expect restored.png 374 250 191919
 
 # De novo para a lixeira; File → Empty Trash pergunta (caixa no meio da janela) e o
-# Delete da caixa esvazia.
+# Delete da caixa esvazia (Empty Trash é o item em y 448 do menu File na lixeira).
 move 300 202
 click
 sleep 0.4
@@ -95,7 +95,7 @@ sleep 0.4
 move 160 107
 click
 sleep 0.3
-move 200 396
+move 200 448
 click
 sleep 0.4
 shot confirm.png

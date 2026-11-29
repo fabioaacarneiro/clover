@@ -58,6 +58,12 @@ fn draw_row(explorer: &mut Explorer, ui: &mut Ui, row: &TreeRow) {
     let text_x = icon_x + SMALL_ICON + 6.0;
     ui.draw_text_in(&row.label, rect, text_x, TEXT, TEXT_COLOR);
 
+    // Arrastando itens por cima de uma pasta da árvore: ela é o destino.
+    if resp.hovered && explorer.dragging(ui) && explorer.can_drop_on(&row.path) {
+        explorer.drop_target = Some(row.path.clone());
+        let accent = ui.theme().colors.accent;
+        ui.stroke(rect, 1.0, accent);
+    }
     let on_expander = ui.pointer().is_some_and(|p| expander.contains(p));
     if resp.clicked && row.expandable && on_expander {
         explorer.actions.push(Action::ToggleFolder(row.path.clone()));
@@ -76,7 +82,7 @@ fn draw_row(explorer: &mut Explorer, ui: &mut Ui, row: &TreeRow) {
 }
 
 /// A setinha: "›" fechada, "⌄" aberta (traços de 1 ponto, como no Windows 10).
-fn draw_expander(ui: &mut Ui, area: Rect, expanded: bool) {
+pub fn draw_expander(ui: &mut Ui, area: Rect, expanded: bool) {
     let cx = (area.x + area.w / 2.0).round();
     let cy = (area.y + area.h / 2.0).round();
     for i in 0..4 {

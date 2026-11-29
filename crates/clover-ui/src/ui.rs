@@ -65,6 +65,9 @@ pub struct Memory {
     pub paste_request: Option<crate::clipboard::PasteRequest>,
     /// O menu suspenso aberto (só um por vez).
     pub open_dropdown: Option<Id>,
+    /// Arquivos para arrastar para fora da janela (a janela começa o arrasto no fim
+    /// do quadro).
+    pub drag_request: Option<Vec<std::path::PathBuf>>,
     /// As camadas por cima (menus, caixas de diálogo) desenhadas no quadro anterior,
     /// em pontos da janela: o mouse em cima delas não chega ao que está embaixo.
     pub overlays: Vec<Rect>,
@@ -251,6 +254,12 @@ impl<'a> Ui<'a> {
     pub fn copy_files(&mut self, paths: Vec<std::path::PathBuf>, cut: bool) {
         let list = crate::file_list::FileList { paths, cut };
         self.mem.copy_request = Some(crate::clipboard::CopyRequest::Files(list));
+    }
+
+    /// Começa a arrastar arquivos para fora da janela (para outro app ou para a
+    /// área de trabalho). Chamar com o botão do mouse segurado.
+    pub fn start_drag_files(&mut self, paths: Vec<std::path::PathBuf>) {
+        self.mem.drag_request = Some(paths);
     }
 
     /// Pede o texto da área de transferência: ele chega em `input().pasted` num

@@ -31,7 +31,8 @@ fn percent_encode(path: &str) -> String {
 }
 
 /// Manda para a lixeira `trash` (a pasta da lixeira; normalmente `trash_dir()`).
-pub fn move_to_trash(path: &Path, trash: &Path) -> std::io::Result<()> {
+/// Devolve o nome que o item ganhou lá dentro (para desfazer: `restore`).
+pub fn move_to_trash(path: &Path, trash: &Path) -> std::io::Result<String> {
     let files = trash.join("files");
     let info = trash.join("info");
     std::fs::create_dir_all(&files)?;
@@ -54,7 +55,8 @@ pub fn move_to_trash(path: &Path, trash: &Path) -> std::io::Result<()> {
         percent_encode(&absolute.to_string_lossy())
     );
     std::fs::write(info.join(format!("{name}.trashinfo")), text)?;
-    std::fs::rename(path, files.join(&name))
+    std::fs::rename(path, files.join(&name))?;
+    Ok(name)
 }
 
 /// De onde veio o item `name` da lixeira (lido do `.trashinfo` dele).

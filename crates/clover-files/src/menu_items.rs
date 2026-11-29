@@ -41,9 +41,15 @@ fn file_menu(explorer: &Explorer) -> Vec<MenuItem> {
         MenuItem::action("file.delete", "Delete")
             .shortcut("Delete")
             .enabled(can_change),
+        MenuItem::action("file.delete_permanently", "Delete Permanently")
+            .shortcut("Shift+Delete")
+            .enabled(can_change),
         MenuItem::action("file.rename", "Rename")
             .shortcut("F2")
             .enabled(can_change && !explorer.in_trash()),
+        MenuItem::action("file.properties", "Properties")
+            .shortcut("Alt+Enter")
+            .enabled(!explorer.in_virtual() || has_selection),
     ];
     if explorer.in_trash() {
         items.push(MenuItem::separator());
@@ -58,7 +64,13 @@ fn file_menu(explorer: &Explorer) -> Vec<MenuItem> {
 fn edit_menu(explorer: &Explorer) -> Vec<MenuItem> {
     let can_copy = !explorer.tab().selection.is_empty() && !explorer.in_virtual();
     let can_paste = !explorer.in_virtual() && !explorer.in_trash();
+    let undo = match explorer.undo.last() {
+        Some(step) => MenuItem::action("edit.undo", step.label()),
+        None => MenuItem::action("edit.undo", "Undo").enabled(false),
+    };
     vec![
+        undo.shortcut("Ctrl+Z"),
+        MenuItem::separator(),
         MenuItem::action("edit.cut", "Cut")
             .shortcut("Ctrl+X")
             .enabled(can_copy),
@@ -68,6 +80,11 @@ fn edit_menu(explorer: &Explorer) -> Vec<MenuItem> {
         MenuItem::action("edit.paste", "Paste")
             .shortcut("Ctrl+V")
             .enabled(can_paste),
+        MenuItem::action("edit.paste_shortcut", "Paste Shortcut").enabled(can_paste),
+        MenuItem::action("edit.paste_hard_link", "Paste Hard Link").enabled(can_paste),
+        MenuItem::separator(),
+        MenuItem::action("edit.copy_to", "Copy To Folder...").enabled(can_copy),
+        MenuItem::action("edit.move_to", "Move To Folder...").enabled(can_copy && !explorer.in_trash()),
     ]
 }
 
@@ -200,10 +217,12 @@ pub fn list_menu(explorer: &Explorer, on_item: bool) -> Vec<MenuItem> {
             MenuItem::action("view.refresh", "Refresh"),
             MenuItem::separator(),
             MenuItem::action("edit.paste", "Paste").enabled(!in_virtual && !in_trash),
+            MenuItem::action("edit.paste_shortcut", "Paste Shortcut").enabled(!in_virtual && !in_trash),
             MenuItem::action("actions.new_folder", "New Folder").enabled(!in_virtual && !in_trash),
             MenuItem::separator(),
             MenuItem::action("file.open_terminal", "Open Terminal Here"),
             MenuItem::action("file.copy_folder_path", "Copy Folder Path"),
+            MenuItem::action("file.properties", "Properties").enabled(!in_virtual),
         ];
     }
     if in_trash {
@@ -221,10 +240,14 @@ pub fn list_menu(explorer: &Explorer, on_item: bool) -> Vec<MenuItem> {
         MenuItem::action("edit.cut", "Cut").enabled(!in_virtual),
         MenuItem::action("edit.copy", "Copy").enabled(!in_virtual),
         MenuItem::separator(),
+        MenuItem::action("edit.copy_to", "Copy To Folder...").enabled(!in_virtual),
+        MenuItem::action("edit.move_to", "Move To Folder...").enabled(!in_virtual),
+        MenuItem::separator(),
         MenuItem::action("file.delete", "Delete").enabled(!in_virtual),
         MenuItem::action("file.rename", "Rename").enabled(!in_virtual),
         MenuItem::separator(),
         MenuItem::action("file.copy_paths", "Copy Path"),
+        MenuItem::action("file.properties", "Properties"),
     ]
 }
 

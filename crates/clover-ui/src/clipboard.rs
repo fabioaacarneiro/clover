@@ -55,14 +55,16 @@ type Offers = Vec<(String, Vec<u8>)>;
 
 pub(crate) struct Clipboard {
     /// `None` se o servidor não tem área de transferência.
-    manager: Option<DataDeviceManagerState>,
-    device: Option<DataDevice>,
+    pub(crate) manager: Option<DataDeviceManagerState>,
+    pub(crate) device: Option<DataDevice>,
     /// O que oferecemos agora (enquanto a área de transferência for nossa).
     source: Option<CopyPasteSource>,
     own: Option<Offers>,
     /// O que foi colado, vindo das threads de leitura.
     pasted_sender: mpsc::Sender<Pasted>,
     pub(crate) pasted: mpsc::Receiver<Pasted>,
+    /// Arrastar e soltar entre apps (`dnd.rs`).
+    pub(crate) dnd: crate::dnd::Dnd,
 }
 
 impl Clipboard {
@@ -75,6 +77,7 @@ impl Clipboard {
             own: None,
             pasted_sender,
             pasted,
+            dnd: crate::dnd::Dnd::new(),
         }
     }
 

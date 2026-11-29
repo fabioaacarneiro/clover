@@ -10,18 +10,58 @@ use std::sync::mpsc;
 /// Nome livre para uma cópia em `dir`, como o Windows: `a.txt`, `a - Copy.txt`,
 /// `a - Copy (2).txt`...
 pub fn copy_name(dir: &Path, name: &str) -> String {
+    free_name(dir, name, "Copy")
+}
+
+/// Nome livre para um atalho (link simbólico) ou link físico: `a - Shortcut.txt`...
+pub fn link_name(dir: &Path, name: &str) -> String {
+    free_name(dir, name, "Shortcut")
+}
+
+/// O nome se estiver livre; senão `nome - Palavra.ext`, `nome - Palavra (2).ext`...
+fn free_name(dir: &Path, name: &str, word: &str) -> String {
     if !dir.join(name).exists() {
         return name.to_string();
     }
     let (stem, ext) = split_extension(name);
-    let first = format!("{stem} - Copy{ext}");
+    let first = format!("{stem} - {word}{ext}");
     if !dir.join(&first).exists() {
         return first;
     }
     (2..)
-        .map(|n| format!("{stem} - Copy ({n}){ext}"))
+        .map(|n| format!("{stem} - {word} ({n}){ext}"))
         .find(|candidate| !dir.join(candidate).exists())
         .unwrap_or(first)
+}
+
+/// Cria em `dest_dir` um atalho (link simbólico) para `source` ("Paste Shortcut").
+/// Devolve o caminho do atalho.
+pub fn make_symlink(source: &Path, dest_dir: &Path) -> io::Result<PathBuf> {
+    let target = dest_dir.join(link_name(dest_dir, &file_name(source)));
+    std::os::unix::fs::symlink(source, &target)?;
+    Ok(target)
+}
+
+/// Cria em `dest_dir` um link físico para o arquivo `source` ("Paste Hard Link"; só
+/// arquivos, no mesmo disco). Devolve o caminho novo.
+pub fn make_hard_link(source: &Path, dest_dir: &Path) -> io::Result<PathBuf> {
+    if source.is_dir() {
+        let name = file_name(source);
+        return Err(io::Error::other(format!(
+            "{name} is a folder (hard links are for files)"
+        )));
+    }
+    let target = dest_dir.join(link_name(dest_dir, &file_name(source)));
+    std::fs::hard_link(source, &target)?;
+    Ok(target)
+}
+
+/// O nome do arquivo de um caminho, como texto.
+fn file_name(path: &Path) -> String {
+    path.file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned()
 }
 
 /// `foto.jpg` → (`foto`, `.jpg`); `.bashrc` e `pasta` ficam sem extensão.
@@ -109,11 +149,21 @@ pub fn remove_tree(path: &Path) -> io::Result<()> {
     }
 }
 
+/// O que um trabalho fez: cada item que deu certo (de onde veio, onde ficou) e o
+/// primeiro erro, se parou no meio.
+#[derive(Clone, Debug, PartialEq)]
+pub struct JobResult {
+    pub done: Vec<(PathBuf, PathBuf)>,
+    pub error: Option<String>,
+    /// Era mover (não copiar).
+    pub moved: bool,
+}
+
 /// Um colar (ou arrastar) em andamento numa thread.
 pub struct Job {
     /// Para mostrar enquanto roda: "Copying 3 items…".
     pub label: String,
-    done: mpsc::Receiver<Result<usize, String>>,
+    done: mpsc::Receiver<JobResult>,
 }
 
 impl Job {
@@ -136,26 +186,37 @@ impl Job {
         Job { label, done }
     }
 
-    /// `Some` quando terminou: quantos itens deram certo, ou o primeiro erro.
-    pub fn finished(&self) -> Option<Result<usize, String>> {
+    /// `Some` quando terminou.
+    pub fn finished(&self) -> Option<JobResult> {
         self.done.try_recv().ok()
     }
 }
 
 /// Faz o trabalho: para no primeiro erro (como o Windows, que pergunta).
-fn run(sources: &[PathBuf], dest_dir: &Path, cut: bool) -> Result<usize, String> {
+fn run(sources: &[PathBuf], dest_dir: &Path, cut: bool) -> JobResult {
+    let mut result = JobResult {
+        done: Vec::new(),
+        error: None,
+        moved: cut,
+    };
     for source in sources {
-        let result = if cut {
+        let outcome = if cut {
             move_into(source, dest_dir)
         } else {
             copy_into(source, dest_dir)
         };
-        if let Err(e) = result {
-            let name = source.file_name().unwrap_or_default().to_string_lossy();
-            return Err(format!("{name}: {e}"));
+        match outcome {
+            // Mover para a mesma pasta não muda nada: não conta.
+            Ok(target) if target == *source => {}
+            Ok(target) => result.done.push((source.clone(), target)),
+            Err(e) => {
+                let name = file_name(source);
+                result.error = Some(format!("{name}: {e}"));
+                break;
+            }
         }
     }
-    Ok(sources.len())
+    result
 }
 
 /// "1 item", "3 items".
@@ -225,6 +286,27 @@ mod tests {
     }
 
     #[test]
+    fn atalhos_e_links() {
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        std::fs::write(d.join("a.txt"), "x").unwrap();
+        std::fs::create_dir(d.join("pasta")).unwrap();
+        let dest = d.join("dest");
+        std::fs::create_dir(&dest).unwrap();
+        let link = make_symlink(&d.join("a.txt"), &dest).unwrap();
+        assert_eq!(link, dest.join("a.txt"));
+        assert_eq!(std::fs::read_link(&link).unwrap(), d.join("a.txt"));
+        // O nome já existe: "- Shortcut".
+        let second = make_symlink(&d.join("a.txt"), &dest).unwrap();
+        assert_eq!(second, dest.join("a - Shortcut.txt"));
+        let hard = make_hard_link(&d.join("a.txt"), &dest).unwrap();
+        assert_eq!(hard, dest.join("a - Shortcut (2).txt"));
+        assert_eq!(std::fs::read_to_string(hard).unwrap(), "x");
+        // Pasta não tem link físico.
+        assert!(make_hard_link(&d.join("pasta"), &dest).is_err());
+    }
+
+    #[test]
     fn trabalho_em_segundo_plano() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("f.txt");
@@ -239,7 +321,8 @@ mod tests {
             }
             std::thread::sleep(std::time::Duration::from_millis(5));
         };
-        assert_eq!(result, Ok(1));
+        assert_eq!(result.done, vec![(file.clone(), dest.join("f.txt"))]);
+        assert_eq!(result.error, None);
         assert!(dest.join("f.txt").exists() && file.exists());
     }
 }

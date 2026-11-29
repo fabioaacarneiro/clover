@@ -1,0 +1,117 @@
+# Gerenciador de arquivos (15.5): arrastar um arquivo para uma pasta (e desfazer com
+# Ctrl+Z), Copy To Folder com a árvore, Paste Shortcut, apagar de vez (Shift+Delete
+# com a pergunta) e as propriedades mudando a permissão de rodar. Tema falso: .txt
+# verde, programa (sem extensão, com permissão de rodar) vermelho; as pastas ficam com
+# a desenhada (amarela FFC83D).
+# Barra de botões (y 135): voltar 158, recortar 288, copiar 316, colar 344, apagar
+# 372, apagar de vez 400, propriedades 428, nova pasta 465, Copy To 493, Move To 521.
+# Lista: Documents 250, Pictures 272, notes.txt 294, run 316 (ícone em x 366..382).
+mkdir Documents
+mkdir Pictures
+write home/notes.txt hello
+touch run
+write share/icons/Win11-dark/mimes/scalable/text-x-generic.svg <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#00FF00"/></svg>
+write share/icons/Win11-dark/mimes/scalable/application-x-executable.svg <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#FF0000"/></svg>
+config return { panel = { enabled = false }, files = { start = "home" } }
+env CLOVER_SYSTEM_BACKEND=fake
+exec clover-files
+sleep 1.5
+shot start.png
+expect start.png 374 294 00FF00
+expect start.png 374 316 00FF00
+
+# Arrasta notes.txt até Documents: a pasta ganha o contorno azul enquanto o mouse
+# está nela; soltar move o arquivo para lá.
+move 600 294
+down
+move 600 285
+move 600 262
+move 600 250
+sleep 0.3
+shot dragging.png
+expect dragging.png 1000 239 0078D7
+up
+sleep 0.6
+shot dropped.png
+expect-file home/Documents/notes.txt hello
+expect dropped.png 374 294 00FF00
+expect dropped.png 374 316 191919
+# Ctrl+Z traz de volta.
+send-key ctrl+z
+sleep 0.5
+shot undone.png
+expect-file home/notes.txt hello
+expect undone.png 374 316 00FF00
+
+# Copy To Folder (botão da barra) com notes.txt escolhido: abre a árvore na caixa
+# (Home em y 293, setinha em x 438); abre Home, escolhe Documents (y 315) e Copy.
+move 600 294
+click
+move 493 135
+click
+sleep 0.4
+move 438 293
+click
+sleep 0.3
+move 550 315
+click
+sleep 0.2
+move 458 566
+click
+sleep 0.6
+expect-file home/Documents/notes.txt hello
+expect-file home/notes.txt hello
+
+# Paste Shortcut: Ctrl+C em notes.txt, entra em Pictures, Edit (202) → Paste
+# Shortcut (y 248): o atalho aparece lá e aponta para o original.
+move 600 294
+click
+send-key ctrl+c
+move 600 272
+click
+click
+sleep 0.4
+move 202 107
+click
+sleep 0.3
+move 240 248
+click
+sleep 0.5
+shot shortcut.png
+expect-file home/Pictures/notes.txt hello
+expect shortcut.png 374 250 00FF00
+move 158 135
+click
+sleep 0.4
+
+# Propriedades do "run" (Alt+Enter): liga Execute do dono (705, 468) e OK (442,
+# 557): o arquivo vira programa (ícone vermelho).
+move 600 316
+click
+send-key alt+Return
+sleep 0.5
+shot properties.png
+expect properties.png 400 400 5A5A5A
+move 705 468
+click
+sleep 0.2
+move 442 557
+click
+sleep 0.5
+shot executable.png
+expect executable.png 374 316 FF0000
+
+# Shift+Delete no "run": pergunta; Delete (480, 432) apaga de vez (não vai para a
+# lixeira).
+move 600 316
+click
+send-key shift+Delete
+sleep 0.3
+shot ask.png
+expect ask.png 430 460 5A5A5A
+move 480 432
+click
+sleep 0.5
+shot deleted.png
+expect deleted.png 374 316 191919
+expect deleted.png 430 460 191919

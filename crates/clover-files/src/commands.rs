@@ -21,6 +21,12 @@ pub enum Action {
     Open(usize),
     SwitchTab(usize),
     CloseTab(usize),
+    /// Itens soltos numa pasta (arrastando): mover, ou copiar com Ctrl.
+    Drop {
+        paths: Vec<PathBuf>,
+        target: PathBuf,
+        copy: bool,
+    },
     /// Levar uma aba para outro lugar na barra (arrastando).
     MoveTab {
         from: usize,
@@ -99,6 +105,9 @@ pub fn shortcut_command(key: &KeyPress) -> Option<String> {
         (KEY_RETURN, _) if plain => "file.open",
         (KEY_F2, _) if plain => "file.rename",
         (KEY_DELETE, _) if plain && !key.shift => "file.delete",
+        (KEY_DELETE, _) if plain && key.shift => "file.delete_permanently",
+        (KEY_RETURN, _) if key.alt && !key.ctrl => "file.properties",
+        (_, Some('z')) if ctrl_only => "edit.undo",
         (_, Some('n')) if key.ctrl && key.shift && !key.alt => "actions.new_folder",
         (_, Some('c')) if ctrl_only => "edit.copy",
         (_, Some('x')) if ctrl_only => "edit.cut",
