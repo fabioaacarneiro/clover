@@ -221,4 +221,8 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   (`ui.request_repaint`).
 - Mudou um menu? Os cenários que clicam por posição nos itens dele mudam junto (o 24
   abria Empty Trash pela altura no menu File).
+- Modo imediato e teclado: o que uma tecla muda depois de desenhado (Enter fechando
+  caixa) só aparecia no próximo evento. A janela agora redesenha depois de todo
+  quadro com tecla. Cenário que confere só arquivo (não a tela) não pega esse erro:
+  conferir também a captura.
 

@@ -113,6 +113,8 @@ pub fn shortcut_command(key: &KeyPress) -> Option<String> {
         (_, Some('x')) if ctrl_only => "edit.cut",
         (_, Some('v')) if ctrl_only => "edit.paste",
         (_, Some('a')) if ctrl_only => "selection.all",
+        (_, Some('a')) if key.ctrl && key.shift && !key.alt => "selection.wildcard",
+        (_, Some('i')) if ctrl_only => "selection.invert",
         (KEY_ESCAPE, _) if plain => "selection.none",
         _ => return None,
     };

@@ -275,10 +275,13 @@ impl Runner {
             self.app.ui(&mut ui);
             ui.finish();
         }
+        // Uma tecla pode ter mudado algo já desenhado (Enter fechando uma caixa de
+        // diálogo, um atalho): como no clique, mais um desenho logo em seguida.
+        let had_keys = !self.input.key_presses.is_empty();
         self.input.end_frame();
         self.clipboard_requests();
         // Um clique mudou algo já desenhado: desenha de novo (sem entrada nova).
-        if std::mem::take(&mut self.memory.repaint) {
+        if std::mem::take(&mut self.memory.repaint) || had_keys {
             self.needs_redraw = true;
         }
         self.present(&list, w, h, scale);

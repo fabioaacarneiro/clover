@@ -31,6 +31,15 @@ pub struct Tab {
     pub locked: bool,
     /// Endereço travado: abrir outra pasta abre uma aba nova (Lock Tab and Address).
     pub address_locked: bool,
+    /// View → Filter: só os arquivos que casam aparecem (as pastas ficam sempre).
+    pub filter: Option<Filter>,
+}
+
+/// Um filtro de nomes por curinga (`*.txt;*.md`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Filter {
+    pub pattern: String,
+    pub case_sensitive: bool,
 }
 
 impl Tab {
@@ -49,6 +58,7 @@ impl Tab {
             custom_name: None,
             locked: false,
             address_locked: false,
+            filter: None,
         }
     }
 

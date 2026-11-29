@@ -1,0 +1,80 @@
+# Gerenciador de arquivos (15.6): Wildcard Select (Ctrl+Shift+A), Invert Selection
+# (Ctrl+I), Select All Of Same Type e o filtro (View → Filter... / Clear Filter).
+# Tema falso: .txt verde, .pdf ciano. Lista: Documents 250, a.txt 272, b.txt 294,
+# c.pdf 316, d.pdf 338 (ícone em x 366..382; escolhido = fundo 4D4D4D).
+# Menu Selection (x 261): Select All Of Same Type em y 187. Menu View (x 325):
+# Filter... em y 361, Clear Filter em 387.
+mkdir Documents
+write home/a.txt a
+write home/b.txt b
+write home/c.pdf c
+write home/d.pdf d
+write share/icons/Win11-dark/mimes/scalable/text-x-generic.svg <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#00FF00"/></svg>
+write share/icons/Win11-dark/mimes/scalable/application-pdf.svg <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#00FFFF"/></svg>
+config return { panel = { enabled = false }, files = { start = "home" } }
+env CLOVER_SYSTEM_BACKEND=fake
+exec clover-files
+sleep 1.5
+move 1000 600
+click
+
+# Ctrl+Shift+A, "*.pdf" e Enter: os dois PDFs ficam escolhidos.
+send-key ctrl+shift+a
+sleep 0.3
+send-text *.pdf
+send-key Return
+sleep 0.4
+shot wildcard.png
+expect wildcard.png 1000 316 4D4D4D
+expect wildcard.png 1000 338 4D4D4D
+expect wildcard.png 1000 272 191919
+
+# Ctrl+I inverte: a pasta e os .txt entram, os PDFs saem.
+send-key ctrl+i
+sleep 0.3
+shot inverted.png
+expect inverted.png 1000 250 4D4D4D
+expect inverted.png 1000 294 4D4D4D
+expect inverted.png 1000 316 191919
+
+# Esc, clique em a.txt e Select All Of Same Type: os dois .txt.
+send-key Escape
+move 600 272
+click
+move 261 107
+click
+sleep 0.3
+move 320 187
+click
+sleep 0.3
+move 1000 600
+sleep 0.3
+shot same-type.png
+expect same-type.png 1000 272 4D4D4D
+expect same-type.png 1000 294 4D4D4D
+expect same-type.png 1000 316 191919
+
+# View → Filter... "*.pdf": só a pasta e os PDFs aparecem.
+move 325 107
+click
+sleep 0.3
+move 380 361
+click
+sleep 0.3
+send-text *.pdf
+send-key Return
+sleep 0.4
+shot filtered.png
+expect filtered.png 374 272 00FFFF
+expect filtered.png 374 294 00FFFF
+expect filtered.png 374 316 191919
+# View → Clear Filter: todos de volta.
+move 325 107
+click
+sleep 0.3
+move 380 387
+click
+sleep 0.4
+shot cleared.png
+expect cleared.png 374 272 00FF00
+expect cleared.png 374 338 00FFFF

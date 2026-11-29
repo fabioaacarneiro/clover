@@ -72,6 +72,26 @@ impl Selection {
         self.names = order.to_vec();
     }
 
+    /// Inverte: os escolhidos saem, os outros entram (Selection → Invert Selection).
+    pub fn invert(&mut self, order: &[String]) {
+        let inverted: Vec<String> = order.iter().filter(|n| !self.contains(n)).cloned().collect();
+        self.names = inverted;
+        self.anchor = None;
+    }
+
+    /// Põe (ou tira, `add = false`) os nomes de `chosen` na escolha (Wildcard Select,
+    /// Select All Of Same Type).
+    pub fn change_many(&mut self, chosen: &[String], add: bool) {
+        for name in chosen {
+            let there = self.contains(name);
+            if add && !there {
+                self.names.push(name.clone());
+            } else if !add && there {
+                self.names.retain(|n| n != name);
+            }
+        }
+    }
+
     /// Tira os que não existem mais (depois de recarregar a pasta).
     pub fn keep_only(&mut self, order: &[String]) {
         self.names.retain(|n| order.contains(n));
@@ -86,6 +106,19 @@ impl Selection {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn inverter_e_muitos_de_uma_vez() {
+        let order = order();
+        let mut selection = Selection::default();
+        selection.click(&order, &order[0], false, false);
+        selection.invert(&order);
+        assert_eq!(selection.names_in(&order), order[1..].to_vec());
+        selection.change_many(&[order[0].clone()], true);
+        assert_eq!(selection.len(), order.len());
+        selection.change_many(&order[1..], false);
+        assert_eq!(selection.names_in(&order), vec![order[0].clone()]);
+    }
 
     fn order() -> Vec<String> {
         ["a", "b", "c", "d"].iter().map(|s| s.to_string()).collect()

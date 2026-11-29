@@ -14,13 +14,14 @@
 //!   `folders_pane.rs` (árvore), `tab_bar.rs` (abas), `file_view.rs` (a lista:
 //!   `details_view.rs` no modo Details, `grid_view.rs` nos outros),
 //!   `columns_dialog.rs` (escolher colunas), `folder_picker.rs` (Copy/Move To
-//!   Folder), `properties.rs` (propriedades e permissões),
+//!   Folder), `properties.rs` (propriedades e permissões), `pattern_dialog.rs`
+//!   (seleção por curinga e filtro),
 //!   `display_window.rs` (detalhes), `status_bar.rs`; `style.rs`: cores e medidas;
 //!   `item_icons.rs`: o ícone de cada item; `check_box.rs`: o quadradinho de marcar;
 //! - sem tela (testados): `tab.rs` (uma aba), `tab_state.rs` (abas lembradas), `tree.rs` (a árvore de pastas),
 //!   `view_mode.rs` (modos de visão e setas), `columns.rs` (colunas e textos),
 //!   `arrange.rs` (ordenar e agrupar), `users.rs` (nomes dos donos), `undo.rs`
-//!   (desfazer),
+//!   (desfazer), `wildcard.rs` (nomes por curinga),
 //!   `places.rs` (This PC, títulos, endereço), `listing.rs` (ler pastas),
 //!   `selection.rs`, `ops.rs` (copiar e mover numa thread), `trash.rs` (a lixeira),
 //!   `drives.rs` (os discos), `kinds.rs` e `icons.rs` (ícones do tema), `thumbs.rs`
@@ -46,6 +47,7 @@ mod kinds;
 mod listing;
 mod menu_items;
 mod ops;
+mod pattern_dialog;
 mod places;
 mod properties;
 mod selection;
@@ -61,6 +63,7 @@ mod tree;
 mod undo;
 mod users;
 mod view_mode;
+mod wildcard;
 
 use app::{Explorer, home_dir};
 

@@ -14,16 +14,18 @@ use crate::commands::{Action, shortcut_command};
 use crate::drives::DriveScan;
 use crate::folder_picker::FolderPicker;
 use crate::icons::Icons;
-use crate::listing::{Entry, folder_entry, read_dir, user_dirs};
+use crate::listing::{Entry, folder_entry, kind_label, read_dir, user_dirs};
 use crate::ops::{Job, items_label};
+use crate::pattern_dialog::{PatternDialog, PatternKind};
 use crate::properties::Properties;
-use crate::tab::{Tab, active_after_close, active_after_move, tabs_after_closing_others};
+use crate::tab::{Filter, Tab, active_after_close, active_after_move, tabs_after_closing_others};
 use crate::tab_state::{self, SavedTab};
 use crate::thumbs::Thumbnails;
 use crate::tree::{FolderTree, Root};
 use crate::undo::UndoStep;
 use crate::users::read_user_names;
 use crate::view_mode::ViewMode;
+use crate::wildcard::matches_any;
 use crate::{menu_items, places, trash};
 
 /// Quais partes da janela aparecem (menu View) e o tamanho das que se arrastam.
@@ -123,6 +125,8 @@ pub struct Explorer {
     pub picker: Option<FolderPicker>,
     /// A caixa de propriedades aberta.
     pub properties: Option<Properties>,
+    /// A caixa de padrão aberta (Wildcard Select/Deselect, Filter).
+    pub pattern_dialog: Option<PatternDialog>,
     /// Itens sendo arrastados (dentro da janela).
     pub drag: Option<Drag>,
     /// A pasta sob o mouse durante um arrasto (as linhas marcam neste quadro) e a do
@@ -184,6 +188,7 @@ impl Explorer {
             paste_kind: PasteKind::Files,
             picker: None,
             properties: None,
+            pattern_dialog: None,
             drag: None,
             drop_target: None,
             last_drop_target: None,
@@ -276,6 +281,12 @@ impl Explorer {
     pub fn load(&mut self, place: PathBuf) {
         match self.read_place(&place) {
             Ok(mut entries) => {
+                // Filtro da aba: os arquivos que não casam saem (as pastas ficam,
+                // para continuar dando para navegar).
+                if let Some(filter) = &self.tab().filter {
+                    entries
+                        .retain(|e| e.is_dir || matches_any(&filter.pattern, &e.name, filter.case_sensitive));
+                }
                 let (sort, ascending) = (self.tab().sort, self.tab().ascending);
                 sort_entries(&mut entries, sort, ascending, &self.owners);
                 let tab = self.tab_mut();
@@ -537,6 +548,20 @@ impl Explorer {
                 self.tab_mut().selection.select_all(&names);
             }
             "selection.none" => self.tab_mut().selection.clear(),
+            "selection.invert" => {
+                let names = self.tab().names();
+                self.tab_mut().selection.invert(&names);
+            }
+            "selection.same_type" => self.select_same_type(),
+            "selection.wildcard" => self.pattern_dialog = Some(PatternDialog::new(PatternKind::Select, self)),
+            "selection.wildcard_deselect" => {
+                self.pattern_dialog = Some(PatternDialog::new(PatternKind::Deselect, self));
+            }
+            "view.filter" => self.pattern_dialog = Some(PatternDialog::new(PatternKind::Filter, self)),
+            "view.clear_filter" => {
+                self.tab_mut().filter = None;
+                self.reload();
+            }
             "view.toolbar" => self.layout.toolbar = !self.layout.toolbar,
             "view.address_bar" => self.layout.address_bar = !self.layout.address_bar,
             "view.folders" => self.layout.folders = !self.layout.folders,
@@ -598,6 +623,45 @@ impl Explorer {
             return false;
         }
         true
+    }
+
+    /// Escolhe todos os itens do mesmo tipo do escolhido (Select All Of Same Type).
+    fn select_same_type(&mut self) {
+        let Some(index) = self.tab().main_index() else {
+            return;
+        };
+        let kind = kind_label(&self.tab().entries[index]);
+        let same: Vec<String> = self
+            .tab()
+            .entries
+            .iter()
+            .filter(|e| kind_label(e) == kind)
+            .map(|e| e.name.clone())
+            .collect();
+        self.tab_mut().selection.change_many(&same, true);
+    }
+
+    /// O padrão da caixa foi aceito: escolhe, tira da escolha ou filtra.
+    pub fn apply_pattern(&mut self, kind: PatternKind, pattern: &str, case_sensitive: bool) {
+        let pattern = pattern.trim().to_string();
+        if kind == PatternKind::Filter {
+            self.tab_mut().filter = (!pattern.is_empty()).then_some(Filter {
+                pattern,
+                case_sensitive,
+            });
+            self.reload();
+            return;
+        }
+        let matching: Vec<String> = self
+            .tab()
+            .entries
+            .iter()
+            .filter(|e| matches_any(&pattern, &e.name, case_sensitive))
+            .map(|e| e.name.clone())
+            .collect();
+        self.tab_mut()
+            .selection
+            .change_many(&matching, kind == PatternKind::Select);
     }
 
     /// Ordena pela coluna; se já era ela, inverte (como o clique no título).
@@ -757,7 +821,8 @@ impl Explorer {
             || self.columns_dialog.is_some()
             || self.tab_rename.is_some()
             || self.picker.is_some()
-            || self.properties.is_some();
+            || self.properties.is_some()
+            || self.pattern_dialog.is_some();
         if ui.typing() || self.menu.is_open() || dialog_open {
             return;
         }
@@ -960,6 +1025,9 @@ impl Explorer {
         }
         if self.properties.is_some() {
             crate::properties::draw(self, ui);
+        }
+        if self.pattern_dialog.is_some() {
+            crate::pattern_dialog::draw(self, ui);
         }
         if self.about_open {
             let close = ui.dialog("About Clover Files", 380.0, 150.0, |ui| {

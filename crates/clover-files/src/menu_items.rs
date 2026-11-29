@@ -16,7 +16,7 @@ pub fn menu_bar(explorer: &Explorer) -> Vec<(&'static str, Vec<MenuItem>)> {
     vec![
         ("File", file_menu(explorer)),
         ("Edit", edit_menu(explorer)),
-        ("Selection", selection_menu()),
+        ("Selection", selection_menu(explorer)),
         ("View", view_menu(explorer)),
         ("Go", go_menu(explorer)),
         ("Actions", actions_menu(explorer)),
@@ -88,10 +88,16 @@ fn edit_menu(explorer: &Explorer) -> Vec<MenuItem> {
     ]
 }
 
-fn selection_menu() -> Vec<MenuItem> {
+fn selection_menu(explorer: &Explorer) -> Vec<MenuItem> {
+    let has_selection = !explorer.tab().selection.is_empty();
     vec![
         MenuItem::action("selection.all", "Select All").shortcut("Ctrl+A"),
+        MenuItem::action("selection.invert", "Invert Selection").shortcut("Ctrl+I"),
+        MenuItem::action("selection.same_type", "Select All Of Same Type").enabled(has_selection),
         MenuItem::action("selection.none", "Select None").shortcut("Esc"),
+        MenuItem::separator(),
+        MenuItem::action("selection.wildcard", "Wildcard Select...").shortcut("Ctrl+Shift+A"),
+        MenuItem::action("selection.wildcard_deselect", "Wildcard Deselect..."),
     ]
 }
 
@@ -111,6 +117,9 @@ fn view_menu(explorer: &Explorer) -> Vec<MenuItem> {
         MenuItem::submenu("Sort By", sort_items(explorer)),
         MenuItem::submenu("Group By", group_items(explorer)),
         MenuItem::action("view.select_columns", "Select Columns..."),
+        MenuItem::separator(),
+        MenuItem::action("view.filter", "Filter...").checked(explorer.tab().filter.is_some()),
+        MenuItem::action("view.clear_filter", "Clear Filter").enabled(explorer.tab().filter.is_some()),
         MenuItem::separator(),
         MenuItem::action("view.show_hidden", "Show Hidden Files")
             .shortcut("Ctrl+H")

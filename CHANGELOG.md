@@ -2,6 +2,15 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.12.12 — 2026-11-29
+- **Gerenciador de arquivos: seleção e filtro** (15.6): Invert Selection (Ctrl+I),
+  Select All Of Same Type, Wildcard Select (Ctrl+Shift+A) e Wildcard Deselect
+  (`*`, `?`, vários padrões com `;`), View → Filter... e Clear Filter (só os
+  arquivos que casam aparecem; as pastas ficam; a barra de status avisa).
+- `clover-ui`: quadro com tecla apertada ganha mais um desenho (antes, Enter fechando
+  uma caixa de diálogo só aparecia na tela no próximo clique).
+- Cenário novo `36-files-selection`.
+
 ## v0.12.11 — 2026-11-29
 - **Gerenciador de arquivos: operações** (15.5):
   - **arrastar e soltar**: itens arrastados para uma pasta da lista ou da árvore são

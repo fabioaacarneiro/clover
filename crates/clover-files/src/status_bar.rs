@@ -44,9 +44,13 @@ fn drop_text(explorer: &Explorer, target: &std::path::Path, ctrl: bool) -> Strin
 /// "12 items" ou "12 items, 3 selected".
 fn items_text(explorer: &Explorer) -> String {
     let tab = explorer.tab();
-    let total = items_label(tab.entries.len());
-    match tab.selection.len() {
-        0 => total,
-        chosen => format!("{total}, {chosen} selected"),
+    let mut text = items_label(tab.entries.len());
+    if !tab.selection.is_empty() {
+        text = format!("{text}, {} selected", tab.selection.len());
     }
+    // Com filtro, avisa (senão parece que os outros arquivos sumiram).
+    if let Some(filter) = &tab.filter {
+        text = format!("{text} (filter: {})", filter.pattern);
+    }
+    text
 }
