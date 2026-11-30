@@ -41,7 +41,7 @@ impl Settings {
             tffm,
         );
         let inner = self.store.config.tiling.gaps_inner as f64;
-        self.slider(
+        self.int_slider(
             ui,
             "Gaps between windows",
             "tiling.gaps_inner",
@@ -49,7 +49,7 @@ impl Settings {
             (0.0, 32.0),
         );
         let outer = self.store.config.tiling.gaps_outer as f64;
-        self.slider(
+        self.int_slider(
             ui,
             "Gaps at the screen edges",
             "tiling.gaps_outer",

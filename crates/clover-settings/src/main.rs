@@ -211,6 +211,18 @@ impl Settings {
         }
     }
 
+    /// Slider de um campo inteiro do config (espaços, repetição do teclado): grava o
+    /// número sem casas. Um `0.21` num campo inteiro faz o clover não conseguir ler o
+    /// `settings.lua` e ignorar a configuração inteira.
+    fn int_slider(&mut self, ui: &mut Ui, label: &str, path: &str, current: f64, range: (f64, f64)) {
+        let mut value = current;
+        let changed = ui.slider(label, &mut value, range.0, range.1).changed;
+        let fixed = self.fixed_note(ui, path);
+        if changed && !fixed {
+            self.store.set_number(path, value.round());
+        }
+    }
+
     /// Opções exclusivas: `options` = (texto do config, rótulo).
     fn choice(&mut self, ui: &mut Ui, label: &str, path: &str, options: &[(&str, &str)], current: &str) {
         ui.label(label);

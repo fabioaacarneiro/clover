@@ -17,14 +17,14 @@ impl Settings {
             }
         });
         ui.subheading("Repeat");
-        self.slider(
+        self.int_slider(
             ui,
             "Repeat delay (ms)",
             "input.keyboard.repeat_delay",
             k.repeat_delay as f64,
             (150.0, 1000.0),
         );
-        self.slider(
+        self.int_slider(
             ui,
             "Repeat rate (per second)",
             "input.keyboard.repeat_rate",

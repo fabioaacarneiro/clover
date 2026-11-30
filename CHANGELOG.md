@@ -2,6 +2,12 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.12.13 — 2026-11-30
+- Corrigido: os sliders das Configurações para campos inteiros (espaços entre janelas
+  no tiling, atraso e velocidade da repetição do teclado) gravavam números com casas
+  (`gaps_inner = 0.21`); o clover não conseguia ler o `settings.lua` e ignorava a
+  configuração inteira. Agora gravam o número arredondado.
+
 ## v0.12.12 — 2026-11-29
 - **Gerenciador de arquivos: seleção e filtro** (15.6): Invert Selection (Ctrl+I),
   Select All Of Same Type, Wildcard Select (Ctrl+Shift+A) e Wildcard Deselect

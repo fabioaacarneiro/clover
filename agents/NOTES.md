@@ -225,4 +225,12 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   caixa) só aparecia no próximo evento. A janela agora redesenha depois de todo
   quadro com tecla. Cenário que confere só arquivo (não a tela) não pega esse erro:
   conferir também a captura.
+- Slider das Configurações em campo inteiro do config: usar `int_slider`. Um número
+  com casas num campo `i32` derruba a leitura do `settings.lua` inteiro (o aviso
+  "deserialize error" no começo do `session.log`).
+- Login do glove + greetd 0.10.3: o greetd junta as partes do `cmd` com espaço, sem
+  aspas, depois de `exec`. O glove manda `["/bin/sh", "-c", "exec clover-session"]`,
+  que vira `exec /bin/sh -c exec clover-session`: o `sh` de dentro roda só `exec` e
+  sai, e a tela volta ao login sem log. O erro é do glove (nada a fazer no clover);
+  `clover-session` direto funciona.
 
