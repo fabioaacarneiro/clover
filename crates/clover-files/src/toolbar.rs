@@ -73,6 +73,9 @@ fn buttons(explorer: &Explorer) -> Vec<Option<ToolButton>> {
         button(ToolIcon::Terminal, "file.open_terminal", true),
         button(ToolIcon::Refresh, "view.refresh", true),
         button(ToolIcon::NewTab, "file.new_tab", true),
+        None,
+        button(ToolIcon::AddBookmark, "bookmarks.add", true),
+        button(ToolIcon::Bookmarks, "bookmarks.manage", true),
     ]
 }
 

@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 use clover_ui::{App, MenuState, Ui, Waker};
 
 use crate::arrange::{GroupBy, sort_entries};
+use crate::bookmark_dialogs::{BookmarkEdit, ManageBookmarks};
+use crate::bookmarks::{self, Bookmark};
 use crate::columns::{Column, ColumnSetting, default_columns};
 use crate::commands::{Action, shortcut_command};
 use crate::drives::DriveScan;
@@ -17,6 +19,8 @@ use crate::icons::Icons;
 use crate::listing::{Entry, folder_entry, kind_label, read_dir, user_dirs};
 use crate::ops::{Job, items_label};
 use crate::pattern_dialog::{PatternDialog, PatternKind};
+use crate::program_dialog::ProgramEdit;
+use crate::programs::{self, Program};
 use crate::properties::Properties;
 use crate::tab::{Filter, Tab, active_after_close, active_after_move, tabs_after_closing_others};
 use crate::tab_state::{self, SavedTab};
@@ -35,6 +39,10 @@ pub struct Layout {
     pub folders: bool,
     pub display_window: bool,
     pub status_bar: bool,
+    /// As barras de favoritos, de discos e de programas (`bars.rs`).
+    pub bookmarks_bar: bool,
+    pub drives_bar: bool,
+    pub application_bar: bool,
     pub folders_width: f32,
     pub display_height: f32,
 }
@@ -137,6 +145,15 @@ pub struct Explorer {
     /// A pasta sob um arrasto de outro app no último quadro em que ele estava por
     /// cima (a lista solta chega depois que o arrasto já saiu).
     pub outside_target: Option<PathBuf>,
+    /// Os favoritos e os botões de programas, e como foram gravados da última vez.
+    pub bookmarks: Vec<Bookmark>,
+    pub saved_bookmarks: String,
+    pub programs: Vec<Program>,
+    pub saved_programs: String,
+    /// As caixas dos favoritos e dos programas abertas.
+    pub bookmark_edit: Option<BookmarkEdit>,
+    pub manage_bookmarks: Option<ManageBookmarks>,
+    pub program_edit: Option<ProgramEdit>,
 }
 
 impl Explorer {
@@ -161,6 +178,9 @@ impl Explorer {
                 folders: true,
                 display_window: true,
                 status_bar: true,
+                bookmarks_bar: config.files.bookmarks_bar,
+                drives_bar: config.files.drives_bar,
+                application_bar: config.files.application_bar,
                 folders_width: 220.0,
                 display_height: 76.0,
             },
@@ -193,7 +213,16 @@ impl Explorer {
             drop_target: None,
             last_drop_target: None,
             outside_target: None,
+            bookmarks: bookmarks::load(&bookmarks::bookmarks_file()),
+            saved_bookmarks: String::new(),
+            programs: programs::load(&programs::programs_file()),
+            saved_programs: String::new(),
+            bookmark_edit: None,
+            manage_bookmarks: None,
+            program_edit: None,
         };
+        explorer.saved_bookmarks = bookmarks::to_text(&explorer.bookmarks);
+        explorer.saved_programs = programs::to_text(&explorer.programs);
         explorer.load(start);
         explorer.restore_tabs(&saved);
         explorer.saved_tabs = explorer.tabs_text();
@@ -495,6 +524,14 @@ impl Explorer {
                     let items = menu_items::tree_menu(&path);
                     self.menu.open_at(x, y, items);
                 }
+                Action::BookmarkMenu { index, x, y } => {
+                    let items = menu_items::bookmark_menu(index);
+                    self.menu.open_at(x, y, items);
+                }
+                Action::ProgramMenu { index, x, y } => {
+                    let items = menu_items::program_menu(self, index);
+                    self.menu.open_at(x, y, items);
+                }
             }
             ui.request_repaint();
         }
@@ -506,7 +543,7 @@ impl Explorer {
             self.select_tab_by_number(digit);
             return;
         }
-        if self.run_view_command(id) || self.run_tab_command(id) {
+        if self.run_view_command(id) || self.run_tab_command(id) || self.run_favorites_command(id) {
             return;
         }
         if let Some(path) = id.strip_prefix("tree.new_tab:") {
@@ -567,6 +604,9 @@ impl Explorer {
             "view.folders" => self.layout.folders = !self.layout.folders,
             "view.display_window" => self.layout.display_window = !self.layout.display_window,
             "view.status_bar" => self.layout.status_bar = !self.layout.status_bar,
+            "view.bookmarks_bar" => self.layout.bookmarks_bar = !self.layout.bookmarks_bar,
+            "view.drives_bar" => self.layout.drives_bar = !self.layout.drives_bar,
+            "view.application_bar" => self.layout.application_bar = !self.layout.application_bar,
             "view.show_hidden" => {
                 self.show_hidden = !self.show_hidden;
                 self.reload();
@@ -822,7 +862,10 @@ impl Explorer {
             || self.tab_rename.is_some()
             || self.picker.is_some()
             || self.properties.is_some()
-            || self.pattern_dialog.is_some();
+            || self.pattern_dialog.is_some()
+            || self.bookmark_edit.is_some()
+            || self.manage_bookmarks.is_some()
+            || self.program_edit.is_some();
         if ui.typing() || self.menu.is_open() || dialog_open {
             return;
         }
@@ -957,6 +1000,15 @@ impl Explorer {
         if self.layout.address_bar {
             crate::toolbar::address_bar(self, ui);
         }
+        if self.layout.bookmarks_bar {
+            crate::bars::bookmarks_bar(self, ui);
+        }
+        if self.layout.drives_bar {
+            crate::bars::drives_bar(self, ui);
+        }
+        if self.layout.application_bar {
+            crate::bars::application_bar(self, ui);
+        }
         if self.layout.status_bar {
             ui.bottom_panel(crate::style::STATUS_H, crate::style::BAR_BG, |ui| {
                 crate::status_bar::draw(self, ui)
@@ -1029,6 +1081,15 @@ impl Explorer {
         if self.pattern_dialog.is_some() {
             crate::pattern_dialog::draw(self, ui);
         }
+        if self.bookmark_edit.is_some() {
+            crate::bookmark_dialogs::edit_dialog(self, ui);
+        }
+        if self.manage_bookmarks.is_some() {
+            crate::bookmark_dialogs::manage_dialog(self, ui);
+        }
+        if self.program_edit.is_some() {
+            crate::program_dialog::draw(self, ui);
+        }
         if self.about_open {
             let close = ui.dialog("About Clover Files", 380.0, 150.0, |ui| {
                 ui.label(&format!("Clover Files {}", env!("CARGO_PKG_VERSION")));
@@ -1096,6 +1157,7 @@ impl App for Explorer {
         }
         self.run_actions(ui);
         self.save_tabs_if_changed();
+        self.save_favorites_if_changed();
     }
 }
 

@@ -515,6 +515,10 @@ pub struct Files {
     pub show_hidden: bool,
     /// Abrir com as abas da última vez (sem pasta dada na linha de comando).
     pub restore_tabs: bool,
+    /// As barras de favoritos, de discos e de programas (embaixo do endereço).
+    pub bookmarks_bar: bool,
+    pub drives_bar: bool,
+    pub application_bar: bool,
 }
 
 impl Default for Files {
@@ -523,6 +527,9 @@ impl Default for Files {
             start: "this_pc".into(),
             show_hidden: false,
             restore_tabs: true,
+            bookmarks_bar: false,
+            drives_bar: false,
+            application_bar: false,
         }
     }
 }

@@ -206,6 +206,10 @@ return {
     show_hidden = false,
     -- Open with the tabs from last time (when no folder is given).
     restore_tabs = true,
+    -- Extra toolbars under the address bar (also in View > Toolbars).
+    bookmarks_bar = false,
+    drives_bar = false,
+    application_bar = false,
   },
 
   -- Commands started with the session.

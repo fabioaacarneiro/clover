@@ -118,5 +118,5 @@ Só a parte que não é tela continua (ler pastas, copiar/mover, lixeira, discos
 - [x] 15.4 Abas: nova, fechar, duplicar, abrir a pasta de cima em aba nova, renomear, travar, travar aba e endereço, fechar as outras, reordenar arrastando, botão do meio; abas lembradas entre sessões
 - [x] 15.5 Arquivos (já feitos na 15.2: copiar/recortar/colar, lixeira, renomear, nova pasta): copiar para/mover para, apagar de vez, colar atalho (link simbólico) e link físico, desfazer, arrastar e soltar (também com outros apps), propriedades
 - [x] 15.6 Seleção (já feitos na 15.2: tudo, nenhum, mostrar ocultos): inverter, mesmo tipo, por curinga, filtro
-- [ ] 15.7 Favoritos (barra, favoritar aba e todas as abas, organizar), barra de discos, barra de programas
+- [x] 15.7 Favoritos (barra, favoritar aba e todas as abas, organizar), barra de discos, barra de programas
 - [ ] 15.8 Ferramentas: buscar (nome e atributos), dividir e juntar arquivos, destruir arquivos, salvar a listagem da pasta, copiar caminhos, permissões e datas, abrir o terminal aqui, opções (gravadas no `settings.lua`), cores por regra

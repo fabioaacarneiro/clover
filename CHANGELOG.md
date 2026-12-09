@@ -2,6 +2,26 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.12.14 — 2026-12-09
+- **Gerenciador de arquivos: favoritos e barras** (15.7):
+  - menu **Bookmarks**: Bookmark This Tab... (Ctrl+D, com nome e pasta), Bookmark
+    All Tabs (só as pastas que ainda não são favoritos), Manage Bookmarks...
+    (Ctrl+Shift+B: reordenar, renomear, trocar a pasta, apagar) e a lista dos
+    favoritos;
+  - **barra de favoritos**: clique vai para a pasta, botão do meio abre numa aba
+    nova, botão direito abre/edita/apaga;
+  - **barra de discos**: um botão por disco (os mesmos de This PC);
+  - **barra de programas**: botões com nome e comando; clicar roda o comando na
+    pasta mostrada, com os itens escolhidos no fim (aspas valem para espaços);
+    criar, editar, mover e apagar pelo botão direito;
+  - as três barras ligam em View → Toolbars ou pelo `config.lua`
+    (`files.bookmarks_bar`, `files.drives_bar`, `files.application_bar`; padrão
+    desligadas, como no Explorer++);
+  - favoritos e programas ficam em `~/.local/share/clover/files-bookmarks` e
+    `files-programs`;
+  - botões "Add Bookmark" e "Manage Bookmarks" na barra principal.
+- Cenário novo `37-files-bookmarks`.
+
 ## v0.12.13 — 2026-11-30
 - Corrigido: os sliders das Configurações para campos inteiros (espaços entre janelas
   no tiling, atraso e velocidade da repetição do teclado) gravavam números com casas

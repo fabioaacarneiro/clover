@@ -47,7 +47,7 @@ fn icon_names_for_place(explorer: &Explorer, path: &Path) -> Vec<&'static str> {
 }
 
 /// O primeiro ícone do tema da lista `names`; sem nenhum, o desenhado por código.
-fn draw_named(
+pub fn draw_named(
     explorer: &mut Explorer,
     ui: &mut Ui,
     names: &[&str],

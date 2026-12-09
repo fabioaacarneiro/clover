@@ -9,19 +9,22 @@
 //! - `app.rs`: o estado (`Explorer`), navegar, abas e os comandos;
 //!   `actions.rs`: abrir, renomear, nova pasta, lixeira, copiar/colar;
 //!   `commands.rs`: as ações pedidas pela tela e os atalhos do teclado;
-//!   `menu_items.rs`: os itens dos menus;
+//!   `menu_items.rs`: os itens dos menus; `favorites.rs`: favoritos e programas;
 //! - a tela, de cima para baixo: `toolbar.rs` (botões e endereço),
 //!   `folders_pane.rs` (árvore), `tab_bar.rs` (abas), `file_view.rs` (a lista:
 //!   `details_view.rs` no modo Details, `grid_view.rs` nos outros),
 //!   `columns_dialog.rs` (escolher colunas), `folder_picker.rs` (Copy/Move To
 //!   Folder), `properties.rs` (propriedades e permissões), `pattern_dialog.rs`
 //!   (seleção por curinga e filtro),
+//!   `bars.rs` (barras de favoritos, discos e programas), `bookmark_dialogs.rs`
+//!   (favoritar e organizar), `program_dialog.rs` (botão de programa),
 //!   `display_window.rs` (detalhes), `status_bar.rs`; `style.rs`: cores e medidas;
 //!   `item_icons.rs`: o ícone de cada item; `check_box.rs`: o quadradinho de marcar;
 //! - sem tela (testados): `tab.rs` (uma aba), `tab_state.rs` (abas lembradas), `tree.rs` (a árvore de pastas),
 //!   `view_mode.rs` (modos de visão e setas), `columns.rs` (colunas e textos),
 //!   `arrange.rs` (ordenar e agrupar), `users.rs` (nomes dos donos), `undo.rs`
-//!   (desfazer), `wildcard.rs` (nomes por curinga),
+//!   (desfazer), `wildcard.rs` (nomes por curinga), `bookmarks.rs` (favoritos),
+//!   `programs.rs` (botões de programas e o comando),
 //!   `places.rs` (This PC, títulos, endereço), `listing.rs` (ler pastas),
 //!   `selection.rs`, `ops.rs` (copiar e mover numa thread), `trash.rs` (a lixeira),
 //!   `drives.rs` (os discos), `kinds.rs` e `icons.rs` (ícones do tema), `thumbs.rs`
@@ -30,6 +33,9 @@
 mod actions;
 mod app;
 mod arrange;
+mod bars;
+mod bookmark_dialogs;
+mod bookmarks;
 mod check_box;
 mod columns;
 mod columns_dialog;
@@ -37,6 +43,7 @@ mod commands;
 mod details_view;
 mod display_window;
 mod drives;
+mod favorites;
 mod file_view;
 mod folder_picker;
 mod folders_pane;
@@ -49,6 +56,8 @@ mod menu_items;
 mod ops;
 mod pattern_dialog;
 mod places;
+mod program_dialog;
+mod programs;
 mod properties;
 mod selection;
 mod status_bar;

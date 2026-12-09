@@ -52,6 +52,18 @@ pub enum Action {
         x: f32,
         y: f32,
     },
+    /// Menu de contexto de um favorito da barra (`index`) ou da barra vazia.
+    BookmarkMenu {
+        index: Option<usize>,
+        x: f32,
+        y: f32,
+    },
+    /// Menu de contexto de um botão de programa (`index`) ou da barra vazia.
+    ProgramMenu {
+        index: Option<usize>,
+        x: f32,
+        y: f32,
+    },
     /// Menu de contexto numa pasta da árvore.
     TreeMenu {
         path: PathBuf,
@@ -113,6 +125,9 @@ pub fn shortcut_command(key: &KeyPress) -> Option<String> {
         (_, Some('x')) if ctrl_only => "edit.cut",
         (_, Some('v')) if ctrl_only => "edit.paste",
         (_, Some('a')) if ctrl_only => "selection.all",
+        // Favoritos.
+        (_, Some('d')) if ctrl_only => "bookmarks.add",
+        (_, Some('b')) if key.ctrl && key.shift && !key.alt => "bookmarks.manage",
         (_, Some('a')) if key.ctrl && key.shift && !key.alt => "selection.wildcard",
         (_, Some('i')) if ctrl_only => "selection.invert",
         (KEY_ESCAPE, _) if plain => "selection.none",
@@ -178,6 +193,14 @@ mod tests {
         assert_eq!(
             command(KEY_SHIFT_TAB, true, true, false).as_deref(),
             Some("tab.previous")
+        );
+        assert_eq!(
+            command('d' as u32, true, false, false).as_deref(),
+            Some("bookmarks.add")
+        );
+        assert_eq!(
+            command('B' as u32, true, true, false).as_deref(),
+            Some("bookmarks.manage")
         );
         // Letras sem Ctrl não são atalho (são digitação).
         assert_eq!(command('c' as u32, false, false, false), None);

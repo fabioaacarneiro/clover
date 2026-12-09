@@ -1,0 +1,162 @@
+# Gerenciador de arquivos (15.7): favoritos (Ctrl+D, barra, menu Bookmarks, Bookmark
+# All Tabs, Manage Bookmarks com reordenar e renomear, apagar pelo menu da barra),
+# barra de discos e barra de programas (o item escolhido vai no fim do comando).
+# As três barras ligadas pelo config: favoritos em y 202, discos em 232, programas
+# em 262; a árvore e a lista descem 90 (lista: Documents 340, Pictures 362, a.txt
+# 384; ícone em x 366..382, pasta FFC83D). Menu da barra de favoritos (aberto em y
+# 202): Delete em 303. Manage Bookmarks: linhas em 263 e 289, Name em 464, botões
+# em 571 (Move Down 549, Close 728). Menu Bookmarks (x 498): Bookmark All Tabs em
+# 161, primeiro favorito em 222.
+mkdir Documents
+mkdir Pictures
+write home/a.txt a
+config return { panel = { enabled = false }, files = { start = "home", bookmarks_bar = true, drives_bar = true, application_bar = true } }
+env CLOVER_SYSTEM_BACKEND=fake
+exec clover-files
+sleep 1.5
+move 1000 600
+click
+
+# Ctrl+D e Enter em Home; entra em Documents e favorita também (dois na barra).
+send-key ctrl+d
+sleep 0.4
+send-key Return
+sleep 0.4
+move 423 340
+click
+click
+sleep 0.5
+send-key ctrl+d
+sleep 0.4
+send-key Return
+sleep 0.4
+move 1000 600
+sleep 0.3
+shot two.png
+expect two.png 374 340 191919
+expect two.png 233 202 FFC83D
+expect-file share/clover/files-bookmarks home/Documents
+
+# Clique no favorito Home: volta para a pasta pessoal.
+move 190 202
+click
+sleep 0.4
+move 1000 600
+sleep 0.3
+shot back-home.png
+expect back-home.png 374 340 FFC83D
+
+# Ctrl+Shift+B: Move Down leva Home para baixo (continua escolhido) e o nome vira
+# "HomeZ" (digitado no campo, vale na hora).
+send-key ctrl+shift+b
+sleep 0.4
+move 549 571
+click
+sleep 0.3
+move 740 464
+click
+send-text Z
+sleep 0.3
+shot manage.png
+expect manage.png 500 289 4D4D4D
+expect manage.png 500 263 2B2B2B
+move 728 571
+click
+sleep 0.4
+expect-file share/clover/files-bookmarks HomeZ
+
+# O primeiro da barra agora é Documents (pasta vazia).
+move 175 202
+click
+sleep 0.4
+move 1000 600
+sleep 0.3
+shot first.png
+expect first.png 374 340 191919
+
+# Botão direito nele → Delete: só HomeZ fica (e sai do arquivo).
+move 175 202
+right-click
+sleep 0.3
+move 230 303
+click
+sleep 0.4
+send-key alt+Left
+sleep 0.4
+move 1000 600
+sleep 0.3
+shot deleted.png
+expect deleted.png 157 202 FFC83D
+expect deleted.png 233 202 202020
+expect-file-not share/clover/files-bookmarks home/Documents
+
+# Pictures numa aba nova e Bookmarks → Bookmark All Tabs: entra só Pictures (Home já
+# era favorito).
+move 412 362
+right-click
+sleep 0.3
+move 500 402
+click
+sleep 0.4
+move 498 107
+click
+sleep 0.3
+move 545 161
+click
+sleep 0.4
+move 1000 600
+sleep 0.3
+shot all-tabs.png
+expect all-tabs.png 240 202 FFC83D
+expect-file share/clover/files-bookmarks home/Pictures
+
+# O favorito pelo menu Bookmarks: a aba (Pictures, vazia) vai para a pasta pessoal.
+move 498 107
+click
+sleep 0.3
+move 509 222
+click
+sleep 0.4
+move 1000 600
+sleep 0.3
+shot menu-go.png
+expect menu-go.png 374 340 FFC83D
+
+# Barra de discos: Local Disk (/) abre a raiz (a linha dela fica escolhida na árvore;
+# o conteúdo da raiz é o desta máquina, só lido).
+move 200 232
+click
+sleep 0.4
+move 1000 600
+sleep 0.3
+shot drive.png
+expect drive.png 300 380 4D4D4D
+expect drive.png 300 292 191919
+send-key alt+Left
+sleep 0.4
+
+# Botão direito na barra de programas vazia → New Application Button: "Copy" com
+# `cp -t Documents`. Com a.txt escolhido, o botão copia a.txt para Documents.
+move 600 262
+right-click
+sleep 0.3
+move 700 276
+click
+sleep 0.4
+send-text Copy
+move 600 444
+click
+send-text cp -t Documents
+send-key Return
+sleep 0.4
+move 600 384
+click
+move 185 262
+click
+sleep 0.6
+move 1000 600
+sleep 0.3
+shot program.png
+expect program.png 157 262 F2F2F2
+expect-file home/Documents/a.txt
+expect-file share/clover/files-programs cp -t Documents

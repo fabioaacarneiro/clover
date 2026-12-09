@@ -1,5 +1,6 @@
-//! Os itens dos menus: a barra (File, Edit, Selection, View, Go, Actions, Help, como
-//! no Explorer++) e os menus de contexto da lista e da árvore. Cada item leva o nome
+//! Os itens dos menus: a barra (File, Edit, Selection, View, Go, Actions, Bookmarks,
+//! Help, como no Explorer++) e os menus de contexto da lista, da árvore, das abas e
+//! das barras de favoritos e de programas. Cada item leva o nome
 //! de um comando (`commands.rs`); as marcas de "ligado" vêm do estado atual.
 
 use std::path::Path;
@@ -20,6 +21,7 @@ pub fn menu_bar(explorer: &Explorer) -> Vec<(&'static str, Vec<MenuItem>)> {
         ("View", view_menu(explorer)),
         ("Go", go_menu(explorer)),
         ("Actions", actions_menu(explorer)),
+        ("Bookmarks", bookmarks_menu(explorer)),
         ("Help", vec![MenuItem::action("help.about", "About Clover Files")]),
     ]
 }
@@ -106,6 +108,9 @@ fn view_menu(explorer: &Explorer) -> Vec<MenuItem> {
     let toolbars = vec![
         MenuItem::action("view.toolbar", "Main Toolbar").checked(layout.toolbar),
         MenuItem::action("view.address_bar", "Address Bar").checked(layout.address_bar),
+        MenuItem::action("view.bookmarks_bar", "Bookmarks Toolbar").checked(layout.bookmarks_bar),
+        MenuItem::action("view.drives_bar", "Drives Toolbar").checked(layout.drives_bar),
+        MenuItem::action("view.application_bar", "Application Toolbar").checked(layout.application_bar),
     ];
     vec![
         MenuItem::action("view.status_bar", "Status Bar").checked(layout.status_bar),
@@ -287,5 +292,65 @@ pub fn tab_menu(explorer: &Explorer, index: usize) -> Vec<MenuItem> {
         MenuItem::action(&id("close_others"), "Close Other Tabs").enabled(explorer.tabs.len() > 1),
         MenuItem::action(&id("close_right"), "Close Tabs to the Right")
             .enabled(index + 1 < explorer.tabs.len()),
+    ]
+}
+
+/// O menu Bookmarks: favoritar e organizar, e os favoritos (clique vai para a pasta).
+fn bookmarks_menu(explorer: &Explorer) -> Vec<MenuItem> {
+    let mut items = vec![
+        MenuItem::action("bookmarks.add", "Bookmark This Tab...").shortcut("Ctrl+D"),
+        MenuItem::action("bookmarks.add_all", "Bookmark All Tabs"),
+        MenuItem::action("bookmarks.manage", "Manage Bookmarks...").shortcut("Ctrl+Shift+B"),
+        MenuItem::separator(),
+    ];
+    if explorer.bookmarks.is_empty() {
+        items.push(MenuItem::action("bookmarks.none", "(No bookmarks)").enabled(false));
+    }
+    for (index, bookmark) in explorer.bookmarks.iter().enumerate() {
+        let id = format!("bookmark.go.{index}");
+        items.push(MenuItem::action(&id, &bookmark.name));
+    }
+    items
+}
+
+/// Botão direito na barra de favoritos: num favorito (`index`) ou no espaço vazio.
+pub fn bookmark_menu(index: Option<usize>) -> Vec<MenuItem> {
+    let general = vec![
+        MenuItem::action("bookmarks.add", "Bookmark This Tab..."),
+        MenuItem::action("bookmarks.manage", "Manage Bookmarks..."),
+    ];
+    let Some(index) = index else {
+        return general;
+    };
+    let id = |name: &str| format!("bookmark.{name}.{index}");
+    let mut items = vec![
+        MenuItem::action(&id("go"), "Open"),
+        MenuItem::action(&id("new_tab"), "Open in New Tab"),
+        MenuItem::separator(),
+        MenuItem::action(&id("edit"), "Edit..."),
+        MenuItem::action(&id("delete"), "Delete"),
+        MenuItem::separator(),
+    ];
+    items.extend(general);
+    items
+}
+
+/// Botão direito na barra de programas: num botão (`index`) ou no espaço vazio.
+pub fn program_menu(explorer: &Explorer, index: Option<usize>) -> Vec<MenuItem> {
+    let new = MenuItem::action("programs.new", "New Application Button...");
+    let Some(index) = index else {
+        return vec![new];
+    };
+    let id = |name: &str| format!("program.{name}.{index}");
+    let last = explorer.programs.len().saturating_sub(1);
+    vec![
+        MenuItem::action(&id("run"), "Open"),
+        MenuItem::separator(),
+        MenuItem::action(&id("edit"), "Edit..."),
+        MenuItem::action(&id("left"), "Move Left").enabled(index > 0),
+        MenuItem::action(&id("right"), "Move Right").enabled(index < last),
+        MenuItem::action(&id("delete"), "Delete"),
+        MenuItem::separator(),
+        new,
     ]
 }

@@ -233,4 +233,13 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   que vira `exec /bin/sh -c exec clover-session`: o `sh` de dentro roda só `exec` e
   sai, e a tela volta ao login sem log. O erro é do glove (nada a fazer no clover);
   `clover-session` direto funciona.
-
+- `ui.focus_text` chamado em todo quadro **prende** o foco no campo: numa caixa com
+  dois campos, o segundo nunca recebe o clique. Pedir o foco só na primeira vez
+  (um `focused: bool` na caixa).
+- Barras novas que empurram a janela para baixo mudam as posições de todos os
+  cenários do gerenciador: por isso as barras de favoritos, discos e programas vêm
+  desligadas e o cenário `37` liga pelo `config.lua`.
+- Dados do usuário escritos por programa (favoritos, botões de programas) vão em
+  `$XDG_DATA_HOME/clover` (fica no backup); estado que pode se perder (abas), em
+  `$XDG_STATE_HOME/clover`. Nos cenários os dois ficam na pasta do teste
+  (`share/` e `state/`).
