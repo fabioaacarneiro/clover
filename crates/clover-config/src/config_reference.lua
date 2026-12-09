@@ -206,10 +206,21 @@ return {
     show_hidden = false,
     -- Open with the tabs from last time (when no folder is given).
     restore_tabs = true,
+    -- Parts of the window (also in View; the file manager remembers changes).
+    toolbar = true,
+    address_bar = true,
+    folders = true,
+    display_window = true,
+    status_bar = true,
     -- Extra toolbars under the address bar (also in View > Toolbars).
     bookmarks_bar = false,
     drives_bar = false,
     application_bar = false,
+    -- Name colors (Tools > Customize Colors): "patterns [attribute] = #RRGGBB".
+    -- Patterns use * and ?, separated by ";". Attributes: folder, file, hidden,
+    -- executable, read-only, link. The first rule that matches wins.
+    -- Example: { "*.rs;*.toml = #DEA584", "[executable] = #6BCB77" }
+    color_rules = {},
   },
 
   -- Commands started with the session.

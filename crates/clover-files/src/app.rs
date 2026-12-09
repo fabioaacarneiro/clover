@@ -11,19 +11,27 @@ use clover_ui::{App, MenuState, Ui, Waker};
 use crate::arrange::{GroupBy, sort_entries};
 use crate::bookmark_dialogs::{BookmarkEdit, ManageBookmarks};
 use crate::bookmarks::{self, Bookmark};
+use crate::color_rules::{ColorRule, parse_rules};
+use crate::colors_dialog::ColorsDialog;
 use crate::columns::{Column, ColumnSetting, default_columns};
 use crate::commands::{Action, shortcut_command};
 use crate::drives::DriveScan;
+use crate::file_tools::{DestroyDialog, MergeDialog, SplitDialog};
+use crate::folder_listing::ListingDialog;
 use crate::folder_picker::FolderPicker;
 use crate::icons::Icons;
 use crate::listing::{Entry, folder_entry, kind_label, read_dir, user_dirs};
 use crate::ops::{Job, items_label};
+use crate::options::OptionsDialog;
 use crate::pattern_dialog::{PatternDialog, PatternKind};
+use crate::permissions_dialog::PermissionsDialog;
 use crate::program_dialog::ProgramEdit;
 use crate::programs::{self, Program};
 use crate::properties::Properties;
+use crate::search_dialog::SearchDialog;
 use crate::tab::{Filter, Tab, active_after_close, active_after_move, tabs_after_closing_others};
 use crate::tab_state::{self, SavedTab};
+use crate::task::Task;
 use crate::thumbs::Thumbnails;
 use crate::tree::{FolderTree, Root};
 use crate::undo::UndoStep;
@@ -154,6 +162,19 @@ pub struct Explorer {
     pub bookmark_edit: Option<BookmarkEdit>,
     pub manage_bookmarks: Option<ManageBookmarks>,
     pub program_edit: Option<ProgramEdit>,
+    /// As cores por regra (`files.color_rules`).
+    pub color_rules: Vec<ColorRule>,
+    /// Dividir, juntar ou destruir em andamento.
+    pub task: Option<Task>,
+    /// As caixas das ferramentas abertas.
+    pub search_dialog: Option<SearchDialog>,
+    pub split_dialog: Option<SplitDialog>,
+    pub merge_dialog: Option<MergeDialog>,
+    pub destroy_dialog: Option<DestroyDialog>,
+    pub listing_dialog: Option<ListingDialog>,
+    pub permissions_dialog: Option<PermissionsDialog>,
+    pub options_dialog: Option<OptionsDialog>,
+    pub colors_dialog: Option<ColorsDialog>,
 }
 
 impl Explorer {
@@ -173,11 +194,11 @@ impl Explorer {
             active: 0,
             show_hidden: config.files.show_hidden,
             layout: Layout {
-                toolbar: true,
-                address_bar: true,
-                folders: true,
-                display_window: true,
-                status_bar: true,
+                toolbar: config.files.toolbar,
+                address_bar: config.files.address_bar,
+                folders: config.files.folders,
+                display_window: config.files.display_window,
+                status_bar: config.files.status_bar,
                 bookmarks_bar: config.files.bookmarks_bar,
                 drives_bar: config.files.drives_bar,
                 application_bar: config.files.application_bar,
@@ -220,6 +241,16 @@ impl Explorer {
             bookmark_edit: None,
             manage_bookmarks: None,
             program_edit: None,
+            color_rules: parse_rules(&config.files.color_rules),
+            task: None,
+            search_dialog: None,
+            split_dialog: None,
+            merge_dialog: None,
+            destroy_dialog: None,
+            listing_dialog: None,
+            permissions_dialog: None,
+            options_dialog: None,
+            colors_dialog: None,
         };
         explorer.saved_bookmarks = bookmarks::to_text(&explorer.bookmarks);
         explorer.saved_programs = programs::to_text(&explorer.programs);
@@ -502,6 +533,7 @@ impl Explorer {
             match action {
                 Action::Command(id) => self.run_command(&id, ui),
                 Action::GoTo(place) => self.go(place),
+                Action::Reveal(path) => self.reveal(path),
                 Action::Open(index) => self.open(index),
                 Action::SwitchTab(index) => self.switch_tab(index),
                 Action::CloseTab(index) => self.close_tab(index),
@@ -543,7 +575,11 @@ impl Explorer {
             self.select_tab_by_number(digit);
             return;
         }
-        if self.run_view_command(id) || self.run_tab_command(id) || self.run_favorites_command(id) {
+        if self.run_view_command(id)
+            || self.run_tab_command(id)
+            || self.run_favorites_command(id)
+            || self.run_tools_command(id)
+        {
             return;
         }
         if let Some(path) = id.strip_prefix("tree.new_tab:") {
@@ -599,16 +635,9 @@ impl Explorer {
                 self.tab_mut().filter = None;
                 self.reload();
             }
-            "view.toolbar" => self.layout.toolbar = !self.layout.toolbar,
-            "view.address_bar" => self.layout.address_bar = !self.layout.address_bar,
-            "view.folders" => self.layout.folders = !self.layout.folders,
-            "view.display_window" => self.layout.display_window = !self.layout.display_window,
-            "view.status_bar" => self.layout.status_bar = !self.layout.status_bar,
-            "view.bookmarks_bar" => self.layout.bookmarks_bar = !self.layout.bookmarks_bar,
-            "view.drives_bar" => self.layout.drives_bar = !self.layout.drives_bar,
-            "view.application_bar" => self.layout.application_bar = !self.layout.application_bar,
             "view.show_hidden" => {
                 self.show_hidden = !self.show_hidden;
+                self.remember("show_hidden", self.show_hidden);
                 self.reload();
             }
             "view.refresh" => self.reload(),
@@ -661,6 +690,47 @@ impl Explorer {
             self.columns_dialog = Some(0);
         } else {
             return false;
+        }
+        true
+    }
+
+    /// Mostrar/esconder as partes da janela (menu View), lembrado no `settings.lua`
+    /// para a próxima vez (`view.toolbar` → `files.toolbar`). Devolve se era um deles.
+    fn run_layout_command(&mut self, id: &str) -> bool {
+        let Some(name) = id.strip_prefix("view.") else {
+            return false;
+        };
+        let layout = &mut self.layout;
+        let part = match name {
+            "toolbar" => &mut layout.toolbar,
+            "address_bar" => &mut layout.address_bar,
+            "folders" => &mut layout.folders,
+            "display_window" => &mut layout.display_window,
+            "status_bar" => &mut layout.status_bar,
+            "bookmarks_bar" => &mut layout.bookmarks_bar,
+            "drives_bar" => &mut layout.drives_bar,
+            "application_bar" => &mut layout.application_bar,
+            _ => return false,
+        };
+        *part = !*part;
+        let on = *part;
+        self.remember(name, on);
+        true
+    }
+
+    /// Os comandos das ferramentas (menus File, Actions e Tools). Devolve se era um
+    /// deles.
+    fn run_tools_command(&mut self, id: &str) -> bool {
+        match id {
+            "tools.search" => self.open_search(),
+            "tools.colors" => self.open_colors_dialog(),
+            "tools.options" => self.open_options(),
+            "actions.split" => self.open_split_dialog(),
+            "actions.merge" => self.open_merge_dialog(),
+            "actions.destroy" => self.open_destroy_dialog(),
+            "file.save_listing" => self.open_listing_dialog(),
+            "file.permissions" => self.open_permissions_dialog(),
+            _ => return self.run_layout_command(id),
         }
         true
     }
@@ -865,7 +935,8 @@ impl Explorer {
             || self.pattern_dialog.is_some()
             || self.bookmark_edit.is_some()
             || self.manage_bookmarks.is_some()
-            || self.program_edit.is_some();
+            || self.program_edit.is_some()
+            || self.tool_dialog_open();
         if ui.typing() || self.menu.is_open() || dialog_open {
             return;
         }
@@ -874,6 +945,18 @@ impl Explorer {
                 self.actions.push(Action::Command(command));
             }
         }
+    }
+
+    /// Alguma caixa das ferramentas está aberta (as teclas são dela).
+    fn tool_dialog_open(&self) -> bool {
+        self.search_dialog.is_some()
+            || self.split_dialog.is_some()
+            || self.merge_dialog.is_some()
+            || self.destroy_dialog.is_some()
+            || self.listing_dialog.is_some()
+            || self.permissions_dialog.is_some()
+            || self.options_dialog.is_some()
+            || self.colors_dialog.is_some()
     }
 
     /// Arrastando (dentro da janela, ou outro app por cima dela).
@@ -1090,6 +1173,7 @@ impl Explorer {
         if self.program_edit.is_some() {
             crate::program_dialog::draw(self, ui);
         }
+        self.tool_dialogs(ui);
         if self.about_open {
             let close = ui.dialog("About Clover Files", 380.0, 150.0, |ui| {
                 ui.label(&format!("Clover Files {}", env!("CARGO_PKG_VERSION")));
@@ -1099,6 +1183,20 @@ impl Explorer {
                 self.about_open = false;
             }
         }
+    }
+}
+
+impl Explorer {
+    /// As caixas das ferramentas (cada uma no seu arquivo).
+    fn tool_dialogs(&mut self, ui: &mut Ui) {
+        crate::search_dialog::draw(self, ui);
+        crate::file_tools::split_dialog(self, ui);
+        crate::file_tools::merge_dialog(self, ui);
+        crate::file_tools::destroy_dialog(self, ui);
+        crate::folder_listing::draw(self, ui);
+        crate::permissions_dialog::draw(self, ui);
+        crate::options::draw(self, ui);
+        crate::colors_dialog::draw(self, ui);
     }
 }
 
@@ -1129,6 +1227,16 @@ impl App for Explorer {
             if self.in_virtual() {
                 self.reload();
             }
+            changed = true;
+        }
+        if let Some(message) = self.task.as_ref().and_then(Task::finished) {
+            self.task_finished(message);
+            changed = true;
+        }
+        // A busca acabou: os resultados aparecem.
+        if let Some(search) = &mut self.search_dialog
+            && search.collect()
+        {
             changed = true;
         }
         if let Some(result) = self.job.as_ref().and_then(Job::finished) {

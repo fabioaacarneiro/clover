@@ -64,6 +64,8 @@ pub enum Action {
         x: f32,
         y: f32,
     },
+    /// Ir para a pasta de um item e deixá-lo escolhido (resultado da busca).
+    Reveal(PathBuf),
     /// Menu de contexto numa pasta da árvore.
     TreeMenu {
         path: PathBuf,
@@ -130,6 +132,8 @@ pub fn shortcut_command(key: &KeyPress) -> Option<String> {
         (_, Some('b')) if key.ctrl && key.shift && !key.alt => "bookmarks.manage",
         (_, Some('a')) if key.ctrl && key.shift && !key.alt => "selection.wildcard",
         (_, Some('i')) if ctrl_only => "selection.invert",
+        // Ferramentas.
+        (_, Some('f')) if ctrl_only => "tools.search",
         (KEY_ESCAPE, _) if plain => "selection.none",
         _ => return None,
     };
@@ -201,6 +205,10 @@ mod tests {
         assert_eq!(
             command('B' as u32, true, true, false).as_deref(),
             Some("bookmarks.manage")
+        );
+        assert_eq!(
+            command('f' as u32, true, false, false).as_deref(),
+            Some("tools.search")
         );
         // Letras sem Ctrl não são atalho (são digitação).
         assert_eq!(command('c' as u32, false, false, false), None);

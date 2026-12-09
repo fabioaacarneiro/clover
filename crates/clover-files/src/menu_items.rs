@@ -1,5 +1,5 @@
 //! Os itens dos menus: a barra (File, Edit, Selection, View, Go, Actions, Bookmarks,
-//! Help, como no Explorer++) e os menus de contexto da lista, da árvore, das abas e
+//! Tools, Help, como no Explorer++) e os menus de contexto da lista, da árvore, das abas e
 //! das barras de favoritos e de programas. Cada item leva o nome
 //! de um comando (`commands.rs`); as marcas de "ligado" vêm do estado atual.
 
@@ -22,6 +22,7 @@ pub fn menu_bar(explorer: &Explorer) -> Vec<(&'static str, Vec<MenuItem>)> {
         ("Go", go_menu(explorer)),
         ("Actions", actions_menu(explorer)),
         ("Bookmarks", bookmarks_menu(explorer)),
+        ("Tools", tools_menu()),
         ("Help", vec![MenuItem::action("help.about", "About Clover Files")]),
     ]
 }
@@ -58,6 +59,15 @@ fn file_menu(explorer: &Explorer) -> Vec<MenuItem> {
         items.push(MenuItem::action("file.restore", "Restore").enabled(has_selection));
         items.push(MenuItem::action("file.empty_trash", "Empty Trash").enabled(explorer.trash_full));
     }
+    let in_folder = !explorer.in_virtual() && !explorer.in_trash();
+    items.push(MenuItem::separator());
+    items.push(
+        MenuItem::action("file.save_listing", "Save Folder Listing...").enabled(!explorer.in_virtual()),
+    );
+    items.push(
+        MenuItem::action("file.permissions", "Set Permissions and Dates...")
+            .enabled(in_folder && has_selection),
+    );
     items.push(MenuItem::separator());
     items.push(MenuItem::action("file.exit", "Exit"));
     items
@@ -211,10 +221,26 @@ fn go_menu(explorer: &Explorer) -> Vec<MenuItem> {
 
 fn actions_menu(explorer: &Explorer) -> Vec<MenuItem> {
     let can_create = !explorer.in_virtual() && !explorer.in_trash();
+    let entries = explorer.tab().selected_entries();
+    let files = entries.iter().filter(|e| !e.is_dir).count();
     vec![
         MenuItem::action("actions.new_folder", "New Folder")
             .shortcut("Ctrl+Shift+N")
             .enabled(can_create),
+        MenuItem::separator(),
+        MenuItem::action("actions.split", "Split File...").enabled(can_create && files == 1),
+        MenuItem::action("actions.merge", "Merge Files...").enabled(can_create && files >= 2),
+        MenuItem::action("actions.destroy", "Destroy Files...").enabled(can_create && !entries.is_empty()),
+    ]
+}
+
+/// O menu Tools: busca, cores por regra e opções.
+fn tools_menu() -> Vec<MenuItem> {
+    vec![
+        MenuItem::action("tools.search", "Search...").shortcut("Ctrl+F"),
+        MenuItem::separator(),
+        MenuItem::action("tools.colors", "Customize Colors..."),
+        MenuItem::action("tools.options", "Options..."),
     ]
 }
 

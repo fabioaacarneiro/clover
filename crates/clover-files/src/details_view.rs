@@ -14,7 +14,7 @@ use crate::file_view::{
 };
 use crate::item_icons::draw_entry_icon;
 use crate::listing::Entry;
-use crate::style::{DIM_TEXT, HEADER_H, HEADER_LINE, HOVER, ROW_H, SMALL_ICON, TEXT, TEXT_COLOR};
+use crate::style::{DIM_TEXT, HEADER_H, HEADER_LINE, HOVER, ROW_H, SMALL_ICON, TEXT};
 
 /// Largura mínima de uma coluna e da faixa que pega o arrastar na borda.
 const MIN_WIDTH: f32 = 40.0;
@@ -154,7 +154,7 @@ fn draw_row(explorer: &mut Explorer, ui: &mut Ui, index: usize, entry: &Entry, c
             // O campo tem 32 de altura; a linha, 22: sobe um pouco para ficar no meio.
             rename_field(explorer, ui, name_x - 6.0, rect.y - 5.0, cell.x + cell.w - name_x);
         } else {
-            ui.draw_text_in(&entry.name, cell, name_x, TEXT, TEXT_COLOR);
+            ui.draw_text_in(&entry.name, cell, name_x, TEXT, explorer.name_color(entry));
         }
     }
     clicked

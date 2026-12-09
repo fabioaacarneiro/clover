@@ -2,6 +2,33 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.13.0 — 2026-12-09
+- **Etapa 15 concluída** (gerenciador de arquivos no estilo do Explorer++).
+- **Gerenciador de arquivos: ferramentas** (15.8):
+  - menu **Tools**: Search... (Ctrl+F: nome por curinga, atributo — pasta, arquivo,
+    oculto, programa, só leitura, link —, subpastas, maiúsculas; resultados na
+    caixa, numa thread, com Stop; o duplo clique abre a pasta com o item escolhido),
+    Customize Colors... e Options...;
+  - menu **Actions**: Split File... (partes `nome.001`, `nome.002`... do tamanho
+    escolhido), Merge Files... (na ordem do nome, dá para mudar) e Destroy Files...
+    (escreve por cima 1, 3 ou 7 vezes, troca o nome e apaga; links: só o link);
+    rodam numa thread, com a mensagem na barra de status;
+  - menu **File**: Save Folder Listing... (tabela de texto com nome, tipo, tamanho,
+    data e totais) e Set Permissions and Dates... (vários itens de uma vez; só o que
+    foi mexido muda);
+  - **cores por regra**: `files.color_rules = { "*.rs;*.toml = #DEA584",
+    "[executable] = #6BCB77" }` (a primeira que casa vence), editáveis em Tools →
+    Customize Colors;
+  - **opções gravadas no `settings.lua`** (D15): onde a janela abre, abas da última
+    vez, ocultos e as partes da janela; as partes ligadas/desligadas pelo menu View e
+    o Ctrl+H também são lembrados (opções novas `files.toolbar`, `address_bar`,
+    `folders`, `display_window`, `status_bar`, `color_rules`). O que o `config.lua`
+    define não é mudado.
+  - Open Terminal Here e Copy Folder Path / Copy File Paths já existiam (15.2).
+- `clover-config`: `settings::is_fixed` e `settings::save_one` (grava uma opção sem
+  passar por cima do `config.lua`), usados também pelas Configurações.
+- Cenário novo `38-files-tools`.
+
 ## v0.12.14 — 2026-12-09
 - **Gerenciador de arquivos: favoritos e barras** (15.7):
   - menu **Bookmarks**: Bookmark This Tab... (Ctrl+D, com nome e pasta), Bookmark

@@ -109,7 +109,7 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` feita e auditada (ver `COM
 - [x] 14.4 Configuração em `~/.config/clover/terminal.lua` (fonte, cores, atalhos, rolagem, opacidade não: visual flat)
 - [x] 14.5 Rolagem, seleção, copiar/colar, abas ou janelas, desempenho (leve) — janelas (Ctrl+Shift+N, na mesma pasta), sem abas
 
-## Etapa 15 — Gerenciador de arquivos novo, no estilo do Explorer++ (D25)
+## Etapa 15 — Gerenciador de arquivos novo, no estilo do Explorer++ (D25) ✅
 Refeito do zero no lugar do Explorador do Windows 10 da etapa 10 (o programa continua `clover-files`).
 Só a parte que não é tela continua (ler pastas, copiar/mover, lixeira, discos, miniaturas, ícones).
 - [x] 15.1 Toolkit: menus por cima da janela (barra de menus, menu de contexto, submenus, teclado), caixas de diálogo dentro da janela, divisor arrastável entre painéis
@@ -119,4 +119,4 @@ Só a parte que não é tela continua (ler pastas, copiar/mover, lixeira, discos
 - [x] 15.5 Arquivos (já feitos na 15.2: copiar/recortar/colar, lixeira, renomear, nova pasta): copiar para/mover para, apagar de vez, colar atalho (link simbólico) e link físico, desfazer, arrastar e soltar (também com outros apps), propriedades
 - [x] 15.6 Seleção (já feitos na 15.2: tudo, nenhum, mostrar ocultos): inverter, mesmo tipo, por curinga, filtro
 - [x] 15.7 Favoritos (barra, favoritar aba e todas as abas, organizar), barra de discos, barra de programas
-- [ ] 15.8 Ferramentas: buscar (nome e atributos), dividir e juntar arquivos, destruir arquivos, salvar a listagem da pasta, copiar caminhos, permissões e datas, abrir o terminal aqui, opções (gravadas no `settings.lua`), cores por regra
+- [x] 15.8 Ferramentas: buscar (nome e atributos), dividir e juntar arquivos, destruir arquivos, salvar a listagem da pasta, copiar caminhos, permissões e datas, abrir o terminal aqui, opções (gravadas no `settings.lua`), cores por regra

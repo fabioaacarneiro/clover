@@ -243,3 +243,21 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   `$XDG_DATA_HOME/clover` (fica no backup); estado que pode se perder (abas), em
   `$XDG_STATE_HOME/clover`. Nos cenários os dois ficam na pasta do teste
   (`share/` e `state/`).
+- O menu suspenso (`ui.dropdown`) abre a lista **empurrando** o que vem embaixo; numa
+  caixa de diálogo de tamanho fixo, os botões saem da caixa. Nas caixas, usar botões
+  de opção (`choices.rs` no `clover-files`, lado a lado, quebrando a linha). A camada
+  por cima (`ui.overlay`) não resolve: ela é desenhada na hora, e o que a caixa
+  desenha depois fica por cima da lista.
+- `tick()` do app roda a cada 100 ms: devolver `true` "enquanto algo está aberto"
+  redesenha a janela sem parar. Devolver `true` só quando chegou algo novo (a busca
+  terminou).
+- Permissões de arquivo criado no teste dependem do umask da máquina (aqui 002: o
+  arquivo nasce 664). Num cenário, conferir só o bit mexido (`stat -c %A` com
+  `-rwx`), não o número inteiro.
+- `expect-file` dos cenários separa o nome do texto no primeiro espaço: arquivo com
+  espaço no nome ("Home listing.txt") precisa ser copiado para outro nome por `exec`
+  antes de conferir.
+- Gravar uma opção no `settings.lua` por um app: `clover_config::settings::save_one`
+  (lê o arquivo inteiro, troca a chave, grava; o que o `config.lua` define fica de
+  fora). As regras de cor são uma lista de **textos** (`"*.rs [link] = #RRGGBB"`)
+  porque o `settings.lua` só guarda números, textos, booleanos e listas de textos.

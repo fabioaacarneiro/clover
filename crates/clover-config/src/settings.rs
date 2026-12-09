@@ -160,6 +160,27 @@ pub fn fixed_by_config(config_path: &Path) -> BTreeSet<String> {
     read_file(config_path).into_keys().collect()
 }
 
+/// O `config.lua` define este caminho (ou algo acima dele, como a tabela inteira, ou
+/// abaixo dele)? Então as Configurações (e os apps) não o mudam.
+pub fn is_fixed(fixed: &BTreeSet<String>, path: &str) -> bool {
+    fixed
+        .iter()
+        .any(|f| f == path || path.starts_with(&format!("{f}.")) || f.starts_with(&format!("{path}.")))
+}
+
+/// Grava uma escolha no `settings.lua` ao lado do `config_path`, a não ser que o
+/// `config.lua` a defina (aí devolve `Ok(false)`: nada gravado).
+pub fn save_one(config_path: &Path, path: &str, value: SettingValue) -> std::io::Result<bool> {
+    if is_fixed(&fixed_by_config(config_path), path) {
+        return Ok(false);
+    }
+    let settings_path = settings_path(config_path);
+    let mut all = read_file(&settings_path);
+    all.insert(path.to_string(), value);
+    write_file(&settings_path, &all)?;
+    Ok(true)
+}
+
 /// Grava o `settings.lua` (num arquivo temporário e renomeia: nunca fica pela metade).
 pub fn write_file(path: &Path, settings: &Settings) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
@@ -173,6 +194,24 @@ pub fn write_file(path: &Path, settings: &Settings) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn grava_um_sem_passar_por_cima_do_config() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = dir.path().join("config.lua");
+        std::fs::write(&config, "return { files = { toolbar = false } }").unwrap();
+        let saved = save_one(&config, "files.toolbar", SettingValue::Bool(true)).unwrap();
+        assert!(!saved);
+        assert!(save_one(&config, "files.status_bar", SettingValue::Bool(false)).unwrap());
+        assert!(save_one(&config, "files.drives_bar", SettingValue::Bool(true)).unwrap());
+        let written = read_file(&settings_path(&config));
+        assert_eq!(written.len(), 2);
+        assert_eq!(written["files.status_bar"], SettingValue::Bool(false));
+        let fixed = fixed_by_config(&config);
+        assert!(is_fixed(&fixed, "files.toolbar"));
+        assert!(is_fixed(&fixed, "files"));
+        assert!(!is_fixed(&fixed, "files.tool"));
+    }
 
     #[test]
     fn roundtrip() {

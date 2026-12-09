@@ -11,7 +11,7 @@ use crate::columns::cell_text;
 use crate::file_view::{empty_space, group_header, is_renaming, item_interaction, rename_field};
 use crate::item_icons::draw_entry_icon;
 use crate::listing::Entry;
-use crate::style::{DIM_TEXT, SMALL_ICON, TEXT, TEXT_COLOR};
+use crate::style::{DIM_TEXT, SMALL_ICON, TEXT};
 use crate::thumbs::is_picture;
 use crate::view_mode::{ViewMode, cells_per_line};
 
@@ -115,7 +115,14 @@ fn icon_above_name(
     let max_w = cell.w - 8.0;
     // Nome curto no meio; comprido começa na esquerda e termina em "…".
     let name_x = cell.x + 4.0 + ((max_w - text_w) / 2.0).max(0.0);
-    ui.draw_text(&entry.name, name_x, name_y, TEXT, TEXT_COLOR, Some(max_w));
+    ui.draw_text(
+        &entry.name,
+        name_x,
+        name_y,
+        TEXT,
+        explorer.name_color(entry),
+        Some(max_w),
+    );
 }
 
 /// A miniatura de uma foto no quadrado do ícone (mantém a proporção). Devolve se
@@ -149,7 +156,14 @@ fn tile(explorer: &mut Explorer, ui: &mut Ui, index: usize, entry: &Entry, cell:
     }
     let kind = cell_text(entry, Column::Type, &explorer.owners, "");
     let size_text = cell_text(entry, Column::Size, &explorer.owners, "");
-    ui.draw_text(&entry.name, text_x, cell.y + 6.0, TEXT, TEXT_COLOR, Some(max_w));
+    ui.draw_text(
+        &entry.name,
+        text_x,
+        cell.y + 6.0,
+        TEXT,
+        explorer.name_color(entry),
+        Some(max_w),
+    );
     ui.draw_text(&kind, text_x, cell.y + 24.0, TEXT, DIM_TEXT, Some(max_w));
     ui.draw_text(&size_text, text_x, cell.y + 42.0, TEXT, DIM_TEXT, Some(max_w));
 }
@@ -164,5 +178,5 @@ fn icon_beside_name(explorer: &mut Explorer, ui: &mut Ui, index: usize, entry: &
         return;
     }
     let name_box = Rect::new(cell.x, cell.y, cell.w - 4.0, cell.h);
-    ui.draw_text_in(&entry.name, name_box, name_x, TEXT, TEXT_COLOR);
+    ui.draw_text_in(&entry.name, name_box, name_x, TEXT, explorer.name_color(entry));
 }

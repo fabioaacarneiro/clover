@@ -20,6 +20,8 @@ pub struct Entry {
     /// As permissões do Unix (`0o755`...) e o número do dono.
     pub mode: u32,
     pub uid: u32,
+    /// É um link simbólico (o resto descreve para onde ele aponta).
+    pub is_link: bool,
 }
 
 /// Os itens de uma pasta: pastas primeiro, depois arquivos, cada grupo em ordem
@@ -43,6 +45,7 @@ pub fn read_dir(dir: &Path, show_hidden: bool) -> std::io::Result<Vec<Entry>> {
         let uid = meta.as_ref().map(|m| m.uid()).unwrap_or(0);
         let created = meta.as_ref().and_then(|m| m.created().ok());
         let modified = meta.and_then(|m| m.modified().ok());
+        let is_link = item.file_type().is_ok_and(|t| t.is_symlink());
         entries.push(Entry {
             name,
             path: item.path(),
@@ -53,6 +56,7 @@ pub fn read_dir(dir: &Path, show_hidden: bool) -> std::io::Result<Vec<Entry>> {
             executable,
             mode,
             uid,
+            is_link,
         });
     }
     entries.sort_by(|a, b| {

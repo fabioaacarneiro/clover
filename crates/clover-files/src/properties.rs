@@ -288,7 +288,7 @@ fn info_line(ui: &mut Ui, label: &str, value: &str) {
 
 /// A grade Read/Write/Execute × Owner/Group/Others: clicar num quadradinho liga ou
 /// desliga a permissão (em `mode`; só vale depois do Apply/OK).
-fn permissions_grid(ui: &mut Ui, mode: &mut u32) {
+pub fn permissions_grid(ui: &mut Ui, mode: &mut u32) {
     let header = ui.allocate_tight(0.0, LINE_H);
     ui.draw_text_in("Permissions:", header, header.x, TEXT, DIM_TEXT);
     let titles = ["Read", "Write", "Execute"];

@@ -515,10 +515,18 @@ pub struct Files {
     pub show_hidden: bool,
     /// Abrir com as abas da última vez (sem pasta dada na linha de comando).
     pub restore_tabs: bool,
+    /// As partes da janela (menu View; o gerenciador grava aqui o que for mudado).
+    pub toolbar: bool,
+    pub address_bar: bool,
+    pub folders: bool,
+    pub display_window: bool,
+    pub status_bar: bool,
     /// As barras de favoritos, de discos e de programas (embaixo do endereço).
     pub bookmarks_bar: bool,
     pub drives_bar: bool,
     pub application_bar: bool,
+    /// Cores por regra: `"*.rs;*.toml = #DEA584"`, `"*.sh [executable] = #6BCB77"`.
+    pub color_rules: Vec<String>,
 }
 
 impl Default for Files {
@@ -527,9 +535,15 @@ impl Default for Files {
             start: "this_pc".into(),
             show_hidden: false,
             restore_tabs: true,
+            toolbar: true,
+            address_bar: true,
+            folders: true,
+            display_window: true,
+            status_bar: true,
             bookmarks_bar: false,
             drives_bar: false,
             application_bar: false,
+            color_rules: Vec::new(),
         }
     }
 }

@@ -46,9 +46,7 @@ impl Store {
 
     /// O `config.lua` define este caminho (ou algo acima dele, como a tabela inteira)?
     pub fn is_fixed(&self, path: &str) -> bool {
-        self.fixed
-            .iter()
-            .any(|f| f == path || path.starts_with(&format!("{f}.")) || f.starts_with(&format!("{path}.")))
+        settings::is_fixed(&self.fixed, path)
     }
 
     /// Grava uma escolha e relê a configuração.

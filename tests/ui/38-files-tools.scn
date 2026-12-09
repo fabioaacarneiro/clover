@@ -1,0 +1,220 @@
+# Gerenciador de arquivos (15.8): as ferramentas. Busca (Ctrl+F) com resultado em
+# subpasta e duplo clique que abre a pasta com o item escolhido; Split File em partes
+# de 0.01 KB (10 bytes: 3 partes); Destroy Files (3 passadas) apaga o original; as
+# partes escolhidas por curinga e Merge Files refazem o arquivo; Set Permissions and
+# Dates liga o "rodar" do dono e troca a data; Save Folder Listing grava a tabela;
+# Tools > Options desliga a barra de status e liga a de discos; View > Toolbars liga
+# a de programas; Tools > Customize Colors pinta os .txt; fechar e abrir de novo traz
+# tudo de volta pelo settings.lua.
+# Lista (sem barras extras): Documents 250, data.bin 272; com as duas barras extras,
+# tudo desce 60 (notes.txt em 464, depois de mode.txt e da listagem). Linha de cima da barra de status: y 713.
+mkdir Documents
+write home/Documents/deep.txt deep
+write home/data.bin abcdefghijklmnopqrstuvwxy
+write home/notes.txt notes
+config return { panel = { enabled = false }, files = { start = "home" } }
+env CLOVER_SYSTEM_BACKEND=fake
+exec clover-files
+sleep 1.5
+move 1000 600
+click
+sleep 0.3
+
+# Ctrl+F: *.txt acha notes.txt e Documents/deep.txt; o duplo clique em deep.txt abre
+# Documents com ele escolhido.
+send-key ctrl+f
+sleep 0.4
+send-text *.txt
+send-key Return
+sleep 0.8
+shot results.png
+move 387 568
+click
+click
+sleep 0.5
+move 1000 600
+sleep 0.3
+shot revealed.png
+expect revealed.png 500 250 4D4D4D
+send-key alt+Left
+sleep 0.4
+
+# Split File: data.bin (26 bytes) em partes de 0.01 KB.
+move 413 272
+click
+move 419 107
+click
+sleep 0.3
+move 452 170
+click
+sleep 0.4
+move 520 365
+click
+send-key BackSpace
+send-text 0.01
+move 425 402
+click
+sleep 0.3
+shot split.png
+move 446 532
+click
+sleep 0.8
+expect-file home/data.bin.003
+expect-file home/data.bin.001 abcdefghij
+
+# Destroy Files (3 passadas) no data.bin.
+move 419 107
+click
+sleep 0.3
+move 466 222
+click
+sleep 0.4
+move 426 437
+click
+sleep 0.2
+shot destroy.png
+move 457 505
+click
+sleep 0.8
+
+# As partes por curinga e Merge Files (Enter): data.bin volta inteiro (o nome só
+# estava livre porque o original foi destruído).
+send-key ctrl+shift+a
+sleep 0.3
+send-text data.bin.0*
+send-key Return
+sleep 0.3
+move 419 107
+click
+sleep 0.3
+move 462 196
+click
+sleep 0.4
+shot merge.png
+send-key Return
+sleep 0.8
+expect-file home/data.bin abcdefghijklmnopqrstuvwxy
+
+# File > Set Permissions and Dates: "rodar" do dono e a data de modificação (o resto
+# das permissões depende do umask da máquina: só o "rwx" do dono é conferido).
+move 413 272
+click
+move 160 107
+click
+sleep 0.3
+move 265 447
+click
+sleep 0.4
+move 695 352
+click
+move 750 465
+click
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-key BackSpace
+send-text 2020-01-02 03:04:05
+sleep 0.3
+shot permissions.png
+move 431 572
+click
+sleep 0.5
+exec sh -c "stat -c %A ~/data.bin > ~/mode.txt"
+sleep 0.5
+expect-file home/mode.txt -rwx
+
+# File > Save Folder Listing (Enter): "Home listing.txt" com a data nova.
+move 160 107
+click
+sleep 0.3
+move 240 421
+click
+sleep 0.4
+send-key Return
+sleep 0.5
+exec sh -c "cp ~/'Home listing.txt' ~/listing.txt"
+sleep 0.5
+expect-file home/listing.txt Folder listing:
+expect-file home/listing.txt 2020-01-02 03:04
+expect-file home/listing.txt data.bin.003
+
+# Tools > Options: sem a barra de status, com a de discos (vale na hora e é gravado).
+move 571 107
+click
+sleep 0.3
+move 609 196
+click
+sleep 0.4
+move 446 593
+click
+move 446 465
+click
+sleep 0.2
+shot options.png
+move 461 635
+click
+sleep 0.5
+expect-file settings.lua status_bar = false
+expect-file settings.lua drives_bar = true
+
+# View > Toolbars > Application Toolbar (lembrado também).
+move 325 107
+click
+sleep 0.3
+move 380 213
+sleep 0.4
+move 658 316
+click
+sleep 0.4
+expect-file settings.lua application_bar = true
+
+# Tools > Customize Colors: New (*.txt = #4FC3F7) e OK.
+move 571 107
+click
+sleep 0.3
+move 640 170
+click
+sleep 0.4
+move 426 380
+click
+sleep 0.3
+shot colors.png
+move 421 620
+click
+sleep 0.4
+move 1000 600
+sleep 0.3
+shot colored.png
+expect colored.png 427 464 4FC3F7
+expect colored.png 600 713 202020
+expect colored.png 157 202 FFC83D
+expect-file settings.lua *.txt = #4FC3F7
+
+# Fechar e abrir de novo: barras e cores voltam do settings.lua (a lista relida
+# mostra também o listing.txt: notes.txt desce para 486).
+action kill
+sleep 0.5
+exec clover-files
+sleep 1.5
+move 1000 600
+click
+sleep 0.3
+shot reopened.png
+expect reopened.png 427 486 4FC3F7
+expect reopened.png 600 713 202020
+expect reopened.png 157 202 FFC83D
