@@ -1,0 +1,23 @@
+schema: spec-driven
+
+context: |
+  Language: pt-BR
+  All artifacts must be written in pt-BR.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  O produto (textos da interface, binários, chaves do config.lua) fica em inglês.
+  Projeto Clover: compositor Wayland em Rust (Smithay 0.7), modo float no estilo do
+  Windows 10 e modo tiling no estilo do i3; apps próprios com o toolkit clover-ui.
+  Regra maior: agents/CONTEXT.md e agents/DECISIONS.md (ler antes de cada etapa).
+  Visual flat do Windows 10 sem efeitos (sem degradê, transparência, sombra ou
+  animação); nada copiado da Microsoft (fontes, ícones, imagens).
+  Código legível para iniciantes em Rust (regra 18 / D11): funções curtas, lógica
+  pura testada separada do Smithay, sem macros/genéricos desnecessários.
+  Cada mudança: tools/check.sh passando, versão 0.MINOR.PATCH (D6), entrada no
+  CHANGELOG.md, PLAN/COMPLETED/NOTES em agents/, commit com a versão no título.
+  Testes sem tela (tools/ui-test.py, regra 17); nunca abrir o --winit para testar;
+  nunca tocar em ~/.config/clover nos testes (usar CLOVER_CONFIG).
+
+rules:
+  tasks:
+    - Incluir um cenário em tests/ui quando a mudança muda a tela
+    - "Última tarefa: tools/check.sh, versão, CHANGELOG, agents/*.md e commit"

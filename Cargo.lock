@@ -440,7 +440,7 @@ dependencies = [
 
 [[package]]
 name = "clover"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "bitflags 2.13.2",
  "chrono",
@@ -457,7 +457,7 @@ dependencies = [
 
 [[package]]
 name = "clover-appcenter"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "clover-config",
  "clover-draw",
@@ -466,14 +466,14 @@ dependencies = [
 
 [[package]]
 name = "clover-apps"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "tempfile",
 ]
 
 [[package]]
 name = "clover-config"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "mlua",
  "serde",
@@ -482,7 +482,7 @@ dependencies = [
 
 [[package]]
 name = "clover-draw"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "clover-config",
  "cosmic-text",
@@ -494,7 +494,7 @@ dependencies = [
 
 [[package]]
 name = "clover-files"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "chrono",
  "clover-apps",
@@ -507,7 +507,7 @@ dependencies = [
 
 [[package]]
 name = "clover-greeter"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "clover-apps",
  "clover-config",
@@ -518,7 +518,7 @@ dependencies = [
 
 [[package]]
 name = "clover-polkit"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "blocking",
  "clover-ui",
@@ -527,16 +527,17 @@ dependencies = [
 
 [[package]]
 name = "clover-settings"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "clover-config",
+ "clover-draw",
  "clover-system",
  "clover-ui",
 ]
 
 [[package]]
 name = "clover-system"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "libc",
  "tempfile",
@@ -544,7 +545,7 @@ dependencies = [
 
 [[package]]
 name = "clover-terminal"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "clover-config",
  "clover-draw",
@@ -554,7 +555,7 @@ dependencies = [
 
 [[package]]
 name = "clover-testclient"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "smithay-client-toolkit 0.21.1",
  "wayland-client",
@@ -562,14 +563,14 @@ dependencies = [
 
 [[package]]
 name = "clover-tray"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "zbus",
 ]
 
 [[package]]
 name = "clover-ui"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "clover-config",
  "clover-draw",

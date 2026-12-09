@@ -1,18 +1,18 @@
 # Atalhos nas Configurações: criar, mudar, conferir que o clover usa, e voltar aos padrões.
-# Janela 980x720 centralizada; "Add shortcut (global)" em (523, 439).
+# Janela 980x720 centralizada; "Add shortcut (global)" em (563, 439).
 config return { panel = { enabled = false } }
 exec clover-settings shortcuts
 sleep 2
 
-# Novo atalho global Mod+y que abre uma janela verde (campos em 520 e 710; Save em 885).
-move 523 439
+# Novo atalho global Mod+y que abre uma janela verde (campos em 560 e 750; Save em 925).
+move 563 439
 click
 sleep 0.3
 send-text Mod+y
-move 710 438
+move 750 438
 click
 send-text exec clover-testclient --title Y --color 00AA00 --size 300x200
-move 885 438
+move 925 438
 click
 sleep 0.3
 expect-file settings.lua ["Mod4+y"] = "exec clover-testclient --title Y --color 00AA00 --size 300x200"
@@ -26,8 +26,8 @@ action kill
 sleep 0.5
 
 # A mensagem "Saved" empurrou a página: Mod4+Shift+t (layout_mode toggle) em y 426,
-# Change em x 915. Trocar a combinação por Mod+u: a antiga vira `false`.
-move 915 426
+# Change em x 955. Trocar a combinação por Mod+u: a antiga vira `false`.
+move 955 426
 click
 sleep 0.3
 send-key BackSpace
@@ -54,9 +54,9 @@ shot tiling.png
 # Tiling: a janela enche a tela (o menu lateral, #1F1F1F, onde antes era o papel de parede).
 expect tiling.png 60 400 1F1F1F
 
-# Voltar aos padrões (no tiling o botão fica em 370, 204): Mod4+Shift+t volta a valer
+# Voltar aos padrões (no tiling o botão fica em 410, 204): Mod4+Shift+t volta a valer
 # (de volta ao float) e o Mod4+y some.
-move 370 204
+move 410 204
 click
 sleep 1.5
 combo Mod4+Shift+t

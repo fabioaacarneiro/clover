@@ -1,0 +1,120 @@
+# Configurações no estilo do Windows 10: página inicial com a grade das categorias,
+# busca "Find a setting", painel da categoria, voltar e "Related settings".
+# Janela 980x720 centralizada (conteúdo em 150, 55). Na página inicial, a busca fica
+# em (640, 172) e os ladrilhos em 3 colunas: System (340,275), Devices (620,275),
+# Network (900,275), Personalization (340,375), Apps (580,375), Accounts (900,375).
+config return { panel = { enabled = false } }
+exec clover-settings
+sleep 2
+shot home.png
+# Fundo da janela preto (sem painel da esquerda) e a base do ícone de notebook da
+# categoria System (linha na cor de destaque).
+expect home.png 300 700 000000
+expect home.png 244 282 0078D7
+# Os seis ícones, um por ladrilho (traços na cor de destaque).
+expect home.png 534 275 0078D7
+expect home.png 814 273 0078D7
+expect home.png 242 377 0078D7
+expect home.png 522 374 0078D7
+expect home.png 827 377 0078D7
+
+# Ladrilho Personalization: abre Background com o painel da categoria (#1F1F1F) e a
+# marca azul na primeira subpágina; o voltar fica aceso (branco).
+move 340 375
+click
+sleep 0.5
+move 700 700
+sleep 0.3
+shot tile.png
+expect tile.png 300 700 1F1F1F
+expect tile.png 151 254 0078D7
+expect tile.png 174 78 FFFFFF
+
+# Home no painel: de volta à página inicial.
+move 300 118
+click
+sleep 0.5
+shot homeagain.png
+expect homeagain.png 300 700 000000
+
+# Busca "wallpaper": a lista mostra Background e empurra a grade (a base do ícone de
+# System desce de y 282 para 322); Enter abre Background.
+move 640 172
+click
+send-text wallpaper
+sleep 0.3
+shot results.png
+expect results.png 244 322 0078D7
+send-key Return
+sleep 0.5
+move 700 700
+sleep 0.3
+shot searched.png
+expect searched.png 151 254 0078D7
+expect searched.png 300 700 1F1F1F
+
+# Voltar: a página anterior era a inicial.
+move 174 78
+click
+sleep 0.5
+shot back.png
+expect back.png 300 700 000000
+
+# Texto sem resultado: "No results" (a grade desce menos: base em y 309); Esc apaga e
+# a grade volta ao lugar.
+move 640 172
+click
+send-text qwerty
+sleep 0.3
+shot noresult.png
+expect noresult.png 244 309 0078D7
+send-key Escape
+sleep 0.3
+shot cleared.png
+expect cleared.png 244 282 0078D7
+
+# Busca por palavra-chave ("resolution" acha Display) e o link "Background" do bloco
+# "Related settings" (517, 519): abre Background.
+move 640 172
+click
+send-text resolution
+send-key Return
+sleep 0.5
+move 700 700
+sleep 0.3
+shot display.png
+expect display.png 151 254 0078D7
+move 517 519
+click
+sleep 0.5
+move 700 700
+sleep 0.3
+shot related.png
+# Em Background, o campo do papel de parede (borda cinza) está em (480, 211); na
+# página Display, ali só há o preto.
+expect related.png 479 211 999999
+expect display.png 479 211 000000
+
+# Nome desconhecido: página inicial.
+action kill
+sleep 0.5
+exec clover-settings xyz
+sleep 2
+move 700 700
+shot unknown.png
+expect unknown.png 300 700 000000
+expect unknown.png 244 282 0078D7
+
+# Aberta direto numa página: sem histórico, o voltar fica apagado (cinza).
+action kill
+sleep 0.5
+exec clover-settings colors
+sleep 2
+move 700 700
+shot nohistory.png
+expect nohistory.png 174 78 999999
+move 174 78
+click
+sleep 0.5
+shot nohistory2.png
+expect nohistory2.png 300 700 1F1F1F

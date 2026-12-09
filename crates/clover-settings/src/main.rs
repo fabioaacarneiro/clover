@@ -1,15 +1,21 @@
-//! Configurações do clover, no estilo do app Configurações do Windows 10: menu à
-//! esquerda, página à direita. Grava em `~/.config/clover/settings.lua` (D15).
+//! Configurações do clover, no estilo do app Configurações do Windows 10: página
+//! inicial com a grade das categorias e a busca; dentro de uma categoria, o painel da
+//! esquerda (voltar, Home, busca, subpáginas) e a página à direita. Grava em
+//! `~/.config/clover/settings.lua` (D15).
 //!
-//! Uso: `clover-settings [página]` — `network`, `bluetooth`, `sound`, `display`,
-//! `personalization`, `windows`, `mouse`, `keyboard`, `shortcuts`, `startup`,
-//! `users`, `about`.
+//! Uso: `clover-settings [página]` — sem nome (ou `home`), a página inicial; os nomes
+//! estão em `catalog::Page::from_arg` (`network`, `wifi`, `bluetooth`, `display`...).
 //!
-//! Onde está o quê: `store.rs` (o arquivo das escolhas), `background.rs` (trabalho
-//! em segundo plano), `pages/` (uma página por arquivo).
+//! Onde está o quê: `catalog.rs` (categorias, páginas, busca, histórico — sem tela),
+//! `home.rs` (página inicial), `nav.rs` (painel da esquerda, busca e links),
+//! `store.rs` (o arquivo das escolhas), `background.rs` (trabalho em segundo plano),
+//! `pages/` (uma página por arquivo).
 
 mod background;
+mod catalog;
 mod fonts;
+mod home;
+mod nav;
 mod pages;
 mod store;
 
@@ -19,87 +25,19 @@ use clover_system::network::{Connection, WifiNetwork};
 use clover_ui::{App, Ui};
 
 use background::Background;
+use catalog::Page;
 use clover_system::users::User;
 use store::Store;
-
-/// As páginas, na ordem do menu (como no Windows 10: sistema, aparelhos, rede...).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Page {
-    Display,
-    Sound,
-    Network,
-    Bluetooth,
-    Personalization,
-    Windows,
-    Mouse,
-    Keyboard,
-    Shortcuts,
-    Startup,
-    Users,
-    About,
-}
-
-const PAGES: [Page; 12] = [
-    Page::Display,
-    Page::Sound,
-    Page::Network,
-    Page::Bluetooth,
-    Page::Personalization,
-    Page::Windows,
-    Page::Mouse,
-    Page::Keyboard,
-    Page::Shortcuts,
-    Page::Startup,
-    Page::Users,
-    Page::About,
-];
-
-impl Page {
-    fn label(self) -> &'static str {
-        match self {
-            Page::Display => "Display",
-            Page::Sound => "Sound",
-            Page::Network => "Network & Internet",
-            Page::Bluetooth => "Bluetooth",
-            Page::Personalization => "Personalization",
-            Page::Windows => "Windows",
-            Page::Mouse => "Mouse & touchpad",
-            Page::Keyboard => "Keyboard",
-            Page::Shortcuts => "Shortcuts",
-            Page::Startup => "Startup apps",
-            Page::Users => "Accounts",
-            Page::About => "About",
-        }
-    }
-
-    /// O nome da página na linha de comando.
-    fn from_arg(arg: &str) -> Option<Page> {
-        let page = match arg {
-            "display" => Page::Display,
-            "sound" => Page::Sound,
-            "network" => Page::Network,
-            "bluetooth" => Page::Bluetooth,
-            "personalization" => Page::Personalization,
-            "windows" => Page::Windows,
-            "mouse" => Page::Mouse,
-            "keyboard" => Page::Keyboard,
-            "shortcuts" => Page::Shortcuts,
-            "startup" => Page::Startup,
-            "users" => Page::Users,
-            "about" => Page::About,
-            _ => return None,
-        };
-        Some(page)
-    }
-}
 
 pub struct Settings {
     store: Store,
     page: Page,
+    /// As páginas vistas antes da atual (o botão voltar).
+    history: Vec<Page>,
+    /// O texto da busca "Find a setting".
+    find: String,
     /// Campos de texto (só gravam com "Save"/"Add").
     wallpaper_path: String,
-    /// A aba da página Personalization (Background, Colors, Taskbar, Fonts).
-    personalization_tab: usize,
     /// O seletor de imagem aberto ("Browse" do papel de parede).
     picture_chooser: Option<clover_ui::FileChooser>,
     /// As fontes instaladas (lidas na primeira vez que a aba Fonts abre).
@@ -130,8 +68,9 @@ impl Settings {
         let mut settings = Settings {
             store,
             page,
+            history: Vec::new(),
+            find: String::new(),
             wallpaper_path,
-            personalization_tab: 0,
             picture_chooser: None,
             font_families: Vec::new(),
             keyboard_layout,
@@ -149,15 +88,37 @@ impl Settings {
             shortcut_edit: None,
             shortcut_message: None,
         };
-        settings.open_page(page);
+        settings.load_page(page);
         settings
     }
 
-    /// Ao entrar numa página, lê o que ela mostra.
+    /// Vai para outra página (o voltar leva de volta a esta).
     fn open_page(&mut self, page: Page) {
+        let history = std::mem::take(&mut self.history);
+        self.history = catalog::history_after_open(history, self.page, page);
         self.page = page;
+        self.find.clear();
+        self.load_page(page);
+    }
+
+    /// O botão voltar: a página anterior, se houver.
+    fn go_back(&mut self) {
+        let history = std::mem::take(&mut self.history);
+        let (history, previous) = catalog::history_after_back(history);
+        self.history = history;
+        if let Some(page) = previous {
+            self.page = page;
+            self.find.clear();
+            self.load_page(page);
+        }
+    }
+
+    /// Ao entrar numa página, lê o que ela mostra (e esquece o seletor de imagem da
+    /// página Background, que não deve reaparecer aberto ao voltar).
+    fn load_page(&mut self, page: Page) {
+        self.picture_chooser = None;
         match page {
-            Page::Network => self.refresh_network(),
+            Page::Status | Page::Wifi => self.refresh_network(),
             Page::Bluetooth => self.refresh_bluetooth(),
             Page::Sound => self.volume = clover_system::audio::volume(),
             Page::Display => self.outputs = outputs_info::read_current(),
@@ -266,20 +227,19 @@ impl App for Settings {
     }
 
     fn ui(&mut self, ui: &mut Ui) {
-        let menu_bg = ui.theme().colors.menu;
-        let mut go_to = None;
-        ui.sidebar(260.0, menu_bg, |ui| {
-            ui.padding(12.0);
-            ui.subheading("Settings");
-            ui.space(4.0);
-            for page in PAGES {
-                if ui.nav_item(page.label(), self.page == page).clicked {
-                    go_to = Some(page);
-                }
+        let Some(category) = self.page.category() else {
+            if let Some(page) = self.home(ui) {
+                self.open_page(page);
             }
-        });
-        if let Some(page) = go_to {
-            self.open_page(page);
+            return;
+        };
+        let menu_bg = ui.theme().colors.menu;
+        let mut action = None;
+        ui.sidebar(nav::NAV_W, menu_bg, |ui| action = self.nav_pane(ui, category));
+        match action {
+            Some(nav::NavAction::Back) => self.go_back(),
+            Some(nav::NavAction::Open(page)) => self.open_page(page),
+            None => {}
         }
         ui.padding(28.0);
         ui.heading(self.page.label());
@@ -287,29 +247,49 @@ impl App for Settings {
         if let Some(error) = self.store.error.clone() {
             ui.label(&format!("Could not save: {error}"));
         }
-        // As páginas compridas rolam.
-        ui.scroll_area(self.page.label(), 0.0, |ui| match self.page {
+        // As páginas compridas rolam; os links "Related settings" ficam no fim.
+        let mut link = None;
+        ui.scroll_area(self.page.label(), 0.0, |ui| {
+            self.page_content(ui);
+            link = nav::related_settings(ui, self.page);
+        });
+        if let Some(page) = link {
+            self.open_page(page);
+        }
+    }
+}
+
+impl Settings {
+    /// O conteúdo da página aberta.
+    fn page_content(&mut self, ui: &mut Ui) {
+        match self.page {
+            Page::Home => {}
             Page::Display => self.page_display(ui),
             Page::Sound => self.page_sound(ui),
-            Page::Network => self.page_network(ui),
+            Page::Multitasking => self.page_multitasking(ui),
+            Page::About => self.page_about(ui),
             Page::Bluetooth => self.page_bluetooth(ui),
-            Page::Personalization => self.page_personalization(ui),
-            Page::Windows => self.page_windows(ui),
             Page::Mouse => self.page_mouse(ui),
             Page::Keyboard => self.page_keyboard(ui),
             Page::Shortcuts => self.page_shortcuts(ui),
+            Page::Status => self.page_status(ui),
+            Page::Wifi => self.page_wifi(ui),
+            Page::Background => self.page_background(ui),
+            Page::Colors => self.page_colors(ui),
+            Page::Taskbar => self.page_taskbar(ui),
+            Page::Fonts => self.page_fonts(ui),
             Page::Startup => self.page_startup(ui),
             Page::Users => self.page_users(ui),
-            Page::About => self.page_about(ui),
-        });
+        }
     }
 }
 
 fn main() {
+    // Sem nome, a página inicial (como o Configurações do Windows 10).
     let page = std::env::args()
         .nth(1)
-        .and_then(|a| Page::from_arg(&a))
-        .unwrap_or(Page::Display);
+        .map(|arg| Page::from_arg(&arg))
+        .unwrap_or(Page::Home);
     if let Err(e) = clover_ui::run(Settings::new(page)) {
         eprintln!("clover-settings: {e}");
         std::process::exit(1);

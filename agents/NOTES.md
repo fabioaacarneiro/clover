@@ -261,3 +261,14 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   (lê o arquivo inteiro, troca a chave, grava; o que o `config.lua` define fica de
   fora). As regras de cor são uma lista de **textos** (`"*.rs [link] = #RRGGBB"`)
   porque o `settings.lua` só guarda números, textos, booleanos e listas de textos.
+- Planos no **OpenSpec** (`openspec/`, CLI `openspec`): cada mudança grande tem
+  proposta, spec (requisitos com cenários WHEN/THEN), design e tarefas em
+  `openspec/changes/<nome>/`; `openspec validate <nome> --strict` confere o formato
+  (requisito com mais de 500 caracteres vira aviso: dividir). Depois do commit,
+  `openspec archive <nome>` leva a spec para `openspec/specs/`.
+- `ui.padding` **recomeça o cursor no topo da área**: no meio de uma coluna, recuar
+  com `ui.set_cursor(x + 16, y)` e voltar depois.
+- Depois de Esc num campo (`clear_focus`), o texto digitado não vai mais para ele:
+  nos cenários, clicar no campo de novo antes de `send-text`.
+- Mexer na largura do menu lateral das Configurações muda o x de tudo nas páginas
+  (cenários `16`, `25`): o painel passou de 260 para 300 pontos, +40 em x.

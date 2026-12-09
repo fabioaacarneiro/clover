@@ -6,6 +6,7 @@ use crate::Settings;
 
 impl Settings {
     pub fn page_startup(&mut self, ui: &mut Ui) {
+        ui.subheading("Startup apps");
         ui.label("Commands started when you sign in.");
         let mut list = self.store.config.autostart.clone();
         let mut remove = None;

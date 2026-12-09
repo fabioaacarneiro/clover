@@ -20,6 +20,7 @@ impl Settings {
             ui.label_dim("No Bluetooth adapter found.");
             return;
         };
+        ui.subheading("Bluetooth");
         let mut on = powered;
         if ui.toggle("Bluetooth", &mut on).changed {
             std::thread::spawn(move || bluetooth::set_powered(on));

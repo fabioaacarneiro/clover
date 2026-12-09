@@ -2,6 +2,29 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.13.1 — 2026-12-09
+- **Configurações com o visual do Windows 10** (16.1):
+  - página inicial **"Windows Settings"** (ao abrir sem página): busca "Find a
+    setting" e a grade das categorias System, Devices, Network & Internet,
+    Personalization, Apps e Accounts, com ícone e descrição;
+  - dentro de uma categoria, o painel da esquerda tem voltar (←), Home, a busca, o
+    nome da categoria e as subpáginas com ícone; a busca acha páginas pelo nome e
+    por palavras-chave ("wallpaper", "wifi", "tiling"...), Enter abre, Esc apaga;
+  - Personalization em quatro subpáginas (Background, Colors, Taskbar, Fonts, sem
+    abas); Network & Internet em Status e Wi-Fi; "Windows" agora é **Multitasking**
+    e "Shortcuts" é **Keyboard shortcuts**;
+  - seções com subtítulo e o bloco **"Related settings"** com links no fim das
+    páginas;
+  - ícones desenhados por código (`clover-draw::settings_icons`, D8).
+- **Muda**: `clover-settings` sem argumento abre a página inicial (antes, Display).
+  Os nomes antigos da linha de comando continuam; novos: `home`, `wifi`,
+  `background`, `colors`, `taskbar`, `fonts`, `multitasking`.
+- `clover-ui`: `ui.settings_icon`.
+- **OpenSpec** no projeto (`openspec/`): o plano desta mudança e os das próximas
+  (`tray-win10-flyouts`, `desktop-icons`).
+- Cenário novo `39-settings-home`; `16-settings`, `25-shortcuts` e `09-start-menu` com as posições
+  novas.
+
 ## v0.13.0 — 2026-12-09
 - **Etapa 15 concluída** (gerenciador de arquivos no estilo do Explorer++).
 - **Gerenciador de arquivos: ferramentas** (15.8):

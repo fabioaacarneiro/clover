@@ -23,13 +23,14 @@ clover/
 │   ├── clover-draw/          desenho: retângulos, texto, ícones, barra de título
 │   ├── clover-files/         gerenciador de arquivos (arranjo do Explorer++, D25)
 │   ├── clover-greeter/       tela de login (fala com o greetd)
-│   ├── clover-settings/      Configurações
+│   ├── clover-settings/      Configurações (catalog.rs: categorias, páginas e busca, sem tela)
 │   ├── clover-system/        rede, Bluetooth, som, bateria, contas, PAM (pelas ferramentas do sistema)
 │   ├── clover-terminal/      terminal (núcleo escrito do zero + a janela)
 │   ├── clover-polkit/        agente do polkit: a janela da senha de administrador (D22)
 │   ├── clover-testclient/    app mínimo usado nos testes (uma janela de cor sólida; `--layer` = superfície do layer-shell)
 │   ├── clover-tray/          bandeja (StatusNotifierItem pelo D-Bus); exemplos: tray_testitem, tray_dump
 │   └── clover-ui/            toolkit dos apps (modo imediato, como o egui)
+├── openspec/               planos das mudanças (OpenSpec: proposta, spec, design, tarefas)
 ├── tests/ui/               cenários dos testes de interface (*.scn)
 ├── tools/
 │   ├── check.sh            verificação completa (rodar antes de cada commit)

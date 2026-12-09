@@ -1,4 +1,5 @@
-//! Rede e Internet: liga/desliga o Wi-Fi, lista as redes e conecta (com senha).
+//! Rede e Internet, em duas páginas como no Windows 10: Status (a conexão atual) e
+//! Wi-Fi (liga/desliga, lista as redes e conecta, com senha).
 
 use clover_system::network::{self, Connection};
 use clover_ui::Ui;
@@ -17,12 +18,12 @@ impl Settings {
         });
     }
 
-    pub fn page_network(&mut self, ui: &mut Ui) {
-        let Some((connection, enabled, networks)) = self.wifi.value.clone() else {
-            ui.label_dim("Looking for networks...");
+    pub fn page_status(&mut self, ui: &mut Ui) {
+        let Some((connection, _, _)) = self.wifi.value.clone() else {
+            ui.label_dim("Reading the network status...");
             return;
         };
-        ui.subheading("Status");
+        ui.subheading("Network status");
         let status = match connection {
             Connection::Unknown => "NetworkManager is not available.".to_string(),
             Connection::Disconnected => "Not connected".to_string(),
@@ -30,7 +31,13 @@ impl Settings {
             Connection::Wifi(signal) => format!("Connected (Wi-Fi, signal {signal}%)"),
         };
         ui.label(&status);
+    }
 
+    pub fn page_wifi(&mut self, ui: &mut Ui) {
+        let Some((_, enabled, networks)) = self.wifi.value.clone() else {
+            ui.label_dim("Looking for networks...");
+            return;
+        };
         ui.subheading("Wi-Fi");
         let mut on = enabled;
         if ui.toggle("Wi-Fi", &mut on).changed {
@@ -48,6 +55,7 @@ impl Settings {
         if let Some(message) = &self.network_message {
             ui.label_dim(&message.clone());
         }
+        ui.subheading("Available networks");
         for net in networks {
             let lock = if net.secured { "Secured" } else { "Open" };
             let state = if net.in_use { " \u{2014} Connected" } else { "" };

@@ -8,4 +8,5 @@ license.workspace = true
 [dependencies]
 clover-config.workspace = true
 clover-ui.workspace = true
+clover-draw.workspace = true
 clover-system.workspace = true

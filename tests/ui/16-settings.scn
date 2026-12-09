@@ -1,5 +1,7 @@
 # App de Configurações: abre dentro do clover; mudar uma opção grava o settings.lua e
-# o clover aplica sozinho. Janela 980x720 centralizada: conteúdo em (150, 55).
+# o clover aplica sozinho. Janela 980x720 centralizada: conteúdo em (150, 55); painel
+# da esquerda (300 de largura) com voltar (y 78), Home (118), busca (162) e as
+# subpáginas a partir de y 254, de 40 em 40.
 png wall.png 400 200 AA0000 0000AA
 mkdir Pictures/Trips
 png home/Pictures/beach.png 400 200 00AA00 00AA00
@@ -9,21 +11,20 @@ config return { panel = { enabled = false } }
 exec clover-settings personalization
 sleep 2
 shot open.png
-# Menu lateral (#1F1F1F) e a página Personalization escolhida (barra azul).
+# Painel da esquerda (#1F1F1F) e a subpágina Background escolhida (marca azul).
 expect open.png 300 700 1F1F1F
-expect open.png 164 314 0078D7
+expect open.png 151 254 0078D7
 # Fora da janela: o papel de parede em "fill" (vermelho à esquerda, azul à direita).
 expect open.png 60 400 AA0000
 expect open.png 1220 400 0000AA
 
-# Abas da página (y 154): Background 482, Colors 559, Taskbar 621, Fonts 680.
-# "Browse" (917, 259) abre o seletor em ~/Pictures (Trips em y 222, beach.png em 250):
+# "Browse" (957, 211) abre o seletor em ~/Pictures (Trips em y 222, beach.png em 250):
 # duplo clique na foto e ela vira o papel de parede (verde, em "fill").
-move 917 259
+move 957 211
 click
 sleep 0.5
 shot chooser.png
-expect chooser.png 454 222 FFC83D
+expect chooser.png 494 224 FFC83D
 move 600 250
 click
 click
@@ -32,110 +33,134 @@ shot browsed.png
 expect browsed.png 60 400 00AA00
 expect-file settings.lua beach.png
 
-# "Center" no encaixe do papel de parede (rádio em 448,418): o clover centraliza.
-move 448 418
+# "Center" no encaixe do papel de parede (rádio em 488,370): o clover centraliza.
+move 488 370
 click
 sleep 2.5
 shot center.png
 expect center.png 60 400 0063B1
 
-# Cor de destaque vermelha (aba Colors; quinto quadrado, em 650,237): a barra do menu
-# fica vermelha.
-move 559 154
+# Cor de destaque vermelha (subpágina Colors; quinto quadrado, em 690,189): a marca
+# do painel fica vermelha.
+move 300 294
 click
 sleep 0.3
-move 650 237
+move 690 189
 click
 sleep 2.5
 shot accent.png
-expect accent.png 164 314 E81123
+expect accent.png 151 294 E81123
 
-# Fonte (aba Fonts): o menu suspenso (600, 260) abre a lista; "serif" é a segunda
-# linha (y 318).
-move 680 154
+# Fonte (subpágina Fonts): o menu suspenso (657, 211) abre a lista; "serif" é a
+# segunda linha (y 269).
+move 300 374
 click
 sleep 0.5
-move 600 260
+move 657 211
 click
 sleep 0.3
 shot dropdown.png
-move 600 318
+move 657 269
 click
 sleep 0.5
 expect-file settings.lua serif
 
 # Páginas de sistema (sistema "falso" dos testes: as ações viram linhas em
-# ~/system.log; nada muda de verdade).
+# ~/system.log; nada muda de verdade). Home (300,118) e os ladrilhos da página
+# inicial: System (340,275), Devices (620,275), Network (900,275), Apps (580,375),
+# Accounts (900,375).
 
-# Bluetooth: desconectar os fones e desligar o Bluetooth.
-move 300 266
+# Bluetooth (Devices): desconectar os fones e desligar o Bluetooth.
+move 300 118
+click
+sleep 0.3
+move 620 275
 click
 sleep 1.0
-move 488 242
+move 530 275
 click
 sleep 0.3
 expect-file home/system.log bluetoothctl disconnect 11:22:33:44:55:66
-move 460 174
+move 500 207
 click
 sleep 0.3
 expect-file home/system.log bluetoothctl power off
 
-# Som: mudo.
-move 300 170
+# Som (System > Sound): mudo.
+move 300 118
+click
+sleep 0.3
+move 340 275
 click
 sleep 0.5
-move 460 266
+move 300 294
+click
+sleep 0.5
+move 500 266
 click
 sleep 0.3
 expect-file home/system.log wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
 
-# Tela: escala 125% no monitor HEADLESS-1 (vai para o settings.lua).
-move 300 122
+# Tela (System > Display): escala 125% no monitor HEADLESS-1 (vai para o settings.lua).
+move 300 254
 click
 sleep 0.5
-move 448 332
+move 488 333
 click
 sleep 0.5
 expect-file settings.lua ["HEADLESS-1"]
 expect-file settings.lua scale = 1.25
 
 # Contas: adicionar a conta "maria" (abre o terminal com sudo adduser; no teste, o log).
-move 300 602
+move 300 118
+click
+sleep 0.3
+move 900 375
 click
 sleep 0.5
-move 618 282
+move 618 283
 click
 send-text maria
-move 862 282
+move 902 283
 click
 sleep 0.3
 expect-file home/system.log sudo adduser maria
 
-# Programas da inicialização: digita, Add, confere o settings.lua.
-move 300 554
+# Programas da inicialização (Apps > Startup): digita, Add, confere o settings.lua.
+move 300 118
+click
+sleep 0.3
+move 580 375
 click
 sleep 0.5
-move 616 180
+move 616 211
 click
 send-text nm-applet
-move 834 180
+move 874 211
 click
 sleep 0.5
 expect-file settings.lua "nm-applet"
 
-# Rede: Connect na rede "Office" (pede a senha logo abaixo).
-move 300 218
+# Rede (Network & Internet > Wi-Fi): Connect na rede "Office" (pede a senha logo
+# abaixo).
+move 300 118
+click
+sleep 0.3
+move 900 275
+click
+sleep 0.5
+move 300 294
 click
 sleep 1.0
-move 622 382
+move 664 355
 click
 sleep 0.4
 shot network.png
-expect network.png 640 422 000000
-move 618 422
+expect network.png 640 395 000000
+move 618 395
 click
 send-text s3cret
-move 497 462
+move 497 435
 click
 sleep 1.0
 expect-file home/system.log nmcli device wifi connect Office password s3cret

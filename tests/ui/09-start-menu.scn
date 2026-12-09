@@ -61,5 +61,5 @@ move 150 538
 click
 sleep 2
 shot accounts.png
-# A barra azul do menu lateral fica em Accounts.
-expect accounts.png 164 582 0078D7
+# A marca azul do painel fica na única subpágina de Accounts (Family & other users).
+expect accounts.png 151 234 0078D7

@@ -41,6 +41,12 @@ pub enum ToolIcon {
 
 /// Desenha o ícone com o canto em `(x, y)` (pixels) e `size` pixels de lado.
 pub fn draw_tool_icon(pm: &mut Pixmap, icon: ToolIcon, x: f32, y: f32, size: f32, color: Color) {
+    stroke_paths(pm, &icon_paths(icon), x, y, size, color);
+}
+
+/// Desenha traços feitos na grade de 16×16 com o canto em `(x, y)` e `size` pixels
+/// de lado (usado também por `settings_icons`).
+pub(crate) fn stroke_paths(pm: &mut Pixmap, paths: &[Path], x: f32, y: f32, size: f32, color: Color) {
     let scale = size / 16.0;
     // Cada unidade da grade vira `scale` pixels; o +0,5 põe as coordenadas inteiras
     // no meio dos pixels.
@@ -56,8 +62,8 @@ pub fn draw_tool_icon(pm: &mut Pixmap, icon: ToolIcon, x: f32, y: f32, size: f32
         line_join: LineJoin::Miter,
         ..Stroke::default()
     };
-    for path in icon_paths(icon) {
-        pm.stroke_path(&path, &paint, &stroke, transform, None);
+    for path in paths {
+        pm.stroke_path(path, &paint, &stroke, transform, None);
     }
 }
 
@@ -181,15 +187,15 @@ pub fn icon_paths(icon: ToolIcon) -> Vec<Path> {
     shapes.paths
 }
 
-/// Junta os traços de um ícone.
+/// Junta os traços de um ícone (usado também por `settings_icons`).
 #[derive(Default)]
-struct Shapes {
-    paths: Vec<Path>,
+pub(crate) struct Shapes {
+    pub(crate) paths: Vec<Path>,
 }
 
 impl Shapes {
     /// Linha passando pelos pontos, na ordem.
-    fn line(&mut self, points: &[(f32, f32)]) {
+    pub(crate) fn line(&mut self, points: &[(f32, f32)]) {
         let mut path = PathBuilder::new();
         for (i, (x, y)) in points.iter().enumerate() {
             if i == 0 {
@@ -202,16 +208,16 @@ impl Shapes {
     }
 
     /// Contorno de retângulo com o canto em (x, y).
-    fn rect(&mut self, x: f32, y: f32, w: f32, h: f32) {
+    pub(crate) fn rect(&mut self, x: f32, y: f32, w: f32, h: f32) {
         self.line(&[(x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y)]);
     }
 
-    fn circle(&mut self, cx: f32, cy: f32, radius: f32) {
+    pub(crate) fn circle(&mut self, cx: f32, cy: f32, radius: f32) {
         self.paths.extend(PathBuilder::from_circle(cx, cy, radius));
     }
 
     /// Contorno de pasta: a aba em cima à esquerda e o corpo.
-    fn folder(&mut self, x: f32, y: f32, w: f32, h: f32) {
+    pub(crate) fn folder(&mut self, x: f32, y: f32, w: f32, h: f32) {
         self.line(&[
             (x, y + h),
             (x, y),
@@ -224,7 +230,7 @@ impl Shapes {
     }
 
     /// Arco de círculo de `from` a `to` graus (0 = direita, sentido horário na tela).
-    fn arc(&mut self, cx: f32, cy: f32, radius: f32, from: f32, to: f32) {
+    pub(crate) fn arc(&mut self, cx: f32, cy: f32, radius: f32, from: f32, to: f32) {
         let steps = 24;
         let points: Vec<(f32, f32)> = (0..=steps)
             .map(|i| {
@@ -238,7 +244,7 @@ impl Shapes {
 
     /// Estrela de cinco pontas (contorno), com as pontas a `outer` do centro e os
     /// cantos de dentro a `inner`.
-    fn star(&mut self, cx: f32, cy: f32, outer: f32, inner: f32) {
+    pub(crate) fn star(&mut self, cx: f32, cy: f32, outer: f32, inner: f32) {
         let mut points = Vec::new();
         for i in 0..=10 {
             let radius = if i % 2 == 0 { outer } else { inner };

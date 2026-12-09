@@ -1,5 +1,6 @@
-//! Personalização, em abas como no Windows 10: papel de parede (com "Browse" para
-//! escolher a imagem), cor de destaque, painel e fontes.
+//! Personalização, em quatro páginas como no Windows 10: Background (papel de parede,
+//! com "Browse" para escolher a imagem), Colors (cor de destaque), Taskbar (painel) e
+//! Fonts.
 
 use std::path::PathBuf;
 
@@ -17,27 +18,14 @@ const ACCENTS: [u32; 8] = [
 /// As imagens que o clover sabe mostrar como papel de parede.
 const PICTURE_TYPES: [&str; 4] = ["png", "jpg", "jpeg", "svg"];
 
-const TABS: [&str; 4] = ["Background", "Colors", "Taskbar", "Fonts"];
-
 impl Settings {
-    pub fn page_personalization(&mut self, ui: &mut Ui) {
+    pub fn page_background(&mut self, ui: &mut Ui) {
         // Escolhendo a imagem: o seletor fica no lugar da página.
         if self.picture_chooser.is_some() {
             self.choose_picture(ui);
             return;
         }
-        ui.tabs(&TABS, &mut self.personalization_tab);
-        ui.space(4.0);
-        match self.personalization_tab {
-            0 => self.background(ui),
-            1 => self.colors(ui),
-            2 => self.taskbar(ui),
-            _ => self.fonts(ui),
-        }
-    }
-
-    fn background(&mut self, ui: &mut Ui) {
-        ui.subheading("Background");
+        ui.subheading("Choose your picture");
         ui.label("Picture");
         let mut browse = false;
         ui.row(|ui| {
@@ -114,8 +102,8 @@ impl Settings {
         }
     }
 
-    fn colors(&mut self, ui: &mut Ui) {
-        ui.subheading("Accent color");
+    pub fn page_colors(&mut self, ui: &mut Ui) {
+        ui.subheading("Choose your accent color");
         let current = self.store.config.theme.colors.accent;
         let mut picked = None;
         ui.row(|ui| {
@@ -140,7 +128,7 @@ impl Settings {
         }
     }
 
-    fn taskbar(&mut self, ui: &mut Ui) {
+    pub fn page_taskbar(&mut self, ui: &mut Ui) {
         ui.subheading("Taskbar");
         let position = match self.store.config.panel.position {
             PanelPosition::Top => "top",
@@ -159,8 +147,8 @@ impl Settings {
 
     /// A fonte da interface (barras de título, painel, menus, apps do clover) e o
     /// tamanho.
-    fn fonts(&mut self, ui: &mut Ui) {
-        ui.subheading("Fonts");
+    pub fn page_fonts(&mut self, ui: &mut Ui) {
+        ui.subheading("Interface font");
         if self.font_families.is_empty() {
             self.font_families = installed_families();
         }

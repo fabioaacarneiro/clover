@@ -1,4 +1,4 @@
-//! Janelas: modo ao iniciar, Aero Snap, foco, tiling.
+//! Multitarefa (antes "Windows"): modo ao iniciar, Aero Snap, foco, tiling.
 
 use clover_config::WmMode;
 use clover_ui::Ui;
@@ -6,7 +6,7 @@ use clover_ui::Ui;
 use crate::Settings;
 
 impl Settings {
-    pub fn page_windows(&mut self, ui: &mut Ui) {
+    pub fn page_multitasking(&mut self, ui: &mut Ui) {
         ui.subheading("Layout mode at startup");
         let mode = match self.store.config.general.mode {
             WmMode::Float => "float",

@@ -429,6 +429,26 @@ impl Ui<'_> {
         self.push_image(image, x, y);
     }
 
+    /// Ícone do app Configurações (traços finos, `clover_draw::settings_icons`) com o
+    /// canto em `(x, y)` e `size` pontos de lado, desenhado já no tamanho em pixels
+    /// (nítido em qualquer escala).
+    pub fn settings_icon(
+        &mut self,
+        icon: clover_draw::settings_icons::SettingsIcon,
+        x: f32,
+        y: f32,
+        size: f32,
+        color: Color,
+    ) {
+        let size_px = self.px(size).max(1);
+        let mut image = Pixmap::new(size_px as u32, size_px as u32);
+        if let Some(pm) = image.as_mut() {
+            clover_draw::settings_icons::draw_settings_icon(pm, icon, 0.0, 0.0, size_px as f32, color);
+        }
+        let (x, y) = (self.px(x), self.px(y));
+        self.push_image(image, x, y);
+    }
+
     /// Uma imagem (ícone) já no tamanho certo, em `size` pontos.
     pub fn image(&mut self, image: &Pixmap, size: f32) {
         let r = self.allocate(size, size);
@@ -672,6 +692,24 @@ pub(crate) mod tests {
         frame(&mut mem, &press_out, |ui| ui.button("OK"));
         let (r, _) = frame(&mut mem, &release, |ui| ui.button("OK"));
         assert!(!r.clicked);
+    }
+
+    #[test]
+    fn settings_icon_draws_at_its_place() {
+        let mut mem = Memory::default();
+        let white = Color::hex(0xFFFFFF);
+        let (_, pm) = frame(&mut mem, &Input::default(), |ui| {
+            ui.settings_icon(
+                clover_draw::settings_icons::SettingsIcon::Back,
+                20.0,
+                30.0,
+                16.0,
+                white,
+            );
+        });
+        // A linha do "voltar" fica em y = 7 do ícone.
+        assert_eq!(clover_draw::pixel(&pm, 30, 37), Some(white));
+        assert_eq!(clover_draw::pixel(&pm, 30, 20).unwrap().a, 0);
     }
 
     #[test]

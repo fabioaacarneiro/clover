@@ -16,6 +16,7 @@ pub mod indicators;
 pub mod lock;
 pub mod menu;
 pub mod panel;
+pub mod settings_icons;
 pub mod start_menu;
 pub mod switcher;
 pub mod text;
