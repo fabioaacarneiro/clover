@@ -48,4 +48,4 @@ pub use file_list::FileList;
 pub use input::{ButtonEvent, Input, Key, KeyPress, MouseButton, TextEdit};
 pub use menus::{MenuItem, MenuState};
 pub use ui::{Memory, Rect, Response, Ui};
-pub use window::{App, Waker, run};
+pub use window::{App, LayerOptions, Waker, run, run_layer};

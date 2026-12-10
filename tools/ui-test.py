@@ -131,6 +131,9 @@ def run_scenario(path: Path) -> list[str]:
         # Rede, Bluetooth, som e bateria inventados: nada do sistema é lido nem mudado.
         "CLOVER_SYSTEM_BACKEND": "fake",
         "XDG_DATA_DIRS": str(share),
+        # A área de trabalho com ícones (clover-desktop) só no cenário dela
+        # (`env CLOVER_DESKTOP=1`): nos outros, o fundo continua só o papel de parede.
+        "CLOVER_DESKTOP": "0",
     })
     for l in lines:
         if l.startswith("env "):

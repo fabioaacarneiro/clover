@@ -25,6 +25,7 @@
 //! - `outputs.rs`: regras dos monitores (resolução, posição), sem hardware;
 //! - `cursor.rs`: a seta do mouse na sessão de verdade;
 //! - `xwayland.rs`: apps X11 pelo xwayland-satellite;
+//! - `desktop_icons.rs`: um `clover-desktop` (a área de trabalho com ícones) por monitor;
 //! - `lock.rs`: o bloqueio de tela (senha pelo PAM);
 //! - `config_watch.rs`: relê o `config.lua` quando o arquivo muda;
 //! - `debug.rs`: comandos para os testes automáticos.
@@ -40,6 +41,7 @@ mod config_watch;
 mod cursor;
 mod debug;
 mod decorations;
+mod desktop_icons;
 mod float_ops;
 mod grabs;
 mod handlers;
@@ -180,6 +182,8 @@ fn run(kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
     network_flyout::init(&mut event_loop, &mut data.state);
 
     data.state.start_xwayland();
+    // A área de trabalho com ícones: um `clover-desktop` por monitor (D27).
+    desktop_icons::init(&mut event_loop, &data.state);
     // A bandeja (na tela de login não há painel).
     if !data.state.greeter {
         tray::start(&mut event_loop, &mut data.state, matches!(kind, BackendKind::Drm));
@@ -239,6 +243,7 @@ fn run(kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
             if pid <= 0 {
                 break;
             }
+            data.state.desktop_apps.exited(pid as u32);
             // A tela de login terminou (o greetd vai abrir a sessão escolhida).
             if data.state.greeter_pid == Some(pid as u32) {
                 tracing::info!("greeter finished");

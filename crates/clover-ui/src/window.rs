@@ -7,10 +7,14 @@
 //! compartilhada (`wl_shm`).
 //!
 //! A barra de título é a do clover (pedimos ao servidor), como nas outras janelas.
+//!
+//! Além da janela comum (`run`), um app pode abrir numa camada da tela (`run_layer`,
+//! protocolo layer-shell): é assim que a área de trabalho (`clover-desktop`) fica
+//! atrás de todas as janelas. O resto (desenho, teclado, mouse) é o mesmo.
 
 use std::time::Duration;
 
-use clover_config::Config;
+use clover_config::{Color, Config, Theme};
 use clover_draw::Pixmap;
 use clover_draw::draw_list::DrawList;
 use clover_draw::text::Text;
@@ -35,6 +39,10 @@ use smithay_client_toolkit::{
     },
     shell::{
         WaylandSurface,
+        wlr_layer::{
+            Anchor, KeyboardInteractivity, Layer, LayerShell, LayerShellHandler, LayerSurface,
+            LayerSurfaceConfigure,
+        },
         xdg::{
             XdgShell,
             window::{Window, WindowConfigure, WindowDecorations, WindowHandler},
@@ -73,6 +81,49 @@ pub trait App {
     }
     /// Recebe, uma vez, o [`Waker`] da janela (para quem trabalha em outra thread).
     fn set_waker(&mut self, _waker: Waker) {}
+    /// A cor que pinta a tela antes do `ui`. Por padrão, o fundo das janelas do tema;
+    /// `None` deixa transparente o que o `ui` não desenhar (a área de trabalho, que
+    /// mostra o papel de parede por trás).
+    fn clear_color(&self, theme: &Theme) -> Option<Color> {
+        Some(theme.colors.window)
+    }
+}
+
+/// Onde o app aparece: numa janela comum ou numa camada da tela (layer-shell).
+enum Surface {
+    Window(Window),
+    Layer(LayerSurface),
+}
+
+impl Surface {
+    fn wl_surface(&self) -> &wl_surface::WlSurface {
+        match self {
+            Surface::Window(window) => window.wl_surface(),
+            Surface::Layer(layer) => layer.wl_surface(),
+        }
+    }
+
+    fn commit(&self) {
+        match self {
+            Surface::Window(window) => window.commit(),
+            Surface::Layer(layer) => layer.commit(),
+        }
+    }
+
+    /// Só janelas têm título (uma camada não aparece no painel).
+    fn set_title(&self, title: String) {
+        if let Surface::Window(window) = self {
+            window.set_title(title);
+        }
+    }
+}
+
+/// Como abrir um app numa camada da tela (`run_layer`).
+pub struct LayerOptions {
+    /// Nome do monitor (ex.: `HDMI-A-1`); `None` = o clover escolhe.
+    pub output: Option<String>,
+    /// Nome da camada para o clover (aparece no log), ex.: `clover-desktop`.
+    pub namespace: String,
 }
 
 /// Acorda a janela de outra thread (ex.: chegou a saída do programa no terminal):
@@ -88,33 +139,135 @@ impl Waker {
 
 /// Abre a janela e roda o app até ela ser fechada.
 pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
-    let conn = Connection::connect_to_env()?;
-    let (globals, queue) = registry_queue_init(&conn)?;
-    let qh = queue.handle();
-    let mut event_loop: EventLoop<Runner> = EventLoop::try_new()?;
-    WaylandSource::new(conn.clone(), queue)
-        .insert(event_loop.handle())
-        .map_err(|e| e.error)?;
-
-    let compositor = CompositorState::bind(&globals, &qh)?;
-    let xdg_shell = XdgShell::bind(&globals, &qh)?;
-    let shm = Shm::bind(&globals, &qh)?;
-
-    // A área de transferência antes da janela: o clover só oferece o que foi copiado
-    // quando o foco muda, então o "aparelho" de colar tem que existir antes de a
-    // janela aparecer (e ganhar o foco).
-    let seat_state = SeatState::new(&globals, &qh);
-    let mut clipboard = Clipboard::new(&globals, &qh);
-    for seat in seat_state.seats() {
-        clipboard.add_seat(&qh, &seat);
-    }
-
-    let surface = compositor.create_surface(&qh);
-    let window = xdg_shell.create_window(surface, WindowDecorations::RequestServer, &qh);
+    let wayland = Wayland::connect()?;
+    let xdg_shell = XdgShell::bind(&wayland.globals, &wayland.qh)?;
+    let surface = wayland.compositor.create_surface(&wayland.qh);
+    let window = xdg_shell.create_window(surface, WindowDecorations::RequestServer, &wayland.qh);
     window.set_title(app.title());
     window.set_app_id(app.app_id());
     window.set_min_size(Some((320, 240)));
     window.commit();
+    run_surface(wayland, Surface::Window(window), Box::new(app))
+}
+
+/// Abre o app na camada de fundo da tela (atrás de todas as janelas), cobrindo o
+/// monitor inteiro, e roda até o clover fechar a camada.
+pub fn run_layer(app: impl App + 'static, options: LayerOptions) -> Result<(), Box<dyn std::error::Error>> {
+    let wayland = Wayland::connect()?;
+    let layer_shell = LayerShell::bind(&wayland.globals, &wayland.qh)?;
+    // Os nomes dos monitores só chegam depois de idas e voltas ao servidor; numa fila
+    // à parte, porque o estado do app (`Runner`) ainda não existe. A fila fica viva
+    // enquanto o app roda (o monitor escolhido pertence a ela).
+    let mut outputs_queue = wayland.conn.new_event_queue::<OutputsOnly>();
+    let mut outputs = OutputsOnly(OutputState::new(&wayland.globals, &outputs_queue.handle()));
+    outputs_queue.roundtrip(&mut outputs)?;
+    outputs_queue.roundtrip(&mut outputs)?;
+    let output = options
+        .output
+        .as_deref()
+        .and_then(|name| output_by_name(&outputs.0, name));
+    let surface = wayland.compositor.create_surface(&wayland.qh);
+    let layer = layer_shell.create_layer_surface(
+        &wayland.qh,
+        surface,
+        Layer::Background,
+        Some(options.namespace),
+        output.as_ref(),
+    );
+    layer.set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
+    // −1: a camada ocupa o monitor inteiro, sem respeitar a área do painel.
+    layer.set_exclusive_zone(-1);
+    // O teclado só quando o usuário clica nela (para F2, Delete, Ctrl+C...).
+    layer.set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
+    layer.commit();
+    let result = run_surface(wayland, Surface::Layer(layer), Box::new(app));
+    drop(outputs_queue);
+    result
+}
+
+/// O estado da fila que só descobre os monitores (veja `run_layer`).
+struct OutputsOnly(OutputState);
+
+impl OutputHandler for OutputsOnly {
+    fn output_state(&mut self) -> &mut OutputState {
+        &mut self.0
+    }
+    fn new_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+    fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+    fn output_destroyed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+}
+
+smithay_client_toolkit::delegate_dispatch2!(OutputsOnly);
+
+/// O monitor com este nome (o `wl_output` informa o nome desde a versão 4).
+fn output_by_name(outputs: &OutputState, name: &str) -> Option<wl_output::WlOutput> {
+    for output in outputs.outputs() {
+        let info = outputs.info(&output)?;
+        if info.name.as_deref() == Some(name) {
+            return Some(output);
+        }
+    }
+    eprintln!("clover-ui: no output named {name}, letting the compositor choose");
+    None
+}
+
+/// A conexão com o clover e os objetos básicos, antes de existir uma superfície.
+struct Wayland {
+    conn: Connection,
+    globals: wayland_client::globals::GlobalList,
+    queue: wayland_client::EventQueue<Runner>,
+    qh: QueueHandle<Runner>,
+    compositor: CompositorState,
+    seat_state: SeatState,
+    clipboard: Clipboard,
+}
+
+impl Wayland {
+    fn connect() -> Result<Wayland, Box<dyn std::error::Error>> {
+        let conn = Connection::connect_to_env()?;
+        let (globals, queue) = registry_queue_init(&conn)?;
+        let qh = queue.handle();
+        let compositor = CompositorState::bind(&globals, &qh)?;
+        // A área de transferência antes da janela: o clover só oferece o que foi
+        // copiado quando o foco muda, então o "aparelho" de colar tem que existir
+        // antes de a janela aparecer (e ganhar o foco).
+        let seat_state = SeatState::new(&globals, &qh);
+        let mut clipboard = Clipboard::new(&globals, &qh);
+        for seat in seat_state.seats() {
+            clipboard.add_seat(&qh, &seat);
+        }
+        Ok(Wayland {
+            conn,
+            globals,
+            queue,
+            qh,
+            compositor,
+            seat_state,
+            clipboard,
+        })
+    }
+}
+
+/// Roda o laço de eventos com a superfície já criada (janela ou camada).
+fn run_surface(
+    wayland: Wayland,
+    surface: Surface,
+    app: Box<dyn App>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let Wayland {
+        conn,
+        globals,
+        queue,
+        qh,
+        compositor: _,
+        seat_state,
+        clipboard,
+    } = wayland;
+    let mut event_loop: EventLoop<Runner> = EventLoop::try_new()?;
+    WaylandSource::new(conn.clone(), queue)
+        .insert(event_loop.handle())
+        .map_err(|e| e.error)?;
+    let shm = Shm::bind(&globals, &qh)?;
 
     let (width, height) = app.size();
     let title = app.title();
@@ -126,7 +279,7 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
         output_state: OutputState::new(&globals, &qh),
         shm,
         pool,
-        window,
+        surface,
         loop_handle: event_loop.handle(),
         keyboard: None,
         pointer: None,
@@ -149,7 +302,7 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
         gpu: None,
         gpu_failed: false,
         config: Config::load(),
-        app: Box::new(app),
+        app,
     };
     watch_theme(&event_loop);
     // O acordador: o `ping` só faz o `dispatch` voltar; quem trabalha é o `tick`.
@@ -183,6 +336,14 @@ pub fn run(app: impl App + 'static) -> Result<(), Box<dyn std::error::Error>> {
         runner.update_title();
     }
     Ok(())
+}
+
+/// Pinta o fundo (se o app tiver um) e deixa o app descrever a tela.
+fn paint_app(app: &mut dyn App, ui: &mut Ui, theme: &Theme) {
+    if let Some(color) = app.clear_color(theme) {
+        ui.fill_background(color);
+    }
+    app.ui(ui);
 }
 
 /// A data e o tamanho de um arquivo (para saber se mudou).
@@ -222,7 +383,7 @@ pub(crate) struct Runner {
     output_state: OutputState,
     shm: Shm,
     pool: SlotPool,
-    window: Window,
+    surface: Surface,
     loop_handle: LoopHandle<'static, Runner>,
     keyboard: Option<wl_keyboard::WlKeyboard>,
     pointer: Option<wl_pointer::WlPointer>,
@@ -271,8 +432,7 @@ impl Runner {
                 &mut self.memory,
                 scale as f64,
             );
-            ui.fill_background(theme.colors.window);
-            self.app.ui(&mut ui);
+            paint_app(self.app.as_mut(), &mut ui, &theme);
             ui.finish();
         }
         // Uma tecla pode ter mudado algo já desenhado (Enter fechando uma caixa de
@@ -290,7 +450,7 @@ impl Runner {
     /// Entrega o quadro ao clover: pela placa de vídeo; sem ela, desenhado no
     /// processador e copiado para a memória compartilhada (`wl_shm`).
     fn present(&mut self, list: &DrawList, w: i32, h: i32, scale: i32) {
-        self.window.wl_surface().set_buffer_scale(scale);
+        self.surface.wl_surface().set_buffer_scale(scale);
         if self.start_gpu(w, h)
             && let Some(gpu) = self.gpu.as_mut()
         {
@@ -317,11 +477,11 @@ impl Runner {
         for (dst, src) in dst_pixels.iter_mut().zip(src_pixels) {
             *dst = [src[2], src[1], src[0], src[3]];
         }
-        let surface = self.window.wl_surface();
+        let surface = self.surface.wl_surface();
         surface.set_buffer_scale(scale);
         surface.damage_buffer(0, 0, w, h);
         if buffer.attach_to(surface).is_ok() {
-            self.window.commit();
+            self.surface.commit();
         }
     }
 
@@ -334,7 +494,7 @@ impl Runner {
         if self.gpu_failed || software {
             return false;
         }
-        match crate::gpu::Gpu::new(&self.conn, self.window.wl_surface(), w, h) {
+        match crate::gpu::Gpu::new(&self.conn, self.surface.wl_surface(), w, h) {
             Ok(gpu) => {
                 eprintln!("clover-ui: drawing on the GPU");
                 self.gpu = Some(gpu);
@@ -351,7 +511,7 @@ impl Runner {
     /// O app pediu para copiar, colar ou arrastar arquivos neste quadro.
     fn clipboard_requests(&mut self) {
         if let Some(paths) = self.memory.drag_request.take() {
-            let surface = self.window.wl_surface().clone();
+            let surface = self.surface.wl_surface().clone();
             self.clipboard
                 .start_drag(&self.qh, paths, &surface, self.last_serial);
         }
@@ -367,7 +527,7 @@ impl Runner {
     fn update_title(&mut self) {
         let title = self.app.title();
         if title != self.title {
-            self.window.set_title(title.clone());
+            self.surface.set_title(title.clone());
             self.title = title;
         }
     }
@@ -472,6 +632,32 @@ impl WindowHandler for Runner {
         }
         if let Some(h) = cfg.new_size.1 {
             self.height = h.get();
+        }
+        self.configured = true;
+        self.needs_redraw = true;
+    }
+}
+
+impl LayerShellHandler for Runner {
+    /// O clover fechou a camada (ex.: o monitor saiu): o app termina.
+    fn closed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &LayerSurface) {
+        self.exit = true;
+    }
+
+    fn configure(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &LayerSurface,
+        cfg: LayerSurfaceConfigure,
+        _: u32,
+    ) {
+        // Zero = "escolha você"; com as quatro bordas presas vem o tamanho do monitor.
+        if cfg.new_size.0 > 0 {
+            self.width = cfg.new_size.0;
+        }
+        if cfg.new_size.1 > 0 {
+            self.height = cfg.new_size.1;
         }
         self.configured = true;
         self.needs_redraw = true;
@@ -767,3 +953,64 @@ impl ProvidesRegistryState for Runner {
 }
 
 smithay_client_toolkit::delegate_dispatch2!(Runner);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::Rect;
+
+    /// Um app de teste: um quadrado vermelho em (10, 10); `transparent` escolhe o fundo.
+    struct Square {
+        transparent: bool,
+    }
+
+    impl App for Square {
+        fn title(&self) -> String {
+            "test".into()
+        }
+        fn app_id(&self) -> String {
+            "test".into()
+        }
+        fn ui(&mut self, ui: &mut Ui) {
+            ui.fill(Rect::new(10.0, 10.0, 20.0, 20.0), Color::rgb(255, 0, 0));
+        }
+        fn clear_color(&self, theme: &Theme) -> Option<Color> {
+            if self.transparent {
+                None
+            } else {
+                Some(theme.colors.window)
+            }
+        }
+    }
+
+    /// Desenha um quadro do app no processador (o plano B) e devolve os pixels.
+    fn paint(app: &mut Square) -> Pixmap {
+        let theme = Theme::default();
+        let mut text = Text::new();
+        let input = Input::default();
+        let mut memory = Memory::default();
+        let mut list = DrawList::new(60, 60);
+        let mut ui = Ui::new(&mut list, &mut text, &theme, &input, &mut memory, 1.0);
+        paint_app(app, &mut ui, &theme);
+        ui.finish();
+        let mut pm = Pixmap::new(60, 60).unwrap();
+        list.paint(&mut pm, &mut text);
+        pm
+    }
+
+    #[test]
+    fn no_clear_color_leaves_the_rest_transparent() {
+        let pm = paint(&mut Square { transparent: true });
+        assert_eq!(clover_draw::pixel(&pm, 50, 50).unwrap().a, 0);
+        assert_eq!(clover_draw::pixel(&pm, 15, 15).unwrap().r, 255);
+    }
+
+    #[test]
+    fn default_clear_color_paints_the_window_color() {
+        let pm = paint(&mut Square { transparent: false });
+        assert_eq!(
+            clover_draw::pixel(&pm, 50, 50),
+            Some(Theme::default().colors.window)
+        );
+    }
+}

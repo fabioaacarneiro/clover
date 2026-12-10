@@ -574,6 +574,40 @@ impl Default for Notifications {
     }
 }
 
+/// A área de trabalho (`clover-desktop`, decisão D27): os ícones da pasta Desktop.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Desktop {
+    /// Iniciar o `clover-desktop` (um por monitor). `false`: só o papel de parede.
+    pub icons: bool,
+    /// Mostrar os ícones (View > Show desktop icons).
+    pub show_icons: bool,
+    /// `"large"`, `"medium"` ou `"small"`.
+    pub icon_size: String,
+    /// Os ícones sempre em ordem (`sort_by`), sem posições livres.
+    pub auto_arrange: bool,
+    /// Soltar um ícone o leva à célula mais perto da grade.
+    pub align_to_grid: bool,
+    /// `"name"`, `"size"`, `"type"` ou `"modified"`.
+    pub sort_by: String,
+    /// O ícone da lixeira (Trash) primeiro.
+    pub show_trash: bool,
+}
+
+impl Default for Desktop {
+    fn default() -> Self {
+        Self {
+            icons: true,
+            show_icons: true,
+            icon_size: "medium".into(),
+            auto_arrange: false,
+            align_to_grid: true,
+            sort_by: "name".into(),
+            show_trash: true,
+        }
+    }
+}
+
 /// Toda a configuração do clover.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default)]
@@ -589,6 +623,7 @@ pub struct Config {
     pub start_menu: StartMenu,
     pub files: Files,
     pub notifications: Notifications,
+    pub desktop: Desktop,
     /// Comandos rodados ao iniciar a sessão.
     pub autostart: Vec<String>,
     #[serde(skip)]
@@ -769,6 +804,29 @@ mod tests {
         let t = Config::load_str(USER_CONFIG_TEMPLATE, "user_template.lua");
         assert!(t.errors.is_empty(), "{:?}", t.errors);
         assert_eq!(t, Config::default());
+    }
+
+    #[test]
+    fn desktop_options() {
+        let c = Config::default();
+        assert!(c.desktop.icons && c.desktop.show_trash && c.desktop.align_to_grid);
+        assert_eq!(
+            (c.desktop.icon_size.as_str(), c.desktop.sort_by.as_str()),
+            ("medium", "name")
+        );
+        // O config.lua vence o settings.lua (D15).
+        let dir = tempfile::tempdir().unwrap();
+        let config = dir.path().join("config.lua");
+        std::fs::write(&config, r#"return { desktop = { icon_size = "small" } }"#).unwrap();
+        std::fs::write(
+            dir.path().join("settings.lua"),
+            r#"return { desktop = { icon_size = "large", auto_arrange = true } }"#,
+        )
+        .unwrap();
+        let c = Config::load_file(&config);
+        assert!(c.errors.is_empty(), "{:?}", c.errors);
+        assert_eq!(c.desktop.icon_size, "small");
+        assert!(c.desktop.auto_arrange);
     }
 
     #[test]

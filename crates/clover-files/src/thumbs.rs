@@ -42,6 +42,12 @@ pub struct Thumbnails {
     results_sender: mpsc::Sender<(Key, Option<Pixmap>)>,
 }
 
+impl Default for Thumbnails {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Thumbnails {
     pub fn new() -> Thumbnails {
         let (results_sender, results) = mpsc::channel();

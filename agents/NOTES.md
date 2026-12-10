@@ -292,3 +292,22 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   `exec gdbus monitor --session --dest org.freedesktop.Notifications > "$HOME/signals"`.
 - Comandos `type`/`key` dos cenários vão para o painel aberto (a senha do painel de
   rede) antes do menu Iniciar.
+- Um app do `clover-ui` numa camada da tela: `clover_ui::run_layer`. Os nomes dos
+  monitores (`wl_output.name`) só chegam depois de idas e voltas ao servidor, e o
+  estado do app ainda não existe nessa hora: uma **fila de eventos à parte** (com o
+  seu próprio tipo de estado) resolve, e ela precisa ficar viva enquanto o app roda.
+- Arrastar a partir de uma superfície que cobre o monitor inteiro (a área de
+  trabalho): começar o arrastar e soltar do Wayland logo no começo; soltar na
+  própria superfície volta como "arquivos soltos" (`Input::dropped_files`), e o app
+  reconhece que é o seu arrasto pela lista de caminhos.
+- Atalho com modificador (Shift+Delete): ler o modificador da **própria tecla**
+  (`KeyPress.shift`), não `Input::shift` — num cenário, o Shift é solto no mesmo
+  instante e, no fim do quadro, `Input::shift` já é `false`.
+- Guardar um arquivo "só se mudou": comparar com o que foi **gravado** da última vez,
+  não com o mapa que acabou de ser mexido na memória (o lugar do ícone arrastado não
+  era gravado por isso).
+- Cenários com espaço no nome do arquivo: `exec test -e "$HOME/..." && touch
+  "$XDG_RUNTIME_DIR/ok"` e depois `expect-file ok`.
+- No `clover-ui`, a área de transferência (`Clipboard`) tem que ser criada **antes**
+  da superfície (janela ou camada): numa refatoração ela foi para depois e o colar
+  no terminal parou (cenário `23-terminal-clipboard`).

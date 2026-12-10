@@ -47,7 +47,7 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-BINARIES=(clover clover-settings clover-files clover-appcenter clover-greeter clover-terminal clover-polkit-agent clover-polkit-dialog)
+BINARIES=(clover clover-settings clover-files clover-desktop clover-appcenter clover-greeter clover-terminal clover-polkit-agent clover-polkit-dialog)
 ROOT="$DESTDIR$PREFIX"
 # Instalar fora da pasta do usuário precisa de sudo (no DESTDIR de teste, não).
 SUDO=""

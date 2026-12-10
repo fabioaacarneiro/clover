@@ -163,6 +163,8 @@ pub struct Clover {
     pub desktop_hidden: Vec<Window>,
     /// `DISPLAY` dos apps X11 (`:N` do xwayland-satellite), se estiver rodando.
     pub x11_display: Option<String>,
+    /// Os `clover-desktop` rodando, um por monitor (D27).
+    pub desktop_apps: crate::desktop_icons::DesktopApps,
     /// O `config.lua` foi relido (o backend reaplica o que é dele).
     pub config_reloaded: bool,
     /// `Ctrl+Alt+F1..F12` apertado: o backend troca de console.
@@ -276,6 +278,7 @@ impl Clover {
             vt_request: None,
             config_reloaded: false,
             x11_display: None,
+            desktop_apps: Default::default(),
             desktop_entries: clover_apps::desktop_entries(&clover_apps::data_dirs()),
             icon_cache: Default::default(),
             panel_cache: Default::default(),

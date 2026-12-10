@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 DEST=$(mktemp -d)
 trap 'rm -rf "$DEST"' EXIT
 tools/install.sh --destdir "$DEST" --prefix /usr/local --profile debug --no-build --greetd >/dev/null
-for f in usr/local/bin/clover usr/local/bin/clover-session usr/local/bin/clover-settings usr/local/bin/clover-files \
+for f in usr/local/bin/clover usr/local/bin/clover-session usr/local/bin/clover-settings usr/local/bin/clover-files usr/local/bin/clover-desktop \
          usr/local/bin/clover-appcenter usr/local/bin/clover-greeter usr/share/wayland-sessions/clover.desktop \
          usr/local/bin/clover-terminal usr/local/share/applications/clover-terminal.desktop \
          usr/local/bin/clover-polkit-agent usr/local/bin/clover-polkit-dialog \

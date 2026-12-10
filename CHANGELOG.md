@@ -2,6 +2,45 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.14.0 — 2026-12-10
+- **Área de trabalho ativa** (16.3, decisão D27): os ícones da pasta Desktop por cima
+  do papel de parede, como no Windows 10 sem efeitos visuais. App novo
+  `clover-desktop`, que o clover inicia sozinho, um por monitor (os ícones ficam no
+  principal), na camada de fundo da tela:
+  - o **Trash** primeiro e os arquivos e pastas da pasta Desktop (`XDG_DESKTOP_DIR`,
+    ou `~/Desktop`, criada se faltar), sem os escondidos; fotos com miniatura;
+    atalhos de app (`.desktop`) com o nome e o ícone do app; nome em até 2 linhas;
+  - **seleção**: clique, Ctrl, Shift, Ctrl+A, retângulo a partir do vazio (só o
+    contorno; com Ctrl soma); clique no vazio limpa;
+  - **abrir** com duplo clique ou Enter: pastas e o Trash no gerenciador de arquivos,
+    arquivos no app padrão, atalhos rodam o app;
+  - **arrastar** para organizar (célula livre mais perto, ou o ponto exato sem "Align
+    icons to grid"); os lugares ficam em `desktop-icons.txt` ao lado do `config.lua`;
+    soltar em cima de uma pasta move para ela, em cima do Trash manda para a lixeira;
+    arrastar para outras janelas e receber de outros apps pelo arrastar e soltar do
+    Wayland;
+  - **renomear** no lugar (F2: o nome sem a extensão escolhido; aviso de nome
+    repetido), **Delete** (lixeira), **Shift+Delete** (apaga de vez, com pergunta),
+    **Ctrl+Z**, **Ctrl+C/X/V** (o mesmo formato do gerenciador de arquivos), **F5**;
+  - **menus do botão direito**: no vazio (View, Sort by, Refresh, Paste, Undo, New >
+    Folder/Text Document, Display settings, Personalize), num ícone (Open, Open
+    with..., Cut, Copy, Delete, Rename, Properties) e no Trash (Open, Empty Trash).
+    View e Sort by gravam no `settings.lua`; o que está fixado no `config.lua` fica
+    apagado.
+- **Para desligar**: `desktop = { icons = false }` no `config.lua` (a área de trabalho
+  volta a ser só o papel de parede). Opções novas da seção `desktop`: `icons`,
+  `show_icons`, `icon_size` (`large`, `medium`, `small`), `auto_arrange`,
+  `align_to_grid`, `sort_by` (`name`, `size`, `type`, `modified`), `show_trash`.
+- `clover-files`: a parte sem tela virou biblioteca (`clover_files::...`) e ganhou
+  `clover-files --properties <caminho>` (só a caixa de propriedades).
+- `clover-ui`: `run_layer` (um app numa camada da tela, pelo layer-shell),
+  `App::clear_color` (`None` = fundo transparente) e o ponto de "escolhida" nos menus
+  (`MenuItem::dot`).
+- Testes de tela: a área de trabalho fica desligada nos cenários (`CLOVER_DESKTOP=0`),
+  menos no novo `42-desktop` (dois monitores).
+- OpenSpec: a mudança `tray-win10-flyouts` foi arquivada (specs `panel-tray` e
+  `notification-server` em `openspec/specs/`).
+
 ## v0.13.2 — 2026-12-10
 - **Bandeja do painel como no Windows 10** (16.2):
   - **painel de rede** (clique no ícone de rede): as redes Wi-Fi (a em uso primeiro,

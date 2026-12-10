@@ -52,6 +52,9 @@ pub enum MenuItem {
         enabled: bool,
         /// Mostra a marca de "ligado" à esquerda (opções como Show hidden files).
         checked: bool,
+        /// Mostra um ponto à esquerda: a escolhida entre opções que se excluem (como
+        /// Large/Medium/Small icons).
+        dot: bool,
     },
     Separator,
     /// Abre outra lista ao lado com o mouse em cima.
@@ -70,6 +73,7 @@ impl MenuItem {
             shortcut: String::new(),
             enabled: true,
             checked: false,
+            dot: false,
         }
     }
 
@@ -104,6 +108,14 @@ impl MenuItem {
     pub fn checked(mut self, value: bool) -> MenuItem {
         if let MenuItem::Action { checked, .. } = &mut self {
             *checked = value;
+        }
+        self
+    }
+
+    /// O mesmo item com ou sem o ponto de "escolhida".
+    pub fn dot(mut self, value: bool) -> MenuItem {
+        if let MenuItem::Action { dot, .. } = &mut self {
+            *dot = value;
         }
         self
     }
@@ -512,11 +524,16 @@ fn draw_item(ui: &mut Ui, item: &MenuItem, row: Rect) {
             shortcut,
             enabled,
             checked,
+            dot,
             ..
         } => {
             let color = if *enabled { MENU_TEXT } else { MENU_DISABLED };
             if *checked {
                 draw_check(ui, row.x + 11.0, row.y + 8.0, color);
+            }
+            if *dot {
+                // Espessura 0 = círculo cheio.
+                ui.circle(row.x + 16.0, row.y + row.h / 2.0, 3.0, 0.0, color);
             }
             ui.draw_text_in(label, row, row.x + LEFT_PAD, TEXT, color);
             if !shortcut.is_empty() {

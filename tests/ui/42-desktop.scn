@@ -1,0 +1,257 @@
+# Área de trabalho (16.3, D27): um clover-desktop por monitor (dois monitores sem
+# tela), os ícones da pasta Desktop só no principal, seleção, retângulo, abrir,
+# arrastar (e o lugar guardado depois de reiniciar o app), soltar numa pasta,
+# renomear, lixeira, desfazer, copiar/colar, os menus e View > Large icons.
+# Tema falso: Trash magenta, pasta amarela, .txt verde; a foto vira miniatura.
+# Grade média (células de 76×100): Trash (0,0), Projects (0,1), notes.txt (0,2),
+# photo.png (0,3), taken.txt (0,4). Escolhido: fundo 004276 (o destaque 0078D7 mais escuro).
+env CLOVER_DESKTOP=1
+env CLOVER_HEADLESS_OUTPUTS=2
+mkdir Desktop/Projects
+write home/Desktop/notes.txt hello
+write home/Desktop/taken.txt x
+png home/Desktop/photo.png 64 64 FF0000 0000FF
+write share/icons/Win11-dark/mimes/scalable/text-x-generic.svg <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#00FF00"/></svg>
+write share/icons/Win11-dark/places/scalable/folder.svg <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#FFFF00"/></svg>
+write share/icons/Win11-dark/places/scalable/user-trash.svg <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#FF00FF"/></svg>
+write share/icons/Win11-dark/places/scalable/user-trash-full.svg <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#800080"/></svg>
+sleep 2.5
+# Dois processos (um por monitor) e os ícones só no primeiro.
+exec pgrep -a clover-desktop > "$XDG_RUNTIME_DIR/procs.txt"
+sleep 0.3
+expect-file procs.txt --output HEADLESS-1 --primary
+expect-file procs.txt --output HEADLESS-2
+shot start.png
+expect start.png 38 30 FF00FF
+expect start.png 38 130 FFFF00
+expect start.png 38 230 00FF00
+expect start.png 20 330 FF0000
+expect start.png 56 330 0000FF
+expect start.png 5 205 0063B1
+expect start.png 1318 30 0063B1
+
+# Clique em notes.txt: escolhido.
+move 38 230
+click
+sleep 0.3
+shot select.png
+expect select.png 5 205 004276
+expect select.png 5 105 0063B1
+
+# Retângulo do vazio cobrindo Projects e notes.txt: o contorno aparece enquanto
+# arrasta; os dois ficam escolhidos.
+move 200 110
+down
+move 120 180
+move 30 260
+sleep 0.3
+shot rubber.png
+up
+sleep 0.3
+shot rubber-done.png
+expect rubber.png 150 110 0078D7
+expect rubber.png 150 120 0063B1
+expect rubber-done.png 5 105 004276
+expect rubber-done.png 5 205 004276
+expect rubber-done.png 5 5 0063B1
+expect rubber-done.png 150 110 0063B1
+
+# Clique no vazio: nada escolhido.
+move 600 400
+click
+sleep 0.3
+shot cleared.png
+expect cleared.png 5 105 0063B1
+expect cleared.png 5 205 0063B1
+
+# Duplo clique na pasta Projects: abre o gerenciador de arquivos nela.
+move 38 130
+click
+click
+sleep 1.5
+exec pgrep -a clover-files > "$XDG_RUNTIME_DIR/files.txt"
+sleep 0.3
+expect-file files.txt Desktop/Projects
+shot opened.png
+action close
+sleep 0.5
+
+# Arrasta notes.txt para a quarta coluna (o arrastar e soltar do Wayland, que
+# volta para a própria área de trabalho): vai para a célula livre mais perto.
+move 38 230
+down
+move 50 232
+move 150 240
+move 266 250
+sleep 0.3
+up
+sleep 0.5
+shot moved.png
+expect moved.png 260 230 00FF00
+expect moved.png 38 230 0063B1
+
+# O lugar fica guardado: o clover reinicia o app que caiu (em até 5 s) e
+# notes.txt continua na quarta coluna.
+exec pkill -x clover-desktop
+sleep 6.5
+shot restarted.png
+expect restarted.png 260 230 00FF00
+expect restarted.png 38 30 FF00FF
+expect-file desktop-icons.txt notes.txt
+
+# Soltar notes.txt em cima da pasta Projects: o arquivo vai para dentro dela.
+move 266 230
+down
+move 250 220
+move 120 170
+move 38 150
+sleep 0.3
+shot drop-over.png
+up
+sleep 1
+shot dropped.png
+expect drop-over.png 2 150 0078D7
+expect-file home/Desktop/Projects/notes.txt hello
+expect dropped.png 260 230 0063B1
+
+# Ctrl+Z traz de volta (na primeira célula livre).
+send-key ctrl+z
+sleep 1
+shot undone.png
+expect-file home/Desktop/notes.txt hello
+expect undone.png 38 230 00FF00
+
+# Renomear: F2, o nome sem a extensão é trocado pelo que se digita.
+move 38 230
+click
+sleep 0.2
+send-key F2
+sleep 0.3
+shot rename.png
+send-text todo
+sleep 0.2
+send-key Return
+sleep 1
+expect-file home/Desktop/todo.txt hello
+expect rename.png 6 262 0078D7
+expect rename.png 110 265 FFFFFF
+
+# Nome repetido: o aviso aparece e o campo continua aberto (Esc desiste).
+send-key F2
+send-text taken
+send-key Return
+sleep 0.5
+shot taken.png
+send-key Escape
+sleep 0.3
+expect taken.png 10 300 2B2B2B
+expect-file home/Desktop/taken.txt x
+expect-file home/Desktop/todo.txt hello
+
+# Delete manda para a lixeira (o Trash fica cheio); Ctrl+Z traz de volta.
+send-key Delete
+sleep 1.2
+shot trashed.png
+expect-file share/Trash/files/todo.txt hello
+expect trashed.png 38 30 800080
+expect trashed.png 38 230 0063B1
+send-key ctrl+z
+sleep 1.2
+expect-file home/Desktop/todo.txt hello
+
+# Copiar e colar na própria área de trabalho: "todo - Copy.txt".
+move 38 230
+click
+send-key ctrl+c
+sleep 0.3
+send-key ctrl+v
+sleep 1.5
+exec test -e "$HOME/Desktop/todo - Copy.txt" && touch "$XDG_RUNTIME_DIR/copy-ok"
+sleep 0.3
+expect-file copy-ok
+shot pasted.png
+
+# O menu do botão direito no vazio, com o View aberto.
+move 600 300
+right-click
+sleep 0.4
+move 640 314
+sleep 0.5
+shot menu.png
+expect menu.png 610 340 2B2B2B
+expect menu.png 859 340 FFFFFF
+
+# View > Large icons: grava no settings.lua e os ícones crescem (células de 120×140).
+move 900 314
+click
+sleep 1.5
+shot large.png
+expect-file settings.lua icon_size = "large"
+expect large.png 60 20 FF00FF
+expect large.png 100 90 FF00FF
+
+# New > Folder: a pasta nova aparece com o campo de renomear aberto.
+move 600 300
+right-click
+sleep 0.4
+move 640 462
+sleep 0.5
+move 900 462
+click
+sleep 1
+send-text Work
+send-key Return
+sleep 1
+expect-file home/Desktop/Work
+
+# Properties no menu de um arquivo: a caixa de propriedades do gerenciador.
+move 60 330
+right-click
+sleep 0.4
+move 100 527
+sleep 0.3
+shot item-menu.png
+click
+sleep 1.5
+exec pgrep -a clover-files > "$XDG_RUNTIME_DIR/props.txt"
+sleep 0.3
+expect-file props.txt --properties
+shot properties.png
+action close
+sleep 0.5
+
+# Shift+Delete pergunta antes de apagar de vez (Enter confirma).
+move 180 50
+click
+sleep 0.2
+send-key shift+Delete
+sleep 0.5
+shot delete-forever.png
+send-key Return
+sleep 1
+exec test -e "$HOME/Desktop/todo - Copy.txt" || touch "$XDG_RUNTIME_DIR/deleted-ok"
+sleep 0.3
+expect-file deleted-ok
+expect delete-forever.png 640 400 2B2B2B
+
+# Delete em taken.txt enche a lixeira; Empty Trash no menu do Trash (com a
+# pergunta) esvazia, e o ícone volta para o de lixeira vazia.
+move 60 600
+click
+sleep 0.2
+send-key Delete
+sleep 1.2
+expect-file share/Trash/files/taken.txt x
+move 60 50
+right-click
+sleep 0.4
+move 100 99
+click
+sleep 0.5
+send-key Return
+sleep 1.5
+shot emptied.png
+exec test -e "$XDG_DATA_HOME/Trash/files/taken.txt" || touch "$XDG_RUNTIME_DIR/empty-ok"
+sleep 0.3
+expect-file empty-ok
+expect emptied.png 60 30 FF00FF

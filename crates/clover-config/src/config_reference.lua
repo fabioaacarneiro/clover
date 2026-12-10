@@ -198,6 +198,24 @@ return {
     tray_pinned = {},
   },
 
+  desktop = {
+    -- Desktop icons from the Desktop folder (one clover-desktop per monitor).
+    -- false: the desktop is just the wallpaper.
+    icons = true,
+    -- View > Show desktop icons.
+    show_icons = true,
+    -- "large", "medium" or "small".
+    icon_size = "medium",
+    -- Keep the icons sorted (sort_by), with no free positions.
+    auto_arrange = false,
+    -- A dropped icon goes to the nearest grid cell.
+    align_to_grid = true,
+    -- "name", "size", "type" or "modified".
+    sort_by = "name",
+    -- Show the Trash icon first.
+    show_trash = true,
+  },
+
   notifications = {
     -- Seconds a notification stays on screen (when the app doesn't say).
     timeout = 5,

@@ -1,0 +1,16 @@
+[package]
+name = "clover-desktop"
+description = "Área de trabalho do clover: os ícones da pasta Desktop sobre o papel de parede"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+clover-config.workspace = true
+clover-ui.workspace = true
+clover-draw.workspace = true
+clover-apps.workspace = true
+clover-files.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

@@ -3,7 +3,8 @@
 //! endereço, árvore de pastas à esquerda, abas em cima da lista de arquivos, painel
 //! de detalhes e barra de status embaixo.
 //!
-//! Uso: `clover-files [pasta]` (sem pasta: o lugar da opção `files.start`).
+//! Uso: `clover-files [pasta]` (sem pasta: o lugar da opção `files.start`) ou
+//! `clover-files --properties <caminho>` (só a caixa de propriedades).
 //!
 //! Partes:
 //! - `app.rs`: o estado (`Explorer`), navegar, abas e os comandos;
@@ -25,7 +26,7 @@
 //!   `display_window.rs` (detalhes), `status_bar.rs`; `style.rs`: cores e medidas;
 //!   `item_icons.rs`: o ícone de cada item; `check_box.rs`: o quadradinho de marcar;
 //!   `choices.rs`: botões de opção lado a lado;
-//! - sem tela (testados): `tab.rs` (uma aba), `tab_state.rs` (abas lembradas), `tree.rs` (a árvore de pastas),
+//! - sem tela (testados; os da biblioteca estão em `lib.rs`): `tab.rs` (uma aba), `tab_state.rs` (abas lembradas), `tree.rs` (a árvore de pastas),
 //!   `view_mode.rs` (modos de visão e setas), `columns.rs` (colunas e textos),
 //!   `arrange.rs` (ordenar e agrupar), `users.rs` (nomes dos donos), `undo.rs`
 //!   (desfazer), `wildcard.rs` (nomes por curinga), `bookmarks.rs` (favoritos),
@@ -54,7 +55,6 @@ mod columns_dialog;
 mod commands;
 mod details_view;
 mod display_window;
-mod drives;
 mod favorites;
 mod file_tools;
 mod file_view;
@@ -62,22 +62,16 @@ mod folder_listing;
 mod folder_picker;
 mod folders_pane;
 mod grid_view;
-mod icons;
 mod item_icons;
-mod kinds;
-mod listing;
 mod menu_items;
-mod ops;
 mod options;
 mod pattern_dialog;
 mod permissions_dialog;
-mod places;
 mod program_dialog;
 mod programs;
 mod properties;
 mod search;
 mod search_dialog;
-mod selection;
 mod shred;
 mod split;
 mod status_bar;
@@ -86,25 +80,73 @@ mod tab;
 mod tab_bar;
 mod tab_state;
 mod task;
-mod thumbs;
 mod toolbar;
-mod trash;
 mod tree;
-mod undo;
 mod users;
 mod view_mode;
 mod wildcard;
 
+// Os módulos sem tela vêm da biblioteca (`lib.rs`); com este `use`, o resto do app
+// continua a chamá-los por `crate::listing`, `crate::ops`...
+use clover_files::{drives, icons, kinds, listing, ops, places, selection, thumbs, trash, undo};
+
 use app::{Explorer, home_dir};
 
+/// O que a linha de comando pede.
+#[derive(Debug, PartialEq)]
+enum Start {
+    /// Abrir numa pasta (ou, sem nada, no lugar da opção `files.start`).
+    Folder(Option<String>),
+    /// `--properties <caminho>`: só a caixa de propriedades do item.
+    Properties(String),
+}
+
+fn parse_args(args: &[String]) -> Start {
+    match args {
+        [flag, path, ..] if flag == "--properties" => Start::Properties(path.clone()),
+        [folder, ..] => Start::Folder(Some(folder.clone())),
+        [] => Start::Folder(None),
+    }
+}
+
+/// Um caminho dado na linha de comando (relativo à pasta atual, `~` aceito).
+fn full_path(arg: &str) -> std::path::PathBuf {
+    let path = places::expand_home(arg, &home_dir());
+    std::fs::canonicalize(&path).unwrap_or(path)
+}
+
 fn main() {
-    // Uma pasta dada (relativa à pasta atual, `~` aceito); sem nada, a opção `files.start`.
-    let start = std::env::args().nth(1).map(|arg| {
-        let path = places::expand_home(&arg, &home_dir());
-        std::fs::canonicalize(&path).unwrap_or(path)
-    });
-    if let Err(e) = clover_ui::run(Explorer::new(start)) {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let explorer = match parse_args(&args) {
+        Start::Folder(folder) => Explorer::new(folder.as_deref().map(full_path)),
+        Start::Properties(arg) => {
+            let path = full_path(&arg);
+            let mut explorer = Explorer::new(path.parent().map(|p| p.to_path_buf()));
+            explorer.properties_only = Some(path);
+            explorer
+        }
+    };
+    if let Err(e) = clover_ui::run(explorer) {
         eprintln!("clover-files: {e}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(list: &[&str]) -> Vec<String> {
+        list.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn command_line() {
+        assert_eq!(parse_args(&[]), Start::Folder(None));
+        assert_eq!(parse_args(&args(&["/tmp"])), Start::Folder(Some("/tmp".into())));
+        assert_eq!(
+            parse_args(&args(&["--properties", "~/a.txt"])),
+            Start::Properties("~/a.txt".into())
+        );
     }
 }

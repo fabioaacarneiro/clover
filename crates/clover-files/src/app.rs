@@ -141,6 +141,9 @@ pub struct Explorer {
     pub picker: Option<FolderPicker>,
     /// A caixa de propriedades aberta.
     pub properties: Option<Properties>,
+    /// `--properties <caminho>`: a janela mostra só a caixa de propriedades deste
+    /// item (a área de trabalho usa) e o programa termina quando ela fecha.
+    pub properties_only: Option<PathBuf>,
     /// A caixa de padrão aberta (Wildcard Select/Deselect, Filter).
     pub pattern_dialog: Option<PatternDialog>,
     /// Itens sendo arrastados (dentro da janela).
@@ -229,6 +232,7 @@ impl Explorer {
             paste_kind: PasteKind::Files,
             picker: None,
             properties: None,
+            properties_only: None,
             pattern_dialog: None,
             drag: None,
             drop_target: None,
@@ -1187,6 +1191,20 @@ impl Explorer {
 }
 
 impl Explorer {
+    /// O modo `--properties`: só a caixa de propriedades; fechada, o programa termina.
+    fn properties_window(&mut self, ui: &mut Ui) {
+        if self.properties.is_none()
+            && let Some(path) = self.properties_only.clone()
+        {
+            let waker = self.waker.clone();
+            self.properties = Some(Properties::new(vec![path], &self.owners, waker));
+        }
+        crate::properties::draw(self, ui);
+        if self.properties.is_none() {
+            std::process::exit(0);
+        }
+    }
+
     /// As caixas das ferramentas (cada uma no seu arquivo).
     fn tool_dialogs(&mut self, ui: &mut Ui) {
         crate::search_dialog::draw(self, ui);
@@ -1202,6 +1220,13 @@ impl Explorer {
 
 impl App for Explorer {
     fn title(&self) -> String {
+        if let Some(path) = &self.properties_only {
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default();
+            return format!("{name} Properties");
+        }
         self.title_of(self.location())
     }
 
@@ -1210,6 +1235,10 @@ impl App for Explorer {
     }
 
     fn size(&self) -> (u32, u32) {
+        if self.properties_only.is_some() {
+            // A caixa de propriedades (480×470) com uma margem.
+            return (520, 510);
+        }
         (1000, 640)
     }
 
@@ -1248,6 +1277,10 @@ impl App for Explorer {
     }
 
     fn ui(&mut self, ui: &mut Ui) {
+        if self.properties_only.is_some() {
+            self.properties_window(ui);
+            return;
+        }
         if let Some(list) = ui.input().pasted_files.clone() {
             self.pasted(list);
         }

@@ -290,6 +290,12 @@ pub struct DriveScan {
     busy: bool,
 }
 
+impl Default for DriveScan {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl DriveScan {
     pub fn new() -> DriveScan {
         let (sender, results) = mpsc::channel();

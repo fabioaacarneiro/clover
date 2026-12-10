@@ -20,8 +20,9 @@ clover/
 │   ├── clover-appcenter/     central de apps (gerenciador de pacotes da distro)
 │   ├── clover-apps/          apps instalados (.desktop) e ícones dos temas
 │   ├── clover-config/        leitura do config.lua, settings.lua e terminal.lua
+│   ├── clover-desktop/       área de trabalho com ícones (um por monitor, na camada de fundo, D27)
 │   ├── clover-draw/          desenho: retângulos, texto, ícones, barra de título
-│   ├── clover-files/         gerenciador de arquivos (arranjo do Explorer++, D25)
+│   ├── clover-files/         gerenciador de arquivos (arranjo do Explorer++, D25; a parte sem tela também é biblioteca)
 │   ├── clover-greeter/       tela de login (fala com o greetd)
 │   ├── clover-settings/      Configurações (catalog.rs: categorias, páginas e busca, sem tela)
 │   ├── clover-system/        rede, Bluetooth, som, bateria, contas, PAM (pelas ferramentas do sistema)
@@ -76,6 +77,7 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 | `outputs.rs` | Regras dos monitores sem hardware (resolução, posição, mouse dentro das telas). |
 | `cursor.rs` | A seta do mouse na sessão de verdade. |
 | `xwayland.rs` | Apps X11: inicia o `xwayland-satellite` e passa o `DISPLAY` aos apps. |
+| `desktop_icons.rs` | A área de trabalho: um `clover-desktop` por monitor (inicia, para e reinicia o que cair). |
 | `lock.rs` | O bloqueio de tela (senha pelo PAM, em segundo plano). |
 | `config_watch.rs` | Relê o `config.lua` sozinho quando o arquivo muda. |
 | `debug.rs` | Comandos de teste (captura de tela, mover o mouse, clicar). |
@@ -251,6 +253,28 @@ fn main() { clover_ui::run(Mouse::default()).unwrap(); }
 
 Todos os widgets: `cargo run -p clover-ui --example gallery` (dentro do clover).
 
+Um app também pode abrir numa camada da tela (layer-shell) em vez de numa janela:
+`clover_ui::run_layer(app, LayerOptions { output, namespace })` (camada de fundo, o
+monitor inteiro). E `App::clear_color` devolvendo `None` deixa o fundo transparente.
+É assim que funciona a área de trabalho.
+
+### Área de trabalho (`clover-desktop`)
+
+Os ícones da pasta Desktop por cima do papel de parede (decisão D27). O clover inicia
+um `clover-desktop --output <monitor>` por monitor (`--primary` no primeiro, o único
+que mostra os ícones) e reinicia o que cair (no máximo um a cada 5 s). O app usa a
+parte sem tela do gerenciador de arquivos como biblioteca (`clover_files::listing`,
+`ops`, `trash`, `undo`, `selection`, `icons`, `thumbs`). Onde fica cada coisa: a
+lista no topo de `crates/clover-desktop/src/main.rs`. Os lugares dos ícones ficam em
+`desktop-icons.txt`, ao lado do `config.lua`.
+
+```sh
+cargo test -p clover-desktop       # grade, posições, seleção, menus, renomear
+tools/ui-test.py desktop           # cenário sem tela (dois monitores)
+```
+
+Para desligar: `desktop = { icons = false }` no `config.lua`.
+
 ## 3. Configuração
 
 ```sh
@@ -363,6 +387,9 @@ key Return              # tecla pelo nome do xkb (no menu Iniciar)
 shot nome.png           # captura a tela
 expect nome.png 836 238 E81123   # pixel (x, y) em pixels físicos tem esta cor
 ```
+
+A área de trabalho com ícones fica desligada nos cenários (`CLOVER_DESKTOP=0`, posto
+pelo `ui-test.py`); o `42-desktop` liga com `env CLOVER_DESKTOP=1`.
 
 Os cenários antigos desligam o painel (`config return { panel = { enabled = false } }`)
 para as coordenadas não dependerem dele; o `08-panel` testa o painel.
