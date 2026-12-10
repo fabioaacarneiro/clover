@@ -52,6 +52,12 @@ move 718 187
 click
 sleep 0.8
 expect-file home/system.log wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.75
+# A lista do System: Display, Sound, Power & sleep (y 314), Multitasking, About.
+move 244 314
+click
+sleep 0.5
+shot system-list.png
+expect system-list.png 152 314 0078D7
 action kill
 sleep 0.5
 

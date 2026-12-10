@@ -55,6 +55,12 @@ pub struct Settings {
     network_message: Option<String>,
     bluetooth: Background<(Option<bool>, Vec<Device>)>,
     volume: Option<(f32, bool)>,
+    /// Página Power & sleep: há bateria (mostra os itens "On battery power").
+    has_battery: bool,
+    /// Página Display: o brilho (`None` = sem luz de fundo) e quando foi lido (relido
+    /// a cada 1 s para acompanhar as teclas de brilho).
+    brightness: Option<u8>,
+    brightness_read_at: std::time::Instant,
     outputs: Vec<OutputInfo>,
     users: Vec<User>,
     /// Atalho sendo mudado ou criado na página Shortcuts.
@@ -86,6 +92,9 @@ impl Settings {
             network_message: None,
             bluetooth: Background::new(),
             volume: None,
+            has_battery: false,
+            brightness: None,
+            brightness_read_at: std::time::Instant::now(),
             outputs: Vec::new(),
             users: Vec::new(),
             shortcut_edit: None,
@@ -124,11 +133,22 @@ impl Settings {
             Page::Status | Page::Wifi => self.refresh_network(),
             Page::Bluetooth => self.refresh_bluetooth(),
             Page::Sound => self.volume = clover_system::audio::volume(),
+            Page::Power => self.has_battery = has_battery(),
+            Page::Display => {
+                self.outputs = outputs_info::read_current();
+                self.read_brightness();
+            }
             // O Background também lista os monitores ("One picture per display").
-            Page::Display | Page::Background => self.outputs = outputs_info::read_current(),
+            Page::Background => self.outputs = outputs_info::read_current(),
             Page::Users => self.users = clover_system::users::people(),
             _ => {}
         }
+    }
+
+    /// Lê o brilho da tela (a página Display mostra e acompanha as teclas).
+    fn read_brightness(&mut self) {
+        self.brightness = clover_system::brightness::brightness();
+        self.brightness_read_at = std::time::Instant::now();
     }
 
     /// Roda um comando no terminal, à vista (para o que pede senha de administrador).
@@ -220,6 +240,11 @@ impl App for Settings {
         if self.store.reload_if_changed() {
             changed = true;
         }
+        if self.page == Page::Display && self.brightness_read_at.elapsed().as_secs() >= 1 {
+            let before = self.brightness;
+            self.read_brightness();
+            changed |= self.brightness != before;
+        }
         if self.connecting.poll() {
             let ok = self.connecting.value == Some(true);
             self.network_message = Some(if ok {
@@ -273,6 +298,7 @@ impl Settings {
             Page::Home => {}
             Page::Display => self.page_display(ui),
             Page::Sound => self.page_sound(ui),
+            Page::Power => self.page_power(ui),
             Page::Multitasking => self.page_multitasking(ui),
             Page::About => self.page_about(ui),
             Page::Bluetooth => self.page_bluetooth(ui),
@@ -289,6 +315,11 @@ impl Settings {
             Page::Users => self.page_users(ui),
         }
     }
+}
+
+/// O computador tem bateria (as Configurações mostram os itens "On battery power").
+fn has_battery() -> bool {
+    clover_system::battery::read(std::path::Path::new("/sys/class/power_supply")).is_some()
 }
 
 fn main() {

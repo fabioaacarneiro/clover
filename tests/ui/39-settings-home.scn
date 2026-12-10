@@ -84,7 +84,7 @@ move 700 700
 sleep 0.3
 shot display.png
 expect display.png 151 254 0078D7
-move 517 519
+move 517 618
 click
 sleep 0.5
 move 700 700

@@ -28,7 +28,12 @@ fn state() -> &'static Mutex<FakeState> {
             bluetooth_on: true,
             volume: 0.5,
             muted: false,
-            brightness: Some(50),
+            // `CLOVER_FAKE_BRIGHTNESS=0`: o teste de um computador sem luz de fundo.
+            brightness: if std::env::var("CLOVER_FAKE_BRIGHTNESS").as_deref() == Ok("0") {
+                None
+            } else {
+                Some(50)
+            },
         })
     })
 }

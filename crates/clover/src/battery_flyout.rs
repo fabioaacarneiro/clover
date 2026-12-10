@@ -58,8 +58,7 @@ impl Clover {
         };
         if button == crate::input::BTN_LEFT && flyout.over_settings(p) {
             self.close_popups();
-            // Ainda não há página de energia: a de tela é a mais perto.
-            self.spawn("clover-settings display");
+            self.spawn("clover-settings power");
         }
     }
 

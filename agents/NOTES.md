@@ -37,6 +37,10 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
 - Num cenário, uma janela nova que abre por baixo da seta parada **não** recebe os
   cliques: o foco do mouse só muda quando a seta se mexe. Ponha um `move` antes do
   clique (achado no `52-primary-selection`: o clique do meio ia para a janela de trás).
+- O `tools/check.sh` ocupa todos os núcleos (compila e roda ~50 cenários): rode com
+  `nice -n 19` para o computador do usuário continuar leve. Com a máquina carregada,
+  cenários com `sleep` curto podem falhar (a janela ainda não abriu): confira rodando
+  o cenário sozinho antes de mexer nele.
 - `expect-file-not` exige que o arquivo exista: para "nada aconteceu", escreva algo
   antes (`write home/system.log start`) ou use um comando que sempre cria o arquivo
   (`echo x ... >saida.txt`).

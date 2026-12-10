@@ -31,6 +31,7 @@ pub enum Page {
     Home,
     Display,
     Sound,
+    Power,
     Multitasking,
     About,
     Bluetooth,
@@ -48,9 +49,10 @@ pub enum Page {
 }
 
 /// Todas as páginas menos a `Home`, na ordem das categorias (é a ordem da busca).
-pub const PAGES: [Page; 16] = [
+pub const PAGES: [Page; 17] = [
     Page::Display,
     Page::Sound,
+    Page::Power,
     Page::Multitasking,
     Page::About,
     Page::Bluetooth,
@@ -85,7 +87,7 @@ impl Category {
     /// A linha embaixo do nome, no ladrilho da página inicial.
     pub fn description(self) -> &'static str {
         match self {
-            Category::System => "Display, sound, multitasking",
+            Category::System => "Display, sound, power, multitasking",
             Category::Devices => "Bluetooth, mouse, keyboard",
             Category::Network => "Wi-Fi, network status",
             Category::Personalization => "Background, colors, taskbar, fonts",
@@ -97,7 +99,13 @@ impl Category {
     /// As páginas da categoria, na ordem do painel da esquerda.
     pub fn pages(self) -> &'static [Page] {
         match self {
-            Category::System => &[Page::Display, Page::Sound, Page::Multitasking, Page::About],
+            Category::System => &[
+                Page::Display,
+                Page::Sound,
+                Page::Power,
+                Page::Multitasking,
+                Page::About,
+            ],
             Category::Devices => &[Page::Bluetooth, Page::Mouse, Page::Keyboard, Page::Shortcuts],
             Category::Network => &[Page::Status, Page::Wifi],
             Category::Personalization => &[Page::Background, Page::Colors, Page::Taskbar, Page::Fonts],
@@ -118,6 +126,7 @@ impl Page {
             Page::Home => "Home",
             Page::Display => "Display",
             Page::Sound => "Sound",
+            Page::Power => "Power & sleep",
             Page::Multitasking => "Multitasking",
             Page::About => "About",
             Page::Bluetooth => "Bluetooth & other devices",
@@ -146,6 +155,7 @@ impl Page {
             Page::Home => &[],
             Page::Display => &["resolution", "scale", "monitor", "screen"],
             Page::Sound => &["volume", "audio", "speaker", "mute"],
+            Page::Power => &["power", "sleep", "screen", "suspend", "battery"],
             Page::Multitasking => &["windows", "tiling", "snap", "gaps", "focus", "float", "mode"],
             Page::About => &["system", "version", "info", "computer"],
             Page::Bluetooth => &["devices", "pair", "headphones"],
@@ -168,6 +178,7 @@ impl Page {
         match self {
             Page::Display => &[Page::Background, Page::Multitasking],
             Page::Sound => &[Page::Bluetooth],
+            Page::Power => &[Page::Display],
             Page::Multitasking => &[Page::Shortcuts, Page::Display],
             Page::About => &[Page::Users],
             Page::Bluetooth => &[Page::Sound, Page::Mouse],
@@ -191,6 +202,7 @@ impl Page {
         match arg {
             "display" => Page::Display,
             "sound" => Page::Sound,
+            "power" => Page::Power,
             "network" | "status" => Page::Status,
             "wifi" => Page::Wifi,
             "bluetooth" => Page::Bluetooth,

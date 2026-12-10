@@ -20,6 +20,7 @@ pub enum SettingsIcon {
     // Páginas.
     Display,
     Sound,
+    Power,
     Multitasking,
     About,
     Bluetooth,
@@ -102,6 +103,11 @@ pub fn icon_paths(icon: SettingsIcon) -> Vec<Path> {
             ]);
             s.arc(8.0, 7.5, 3.5, -50.0, 50.0);
             s.arc(8.0, 7.5, 6.5, -50.0, 50.0);
+        }
+        // O símbolo de ligar: um anel aberto em cima e o traço no meio.
+        SettingsIcon::Power => {
+            s.arc(7.5, 8.0, 6.0, 130.0, 410.0);
+            s.line(&[(7.5, 1.0), (7.5, 7.5)]);
         }
         // Duas janelas, uma atrás da outra.
         SettingsIcon::Multitasking => {
@@ -236,7 +242,7 @@ mod tests {
     use super::*;
     use crate::pixel;
 
-    const ALL: [SettingsIcon; 24] = [
+    const ALL: [SettingsIcon; 25] = [
         SettingsIcon::System,
         SettingsIcon::Devices,
         SettingsIcon::Network,
@@ -245,6 +251,7 @@ mod tests {
         SettingsIcon::Accounts,
         SettingsIcon::Display,
         SettingsIcon::Sound,
+        SettingsIcon::Power,
         SettingsIcon::Multitasking,
         SettingsIcon::About,
         SettingsIcon::Bluetooth,

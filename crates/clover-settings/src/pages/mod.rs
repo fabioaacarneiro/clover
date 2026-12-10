@@ -8,6 +8,7 @@ pub mod mouse;
 pub mod multitasking;
 pub mod network;
 pub mod personalization;
+pub mod power;
 pub mod shortcuts;
 pub mod sound;
 pub mod startup;

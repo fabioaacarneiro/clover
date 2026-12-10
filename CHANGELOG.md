@@ -2,6 +2,19 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.14.7 — 2026-12-10
+Configurações: Power & sleep e brilho (subetapa 17.6).
+- Página nova **System > Power & sleep** (`clover-settings power`): depois de quanto
+  tempo a tela apaga e o computador suspende, na tomada e (só com bateria) na bateria.
+  Listas de 1 minuto a 5 horas e "Never", como no Windows 10; um valor do `config.lua`
+  fora da lista aparece como "7 minutes", com "Set in config.lua". A busca acha por
+  power, sleep, screen, suspend e battery.
+- **Display > Brightness and color**: "Change brightness" de 1 a 100%, só com luz de
+  fundo controlável; acompanha as teclas de brilho (relido a cada 1 s).
+- O "Battery settings" do painel da bateria e o "Open Power settings" do clique direito
+  abrem a página nova (antes abriam a Display).
+- Teste: `CLOVER_FAKE_BRIGHTNESS=0` simula um computador sem luz de fundo.
+
 ## v0.14.6 — 2026-12-10
 Escala fracionária real (subetapa 17.5).
 - O clover oferece o protocolo **fractional scale**: cada app recebe a escala do

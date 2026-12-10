@@ -1,0 +1,95 @@
+# Configurações > System > Power & sleep e o brilho na página Display (sistema falso:
+# com bateria e luz de fundo; `CLOVER_FAKE_BATTERY=0`/`CLOVER_FAKE_BRIGHTNESS=0` no
+# comando tiram uma ou outra). Janela 980x720 em (150, 5) (painel ligado).
+exec clover-settings power
+sleep 1.8
+shot power.png
+# "Power & sleep" escolhida na lista do System (a faixa azul à esquerda).
+expect power.png 152 314 0078D7
+# Os quatro itens (com bateria): o último "On battery power" em y 448.
+expect power.png 600 448 333333
+
+# "When plugged in, turn off after" → "5 minutes".
+move 657 191
+click
+sleep 0.4
+move 520 306
+click
+sleep 0.6
+expect-file settings.lua screen_off = 5,
+
+# Valor fixado no config.lua, fora da lista: aparece "7 minutes" e o aviso.
+rewrite-config return { power = { plugged_in = { sleep = 7 } } }
+sleep 2.2
+shot fixed.png
+action kill
+sleep 0.5
+
+# Sem bateria: só os itens "When plugged in" (no lugar do 4º item, o fundo da página).
+exec CLOVER_FAKE_BATTERY=0 clover-settings power
+sleep 1.8
+shot no-battery.png
+expect no-battery.png 600 448 000000
+action kill
+sleep 0.5
+
+# Display: "Change brightness" (de 1 a 100%).
+exec clover-settings display
+sleep 1.8
+shot display.png
+# Trilho de 320 pontos desde x 478: o clique em x 718 é 75%.
+move 718 187
+click
+sleep 0.8
+expect-file home/system.log brightnessctl set 75%
+action kill
+sleep 0.5
+
+# Sem luz de fundo: a seção "Brightness and color" não aparece (o controle sumiu).
+exec CLOVER_FAKE_BRIGHTNESS=0 clover-settings display
+sleep 1.8
+shot no-backlight.png
+expect no-backlight.png 636 187 000000
+action kill
+sleep 0.5
+
+# O link "Battery settings" do painel da bateria abre esta página.
+move 1138 780
+click
+sleep 0.5
+shot flyout.png
+move 983 734
+click
+sleep 2.0
+shot from-flyout.png
+expect from-flyout.png 152 314 0078D7
+action kill
+sleep 0.5
+
+# O "Open Power settings" do clique direito na bateria também.
+move 1138 780
+right-click
+sleep 0.5
+shot menu.png
+move 1135 742
+click
+sleep 2.0
+shot from-menu.png
+expect from-menu.png 152 314 0078D7
+action kill
+sleep 0.5
+
+# A busca acha a página por "sleep".
+exec clover-settings
+sleep 1.8
+move 640 152
+click
+send-text sleep
+sleep 0.5
+shot search.png
+send-key Return
+sleep 0.5
+move 700 700
+sleep 0.3
+shot searched.png
+expect searched.png 152 314 0078D7

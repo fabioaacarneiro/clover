@@ -16,6 +16,7 @@ const SCALES: [(f64, &str); 5] = [
 
 impl Settings {
     pub fn page_display(&mut self, ui: &mut Ui) {
+        self.brightness_section(ui);
         if self.outputs.is_empty() {
             ui.label_dim("No display information (is clover running?).");
             return;
@@ -63,5 +64,22 @@ impl Settings {
                 self.toggle(ui, "Use this display", &format!("{base}.enabled"), enabled);
             }
         }
+    }
+}
+
+impl Settings {
+    /// "Brightness and color" (só com luz de fundo controlável, como num notebook).
+    fn brightness_section(&mut self, ui: &mut Ui) {
+        let Some(current) = self.brightness else {
+            return;
+        };
+        ui.subheading("Brightness and color");
+        let mut level = current as f64;
+        if ui.slider("Change brightness", &mut level, 1.0, 100.0).changed {
+            let percent = level.round().clamp(1.0, 100.0) as u8;
+            self.brightness = Some(percent);
+            clover_system::brightness::set_brightness_in_background(percent);
+        }
+        ui.space(8.0);
     }
 }

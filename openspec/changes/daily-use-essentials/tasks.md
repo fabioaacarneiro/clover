@@ -238,7 +238,7 @@ sobe (D6), uma entrada no `CHANGELOG.md` e a subetapa marcada no `agents/PLAN.md
 
 ## 8. Configurações e painel (subetapa 17.6)
 
-- [ ] 8.1 Criar a página `Page::Power` ("Power & sleep") na categoria System, entre Sound e
+- [x] 8.1 Criar a página `Page::Power` ("Power & sleep") na categoria System, entre Sound e
   Multitasking:
   - `clover-settings power`;
   - seções Screen e Sleep, com listas de 1 min a 5 h e "Never";
@@ -249,15 +249,15 @@ sobe (D6), uma entrada no `CHANGELOG.md` e a subetapa marcada no `agents/PLAN.md
   - palavras de busca: power, sleep, screen, suspend, battery.
 
   Verificar: testes de unidade da lista de opções e do texto de valor fora da lista.
-- [ ] 8.2 Adicionar à página Display a seção "Brightness and color" com "Change brightness"
+- [x] 8.2 Adicionar à página Display a seção "Brightness and color" com "Change brightness"
   (1–100%), só quando há backlight; ela acompanha as teclas (relê a cada 1 s). Verificar:
   cenário 50 com o backend `fake`, arrastando o controle e conferindo o `system.log`.
-- [ ] 8.3 Ligar ao `clover-settings power`:
+- [x] 8.3 Ligar ao `clover-settings power`:
   - o "Open Power settings" do menu da bateria;
   - o link "Battery settings" do painel da bateria.
 
   Verificar: cenário com o clique no link e `expect-file` do comando no log de `exec`.
-- [ ] 8.4 Criar o cenário `tests/ui/50-power-page.scn`:
+- [x] 8.4 Criar o cenário `tests/ui/50-power-page.scn`:
   - página com e sem bateria (`fake`);
   - escolher "5 minutes" → `expect-file settings.lua screen_off = 5`;
   - item fixado pelo `config.lua`.

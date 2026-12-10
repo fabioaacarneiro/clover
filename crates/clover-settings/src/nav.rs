@@ -30,6 +30,7 @@ pub fn page_icon(page: Page) -> SettingsIcon {
         Page::Home => SettingsIcon::Home,
         Page::Display => SettingsIcon::Display,
         Page::Sound => SettingsIcon::Sound,
+        Page::Power => SettingsIcon::Power,
         Page::Multitasking => SettingsIcon::Multitasking,
         Page::About => SettingsIcon::About,
         Page::Bluetooth => SettingsIcon::Bluetooth,

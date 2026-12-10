@@ -102,10 +102,11 @@ sleep 0.3
 expect-file home/system.log wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
 
 # Tela (System > Display): escala 125% no monitor HEADLESS-1 (vai para o settings.lua).
+# O "Brightness and color" (sistema falso com luz de fundo) vem antes dos monitores.
 move 300 254
 click
 sleep 0.5
-move 488 333
+move 488 432
 click
 sleep 0.5
 expect-file settings.lua ["HEADLESS-1"]

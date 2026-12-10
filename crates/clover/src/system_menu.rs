@@ -86,11 +86,11 @@ pub fn bluetooth_menu(powered: bool) -> Vec<MenuLine> {
     ]
 }
 
-/// Ainda não há página de energia nas Configurações: abre a de monitores.
+/// A bateria: abre a página Power & sleep das Configurações.
 pub fn battery_menu() -> Vec<MenuLine> {
     vec![line(
         "Open Power settings",
-        SystemMenuAction::OpenSettings("display"),
+        SystemMenuAction::OpenSettings("power"),
     )]
 }
 

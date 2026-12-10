@@ -419,6 +419,11 @@ expect nome.png 836 238 E81123   # pixel (x, y) em pixels físicos tem esta cor
 A área de trabalho com ícones fica desligada nos cenários (`CLOVER_DESKTOP=0`, posto
 pelo `ui-test.py`); o `42-desktop` liga com `env CLOVER_DESKTOP=1`.
 
+O sistema nos cenários é falso (`CLOVER_SYSTEM_BACKEND=fake`): nada do computador é
+lido nem mudado, e as ações viram linhas em `home/system.log`. Ele tem bateria e luz de
+fundo; para testar sem elas, ponha `CLOVER_FAKE_BATTERY=0` ou `CLOVER_FAKE_BRIGHTNESS=0`
+na frente do comando (`exec CLOVER_FAKE_BATTERY=0 clover-settings power`).
+
 Os cenários antigos desligam o painel (`config return { panel = { enabled = false } }`)
 para as coordenadas não dependerem dele; o `08-panel` testa o painel.
 
