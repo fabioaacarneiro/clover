@@ -61,7 +61,15 @@ use wayland_client::{
 
 use crate::clipboard::{Clipboard, Pasted};
 use crate::input::{ButtonEvent, Input, Key, KeyPress, MouseButton, TextEdit};
+use crate::primary::Primary;
 use crate::ui::{Memory, Ui};
+use smithay_client_toolkit::primary_selection::{
+    device::PrimarySelectionDeviceHandler, selection::PrimarySelectionSourceHandler,
+};
+use smithay_client_toolkit::reexports::protocols::wp::primary_selection::zv1::client::{
+    zwp_primary_selection_device_v1::ZwpPrimarySelectionDeviceV1,
+    zwp_primary_selection_source_v1::ZwpPrimarySelectionSourceV1,
+};
 
 /// Um app do clover: diz o título e descreve a tela a cada desenho.
 pub trait App {
@@ -220,6 +228,7 @@ struct Wayland {
     compositor: CompositorState,
     seat_state: SeatState,
     clipboard: Clipboard,
+    primary: Primary,
 }
 
 impl Wayland {
@@ -233,8 +242,10 @@ impl Wayland {
         // antes de a janela aparecer (e ganhar o foco).
         let seat_state = SeatState::new(&globals, &qh);
         let mut clipboard = Clipboard::new(&globals, &qh);
+        let mut primary = Primary::new(&globals, &qh);
         for seat in seat_state.seats() {
             clipboard.add_seat(&qh, &seat);
+            primary.add_seat(&qh, &seat);
         }
         Ok(Wayland {
             conn,
@@ -244,6 +255,7 @@ impl Wayland {
             compositor,
             seat_state,
             clipboard,
+            primary,
         })
     }
 }
@@ -262,6 +274,7 @@ fn run_surface(
         compositor: _,
         seat_state,
         clipboard,
+        primary,
     } = wayland;
     let mut event_loop: EventLoop<Runner> = EventLoop::try_new()?;
     WaylandSource::new(conn.clone(), queue)
@@ -292,6 +305,7 @@ fn run_surface(
         title,
         logo_held: false,
         clipboard,
+        primary,
         qh: qh.clone(),
         ping: ping.clone(),
         last_serial: 0,
@@ -322,6 +336,11 @@ fn run_surface(
                 Pasted::Text(text) => runner.input.pasted = Some(text),
                 Pasted::Files(list) => runner.input.pasted_files = Some(list),
             }
+            runner.needs_redraw = true;
+        }
+        // A seleção do botão do meio que chegou: vai para o próximo quadro.
+        if let Ok(text) = runner.primary.pasted.try_recv() {
+            runner.input.primary_pasted = Some(text);
             runner.needs_redraw = true;
         }
         // Arquivos soltos por outro app: vão para o próximo quadro.
@@ -398,6 +417,8 @@ pub(crate) struct Runner {
     title: String,
     logo_held: bool,
     clipboard: Clipboard,
+    /// A seleção do botão do meio (`primary.rs`).
+    primary: Primary,
     qh: QueueHandle<Runner>,
     /// Acorda o laço (quando um texto colado termina de chegar).
     ping: Ping,
@@ -521,6 +542,24 @@ impl Runner {
         if let Some(request) = self.memory.paste_request.take() {
             let ping = self.ping.clone();
             self.clipboard.paste(request, move || ping.ping());
+        }
+        self.primary_requests();
+    }
+
+    /// O app publicou uma seleção ou pediu a do botão do meio neste quadro. Nada
+    /// acontece com `general.primary_selection = false`.
+    fn primary_requests(&mut self) {
+        let text = self.memory.primary_request.take();
+        let paste = std::mem::take(&mut self.memory.primary_paste_request);
+        if !self.config.general.primary_selection {
+            return;
+        }
+        if let Some(text) = text {
+            self.primary.set(&self.qh, text, self.last_serial);
+        }
+        if paste {
+            let ping = self.ping.clone();
+            self.primary.paste(move || ping.ping());
         }
     }
 
@@ -678,6 +717,7 @@ impl SeatHandler for Runner {
         capability: Capability,
     ) {
         self.clipboard.add_seat(qh, &seat);
+        self.primary.add_seat(qh, &seat);
         if capability == Capability::Keyboard && self.keyboard.is_none() {
             // Tecla segurada repete (o mesmo que apertar de novo).
             let repeat = Box::new(
@@ -944,6 +984,28 @@ impl DataSourceHandler for Runner {
 }
 
 delegate_registry!(Runner);
+
+// A seleção do botão do meio (`primary.rs`).
+impl PrimarySelectionDeviceHandler for Runner {
+    // Outro app selecionou algo: nada a fazer agora (só lemos no clique do meio).
+    fn selection(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &ZwpPrimarySelectionDeviceV1) {}
+}
+
+impl PrimarySelectionSourceHandler for Runner {
+    fn send_request(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &ZwpPrimarySelectionSourceV1,
+        _mime: String,
+        pipe: WritePipe,
+    ) {
+        self.primary.send(pipe);
+    }
+    fn cancelled(&mut self, _: &Connection, _: &QueueHandle<Self>, source: &ZwpPrimarySelectionSourceV1) {
+        self.primary.cancelled(source);
+    }
+}
 
 impl ProvidesRegistryState for Runner {
     fn registry(&mut self) -> &mut RegistryState {

@@ -7,8 +7,8 @@ mod xdg_shell;
 
 use smithay::{
     backend::renderer::utils::on_commit_buffer_handler,
-    delegate_compositor, delegate_data_device, delegate_output, delegate_seat, delegate_shm,
-    delegate_viewporter, delegate_xdg_decoration,
+    delegate_compositor, delegate_data_device, delegate_output, delegate_primary_selection, delegate_seat,
+    delegate_shm, delegate_viewporter, delegate_xdg_decoration,
     input::{Seat, SeatHandler, SeatState, pointer::CursorImageStatus},
     reexports::{
         wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode as DecorationMode,
@@ -29,6 +29,7 @@ use smithay::{
                 ClientDndGrabHandler, DataDeviceHandler, DataDeviceState, ServerDndGrabHandler,
                 set_data_device_focus,
             },
+            primary_selection::{PrimarySelectionHandler, PrimarySelectionState, set_primary_focus},
         },
         shell::xdg::{ToplevelSurface, decoration::XdgDecorationHandler},
         shm::{ShmHandler, ShmState},
@@ -100,7 +101,9 @@ impl SeatHandler for Clover {
     fn focus_changed(&mut self, seat: &Seat<Self>, focused: Option<&WlSurface>) {
         let dh = &self.display_handle;
         let client = focused.and_then(|s| dh.get_client(s.id()).ok());
-        set_data_device_focus(dh, seat, client);
+        set_data_device_focus(dh, seat, client.clone());
+        // A seleção do botão do meio também acompanha o foco do teclado.
+        set_primary_focus(dh, seat, client);
         self.dirty = true;
     }
 }
@@ -115,6 +118,14 @@ impl DataDeviceHandler for Clover {
     }
 }
 impl ClientDndGrabHandler for Clover {}
+
+/// A seleção do botão do meio (o texto selecionado num app, colado com o clique do
+/// meio em outro). O Smithay faz o protocolo; o clover só guarda o estado.
+impl PrimarySelectionHandler for Clover {
+    fn primary_selection_state(&self) -> &PrimarySelectionState {
+        &self.primary_selection_state
+    }
+}
 impl ServerDndGrabHandler for Clover {}
 
 impl OutputHandler for Clover {}
@@ -147,6 +158,7 @@ delegate_compositor!(Clover);
 delegate_shm!(Clover);
 delegate_seat!(Clover);
 delegate_data_device!(Clover);
+delegate_primary_selection!(Clover);
 delegate_output!(Clover);
 delegate_xdg_decoration!(Clover);
 delegate_viewporter!(Clover);

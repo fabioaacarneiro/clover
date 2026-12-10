@@ -229,6 +229,10 @@ DECSET...) nos comentários de `csi.rs`.
 
 Copiar e colar (todos os apps): `ui.copy(texto)` e `ui.request_paste()`; o texto
 colado chega em `ui.input().pasted` num quadro seguinte (`crates/clover-ui/src/clipboard.rs`).
+Seleção do botão do meio: `ui.set_primary(texto)` quando o usuário termina de selecionar
+e `ui.request_primary_paste()` no clique do meio; o texto chega em
+`ui.input().primary_pasted` (`crates/clover-ui/src/primary.rs`; nada acontece com
+`general.primary_selection = false`).
 Campo de senha: `ui.password_input(...)`.
 
 ### Fazer um app com o `clover-ui`

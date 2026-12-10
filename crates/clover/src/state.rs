@@ -68,6 +68,8 @@ pub struct Clover {
     // Só precisa existir: enquanto este campo vive, o protocolo fica anunciado aos apps.
     #[allow(dead_code)]
     pub viewporter_state: ViewporterState,
+    /// A seleção do botão do meio (ver `handlers/mod.rs`).
+    pub primary_selection_state: smithay::wayland::selection::primary_selection::PrimarySelectionState,
     /// Apps que pedem a tela acesa (idle-inhibit; ver `handlers/idle.rs`). Só
     /// guardado: o protocolo existe enquanto o estado existir.
     #[allow(dead_code)]
@@ -222,6 +224,13 @@ impl Clover {
         let output_manager_state = OutputManagerState::new_with_xdg_output::<Self>(&dh);
         let data_device_state = DataDeviceState::new::<Self>(&dh);
         let viewporter_state = ViewporterState::new::<Self>(&dh);
+        let primary_selection_state =
+            smithay::wayland::selection::primary_selection::PrimarySelectionState::new::<Self>(&dh);
+        // `general.primary_selection = false`: o protocolo some (vale a partir do próximo
+        // início; os apps já conectados ficam com o que tinham).
+        if !config.general.primary_selection {
+            dh.disable_global::<Self>(primary_selection_state.global());
+        }
         let idle_inhibit_state = smithay::wayland::idle_inhibit::IdleInhibitManagerState::new::<Self>(&dh);
         // ext-idle-notify (versão 2: também o aviso que ignora quem pede a tela acesa).
         dh.create_global::<Self, smithay::reexports::wayland_protocols::ext::idle_notify::v1::server::ext_idle_notifier_v1::ExtIdleNotifierV1, _>(2, ());
@@ -278,6 +287,7 @@ impl Clover {
             data_device_state,
             viewporter_state,
             idle_inhibit_state,
+            primary_selection_state,
             seat,
             config,
             mode,

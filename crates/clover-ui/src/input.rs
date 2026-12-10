@@ -105,6 +105,8 @@ pub struct Input {
     /// Arquivos que chegaram da área de transferência (depois de
     /// `ui.request_paste_files()`).
     pub pasted_files: Option<crate::file_list::FileList>,
+    /// Texto da seleção do botão do meio (depois de `ui.request_primary_paste()`).
+    pub primary_pasted: Option<String>,
     /// Outro app está arrastando arquivos por cima da janela (`pointer` segue a
     /// posição do arrasto).
     pub drag_over: bool,
@@ -126,6 +128,7 @@ impl Input {
         self.focus_changed = false;
         self.pasted = None;
         self.pasted_files = None;
+        self.primary_pasted = None;
         self.dropped_files = None;
     }
 }

@@ -129,6 +129,15 @@ pub fn word_at(grid: &Grid, point: Point) -> Selection {
     }
 }
 
+/// O texto que vira a seleção do botão do meio quando o usuário termina de
+/// selecionar. `None` = nada selecionado (um clique simples não apaga a seleção que
+/// outro app publicou).
+pub fn primary_text(selection: Option<Selection>, grid: &Grid) -> Option<String> {
+    let selection = selection.filter(|s| !s.is_empty())?;
+    let text = selection.text(grid);
+    if text.is_empty() { None } else { Some(text) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -184,5 +193,22 @@ mod tests {
         let word = word_at(t.grid(), point(0, 6));
         assert_eq!(word.text(t.grid()), "~/src/clover");
         assert!(word_at(t.grid(), point(0, 2)).is_empty());
+    }
+
+    #[test]
+    fn selecao_do_botao_do_meio() {
+        let mut t = Terminal::new(20, 1, 0, Colors::default());
+        t.feed(b"hello world");
+        let selected = Selection {
+            anchor: point(0, 0),
+            head: point(0, 4),
+        };
+        assert_eq!(primary_text(Some(selected), t.grid()).as_deref(), Some("hello"));
+        let click = Selection {
+            anchor: point(0, 3),
+            head: point(0, 3),
+        };
+        assert_eq!(primary_text(Some(click), t.grid()), None);
+        assert_eq!(primary_text(None, t.grid()), None);
     }
 }

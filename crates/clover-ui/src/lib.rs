@@ -36,6 +36,7 @@ mod hscroll;
 pub mod input;
 pub mod menus;
 mod panels;
+mod primary;
 pub mod ui;
 pub mod widgets;
 pub mod window;

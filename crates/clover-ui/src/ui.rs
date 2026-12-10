@@ -69,6 +69,9 @@ pub struct Memory {
     /// Pedidos à área de transferência neste quadro (a janela atende no fim).
     pub copy_request: Option<crate::clipboard::CopyRequest>,
     pub paste_request: Option<crate::clipboard::PasteRequest>,
+    /// Pedidos à seleção do botão do meio neste quadro (`primary.rs`).
+    pub primary_request: Option<String>,
+    pub primary_paste_request: bool,
     /// O menu suspenso aberto (só um por vez).
     pub open_dropdown: Option<Id>,
     /// Arquivos para arrastar para fora da janela (a janela começa o arrasto no fim
@@ -299,6 +302,18 @@ impl<'a> Ui<'a> {
     /// num quadro seguinte (nada chega se o que foi copiado não for arquivo).
     pub fn request_paste_files(&mut self) {
         self.mem.paste_request = Some(crate::clipboard::PasteRequest::Files);
+    }
+
+    /// Publica `text` como a seleção do botão do meio (chamar quando o usuário
+    /// termina de selecionar). Outros apps colam com o clique do meio.
+    pub fn set_primary(&mut self, text: &str) {
+        self.mem.primary_request = Some(text.to_string());
+    }
+
+    /// Pede a seleção do botão do meio: chega em `input().primary_pasted` num
+    /// quadro seguinte.
+    pub fn request_primary_paste(&mut self) {
+        self.mem.primary_paste_request = true;
     }
 
     /// A entrada deste quadro (teclas, mouse).

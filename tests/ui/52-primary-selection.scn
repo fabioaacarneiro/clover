@@ -1,0 +1,71 @@
+# Seleção do botão do meio entre dois terminais: o que se seleciona num cola com o
+# clique do meio no outro, separado da área de transferência (Ctrl+Shift+C/V).
+config return { panel = { enabled = false } }
+write terminal.lua return { font_size = 15, colors = { background = "#000000" } }
+write home/first.sh printf 'alpha beta\n'; exec sh
+exec clover-terminal -e sh first.sh
+sleep 2
+# "alpha" (colunas 0–4) e "beta" (colunas 6–9) na primeira linha (y 145–162, 9 px por
+# coluna desde x 190). Copia "alpha" e depois só seleciona "beta".
+move 200 153
+click
+click
+sleep 0.3
+send-key ctrl+shift+c
+move 250 153
+click
+click
+sleep 0.4
+
+# Segunda janela: Ctrl+Shift+V cola "alpha"; o clique do meio cola "beta".
+exec clover-terminal -e sh
+sleep 2
+shot two.png
+send-text echo
+send-key space
+send-key ctrl+shift+v
+sleep 0.3
+send-key space
+move 400 400
+middle-click
+sleep 0.5
+send-text >both.txt
+send-key Return
+sleep 0.5
+expect-file home/both.txt alpha
+expect-file home/both.txt beta
+
+# O app dono fechou: a seleção fica vazia (o clover não guarda cópia).
+send-text pkill -f first.sh
+send-key Return
+sleep 1
+send-text echo x
+send-key space
+middle-click
+sleep 0.5
+send-text >after.txt
+send-key Return
+sleep 0.5
+expect-file home/after.txt x
+expect-file-not home/after.txt beta
+
+# Desligada (`general.primary_selection = false`, relida em até 1 s): selecionar não
+# publica e o clique do meio não cola nada.
+rewrite-config return { panel = { enabled = false }, general = { primary_selection = false } }
+sleep 2.2
+write home/third.sh printf 'gamma delta\n'; exec sh
+exec clover-terminal -e sh third.sh
+sleep 2
+move 200 153
+click
+click
+sleep 0.3
+send-text echo y
+send-key space
+middle-click
+sleep 0.5
+send-text >off.txt
+send-key Return
+sleep 0.5
+expect-file home/off.txt y
+expect-file-not home/off.txt gamma

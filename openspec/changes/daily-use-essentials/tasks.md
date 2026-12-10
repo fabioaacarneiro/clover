@@ -154,7 +154,7 @@ sobe (D6), uma entrada no `CHANGELOG.md` e a subetapa marcada no `agents/PLAN.md
 
 ## 5. Seleção do botão do meio (subetapa 17.3)
 
-- [ ] 5.1 Compositor:
+- [x] 5.1 Compositor:
   - `PrimarySelectionState` e handler em `handlers/`;
   - `set_primary_focus` ao lado de `set_data_device_focus`;
   - só criado com `general.primary_selection` verdadeiro na partida.
@@ -169,7 +169,7 @@ sobe (D6), uma entrada no `CHANGELOG.md` e a subetapa marcada no `agents/PLAN.md
 
   Verificar: testes de unidade do campo de texto (seleção publica; colagem insere na
   posição).
-- [ ] 5.3 `clover-terminal` publica a seleção do mouse e cola com o clique do meio pelo
+- [x] 5.3 `clover-terminal` publica a seleção do mouse e cola com o clique do meio pelo
   caminho do bracketed paste. Verificar: teste de unidade da colagem com e sem bracketed
   paste.
 - [ ] 5.4 Criar o cenário `tests/ui/52-primary-selection.scn`: duas janelas

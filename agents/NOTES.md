@@ -34,6 +34,12 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   isso a captura (`shot`) desenha na hora em vez de esperar o evento.
 - Mover janela maximizada: só restaura depois de arrastar de verdade (4 px); senão o
   duplo clique na barra quebra.
+- Num cenário, uma janela nova que abre por baixo da seta parada **não** recebe os
+  cliques: o foco do mouse só muda quando a seta se mexe. Ponha um `move` antes do
+  clique (achado no `52-primary-selection`: o clique do meio ia para a janela de trás).
+- `expect-file-not` exige que o arquivo exista: para "nada aconteceu", escreva algo
+  antes (`write home/system.log start`) ou use um comando que sempre cria o arquivo
+  (`echo x ... >saida.txt`).
 
 ## Teclado e mouse (lições da revisão v0.1.4)
 - `KeyboardHandle::input` com `FilterResult::Intercept` **não** entrega a tecla nem a

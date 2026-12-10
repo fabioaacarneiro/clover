@@ -68,6 +68,9 @@ struct TerminalApp {
     /// Pedidos à área de transferência (atendidos no fim do quadro, pelo `Ui`).
     copy_request: Option<String>,
     paste_request: bool,
+    /// Seleção do botão do meio: o texto a publicar e o pedido de colar.
+    primary_request: Option<String>,
+    primary_paste_request: bool,
 }
 
 impl TerminalApp {
@@ -102,6 +105,8 @@ impl TerminalApp {
             last_click: None,
             copy_request: None,
             paste_request: false,
+            primary_request: None,
+            primary_paste_request: false,
         }
     }
 
@@ -240,21 +245,29 @@ impl TerminalApp {
     }
 
     /// Seleção de texto: apertar e arrastar seleciona; duplo clique pega a palavra;
-    /// um clique simples desfaz a seleção.
+    /// um clique simples desfaz a seleção. O que fica selecionado vira a seleção do
+    /// botão do meio; o clique do meio cola a seleção (deste ou de outro app).
     fn select_with_mouse(&mut self, input: &Input, (col, row): (usize, usize)) {
         let line = selection::absolute_row(self.terminal.grid(), row, self.scroll);
         let point = Point { line, col };
         for event in &input.buttons {
-            if event.button != MouseButton::Left {
-                continue;
-            }
-            if event.pressed {
-                self.start_selection(point);
-            } else {
-                self.selecting = false;
-                if self.selection.is_some_and(|s| s.is_empty()) {
-                    self.selection = None;
+            match (event.button, event.pressed) {
+                (MouseButton::Left, true) => {
+                    self.start_selection(point);
+                    // Duplo clique: a palavra já está selecionada.
+                    if !self.selecting {
+                        self.publish_primary();
+                    }
                 }
+                (MouseButton::Left, false) => {
+                    self.selecting = false;
+                    self.publish_primary();
+                    if self.selection.is_some_and(|s| s.is_empty()) {
+                        self.selection = None;
+                    }
+                }
+                (MouseButton::Middle, true) => self.primary_paste_request = true,
+                _ => {}
             }
         }
         if self.selecting
@@ -262,6 +275,13 @@ impl TerminalApp {
             && let Some(selection) = &mut self.selection
         {
             selection.head = point;
+        }
+    }
+
+    /// Publica o texto selecionado como a seleção do botão do meio.
+    fn publish_primary(&mut self) {
+        if let Some(text) = selection::primary_text(self.selection, self.terminal.grid()) {
+            self.primary_request = Some(text);
         }
     }
 
@@ -368,7 +388,8 @@ impl TerminalApp {
 }
 
 impl TerminalApp {
-    /// Copiar e colar: os pedidos deste quadro e o texto colado que chegou.
+    /// Copiar e colar (e a seleção do botão do meio): os pedidos deste quadro e o
+    /// texto colado que chegou.
     fn clipboard(&mut self, ui: &mut Ui, input: &Input) {
         if let Some(text) = self.copy_request.take() {
             ui.copy(&text);
@@ -376,7 +397,14 @@ impl TerminalApp {
         if std::mem::take(&mut self.paste_request) {
             ui.request_paste();
         }
-        if let Some(text) = &input.pasted {
+        if let Some(text) = self.primary_request.take() {
+            ui.set_primary(&text);
+        }
+        if std::mem::take(&mut self.primary_paste_request) {
+            ui.request_primary_paste();
+        }
+        // Os dois colam do mesmo jeito (com os marcadores do bracketed paste).
+        for text in [&input.pasted, &input.primary_pasted].into_iter().flatten() {
             self.scroll = 0;
             self.send(keys::paste_bytes(text, self.terminal.modes.bracketed_paste));
         }

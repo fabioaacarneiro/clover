@@ -2,6 +2,20 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.14.4 — 2026-12-10
+Seleção do botão do meio (subetapa 17.3, parte do protocolo e do terminal).
+- O clover oferece o protocolo **primary selection**: o texto selecionado num app cola
+  com o **clique do meio** em outro, separado da área de transferência (Ctrl+C/Ctrl+V).
+  Quando o app dono fecha, a seleção fica vazia.
+- **`clover-terminal`**: o que se seleciona com o mouse (arrastar ou duplo clique) vira a
+  seleção; o clique do meio cola, com os marcadores do bracketed paste quando o programa
+  pede (nvim).
+- **`clover-ui`**: `ui.set_primary(texto)`, `ui.request_primary_paste()` e
+  `Input::primary_pasted` para os apps.
+- `general.primary_selection = false` desliga: os apps do clover param em até 1 s e o
+  protocolo some no próximo início do clover.
+- Ainda não: os campos de texto do `clover-ui` (não têm cursor nem seleção).
+
 ## v0.14.3 — 2026-12-10
 Apagar a tela e suspender por inatividade (subetapa 17.2).
 - **Monitores apagam** depois de `power.*.screen_off` minutos sem teclado nem mouse
