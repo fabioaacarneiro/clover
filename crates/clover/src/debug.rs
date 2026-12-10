@@ -258,6 +258,11 @@ impl Clover {
                 Err(_) => tracing::warn!("debug: scroll needs a number"),
             },
             "key-down" => self.debug_key_down(arg),
+            // `idle-for 600`: finge 600 s sem teclado nem mouse (apagar, suspender).
+            "idle-for" => match arg.trim().parse::<u64>() {
+                Ok(seconds) => self.debug_idle_for(seconds),
+                Err(_) => tracing::warn!("debug: idle-for needs a number of seconds"),
+            },
             // Teclas pelo caminho de verdade (atalhos, tela bloqueada...): `press`
             // aperta e solta; `hold` só aperta (a repetição das teclas de volume);
             // `unhold` solta.

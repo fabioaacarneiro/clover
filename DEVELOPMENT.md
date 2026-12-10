@@ -76,6 +76,7 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 | `volume_flyout.rs` | O controle de volume que abre acima do painel. |
 | `hardware_keys.rs` | As teclas de som, mídia e brilho do teclado e a repetição ao segurá-las. |
 | `osd.rs` | O aviso na tela (OSD) do volume e do brilho, no canto de cima à esquerda. |
+| `idle.rs` | Inatividade: apagar os monitores e suspender depois dos tempos de `power.*`. Os protocolos dos apps (idle-inhibit, ext-idle-notify) ficam em `handlers/idle.rs`. |
 | `outputs.rs` | Regras dos monitores sem hardware (resolução, posição, mouse dentro das telas). |
 | `cursor.rs` | A seta do mouse na sessão de verdade. |
 | `xwayland.rs` | Apps X11: inicia o `xwayland-satellite` e passa o `DISPLAY` aos apps. |
@@ -310,6 +311,11 @@ O brilho usa o `brightnessctl` (o usuário precisa poder mudar o brilho: grupo `
 ou a regra do udev do próprio pacote) e as teclas de mídia, o `playerctl`. Sem eles,
 as teclas não fazem nada (o `tools/install.sh` instala os dois).
 
+Inatividade (`power`): os monitores apagam depois de `screen_off` minutos sem teclado
+nem mouse e o computador bloqueia e suspende depois de `sleep` minutos (`plugged_in`
+na tomada, `on_battery` na bateria; 0 = nunca). Um app que pede a tela acesa
+(idle-inhibit: players de vídeo) segura os dois enquanto estiver visível.
+
 O modelo completo, com todas as opções comentadas, está em
 [`crates/clover-config/src/config_reference.lua`](crates/clover-config/src/config_reference.lua).
 
@@ -388,6 +394,7 @@ release-keys            # solta todas (o que a janela do --winit faz ao perder o
 press XF86AudioMute     # aperta e solta pelo caminho de uma tecla de verdade (atalhos, bloqueio)
 hold XF86AudioLowerVolume   # segura (as teclas de volume e brilho repetem) ...
 unhold XF86AudioLowerVolume # ... e solta
+idle-for 300            # finge 300 s sem teclado nem mouse (apagar a tela, suspender)
 action maximize toggle  # roda uma ação de atalho (mesmo texto do config.lua)
 rewrite-config return { ... }   # troca o config.lua no meio (testa a recarga)
 type ble                # digita no menu Iniciar aberto

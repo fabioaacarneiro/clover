@@ -260,11 +260,9 @@ impl Clover {
         match item {
             PopupItem::AccountSettings => self.spawn("clover-settings users"),
             PopupItem::Lock => self.lock_screen(),
-            PopupItem::Sleep => {
-                // Bloqueia antes de suspender (ao acordar, pede a senha).
-                self.lock_screen();
-                self.spawn("systemctl suspend");
-            }
+            // Bloqueia antes de suspender (ao acordar, pede a senha). Pelo
+            // `clover-system`: no modo de teste só anota, nunca suspende a máquina.
+            PopupItem::Sleep => self.suspend_now(),
             PopupItem::ShutDown => self.spawn("systemctl poweroff"),
             PopupItem::Restart => self.spawn("systemctl reboot"),
             PopupItem::SignOut => self.loop_signal.stop(),

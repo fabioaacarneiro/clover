@@ -68,6 +68,8 @@ pub struct Head {
     waiting_vblank: bool,
     /// Quando o último quadro foi entregue (para perceber um vblank perdido).
     queued_at: Instant,
+    /// O monitor foi desligado por inatividade (ver `idle.rs`).
+    powered_off: bool,
 }
 
 pub struct DrmBackend {
@@ -300,6 +302,7 @@ impl DrmBackend {
             global,
             waiting_vblank: false,
             queued_at: Instant::now(),
+            powered_off: false,
         })
     }
 
@@ -578,6 +581,24 @@ fn restart_head(head: &mut Head) {
     }
 }
 
+/// Desliga o monitor: o `clear` do Smithay tira a imagem do conector (o monitor
+/// entra em espera, como o DPMS).
+fn power_off_head(head: &mut Head) {
+    if let Err(e) = head.compositor.clear() {
+        tracing::warn!("{}: power off: {e}", head.name);
+    }
+    head.waiting_vblank = false;
+    head.powered_off = true;
+}
+
+/// Liga o monitor de novo: o próximo quadro é desenhado inteiro e reconfigura o modo.
+fn power_on_head(head: &mut Head) {
+    if let Err(e) = head.compositor.reset_state() {
+        tracing::warn!("{}: power on: {e}", head.name);
+    }
+    head.powered_off = false;
+}
+
 /// Desenha um quadro em cada monitor que não está esperando o vblank.
 pub fn render(data: &mut CalloopData) {
     let CalloopData { state, backend } = data;
@@ -588,6 +609,16 @@ pub fn render(data: &mut CalloopData) {
     let DrmBackend { heads, renderer, .. } = &mut **drm;
     let mut all_drawn = true;
     for head in heads.iter_mut() {
+        // Inatividade: desliga o monitor (e não desenha nada) até alguém mexer.
+        if state.idle.screen_off {
+            if !head.powered_off {
+                power_off_head(head);
+            }
+            continue;
+        }
+        if head.powered_off {
+            power_on_head(head);
+        }
         if head.waiting_vblank {
             all_drawn = false;
             continue;

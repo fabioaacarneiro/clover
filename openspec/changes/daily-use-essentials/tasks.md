@@ -104,7 +104,7 @@ sobe (D6), uma entrada no `CHANGELOG.md` e a subetapa marcada no `agents/PLAN.md
 
 ## 4. Inatividade: apagar, suspender e protocolos (subetapa 17.2)
 
-- [ ] 4.1 Criar `idle.rs`:
+- [x] 4.1 Criar `idle.rs`:
   - `last_activity`, `screen_off` e `idle_offset`;
   - função pura `idle_decision(idle_secs, prazos, on_battery, inhibited, greeter)`;
   - tique de 1 s do calloop;
@@ -113,7 +113,7 @@ sobe (D6), uma entrada no `CHANGELOG.md` e a subetapa marcada no `agents/PLAN.md
 
   Verificar: testes de `idle_decision` (prazo 0, sleep < screen, bateria × tomada, greeter
   não suspende).
-- [ ] 4.2 Apagar e acender:
+- [x] 4.2 Apagar e acender:
   - DRM: `DrmCompositor::clear()` em cada saída e, ao acordar, `reset_state()` e um quadro
     completo;
   - winit e headless: quadro preto com `screen_off`;
@@ -121,17 +121,17 @@ sobe (D6), uma entrada no `CHANGELOG.md` e a subetapa marcada no `agents/PLAN.md
     movimento acorda sem mover o ponteiro.
 
   Verificar: cenário 48 (tarefa 4.6).
-- [ ] 4.3 Suspender por inatividade com `lock()` e depois `clover_system::power::suspend()`,
+- [x] 4.3 Suspender por inatividade com `lock()` e depois `clover_system::power::suspend()`,
   e trocar o Sleep do menu Iniciar (`start_menu.rs`) para a mesma função. Verificar: o
   cenário 48 mostra `suspend` no `system.log` e a tela bloqueada; o cenário atual do menu
   Iniciar continua passando.
-- [ ] 4.4 Adicionar o protocolo `idle-inhibit` (`IdleInhibitManagerState` e handler em
+- [x] 4.4 Adicionar o protocolo `idle-inhibit` (`IdleInhibitManagerState` e handler em
   `handlers/idle_inhibit.rs`):
   - "inibido" = algum inibidor com superfície visível, olhado a cada tique;
   - o `clover-testclient` ganha `--inhibit-idle`.
 
   Verificar: cenário 48 com o testclient inibindo; minimizar e o prazo vale de novo.
-- [ ] 4.5 Escrever à mão o `ext-idle-notify` em `handlers/idle_notify.rs` (D-a do design):
+- [x] 4.5 Escrever à mão o `ext-idle-notify` em `handlers/idle_notify.rs` (D-a do design):
   - lista de avisos com prazo em ms, `idled`/`resumed`;
   - pedidos v1 respeitam inibidor, v2 (`input_idle`) não;
   - `Timer` para o próximo prazo.
@@ -139,7 +139,7 @@ sobe (D6), uma entrada no `CHANGELOG.md` e a subetapa marcada no `agents/PLAN.md
   Verificar: um teste com um cliente Wayland mínimo no próprio teste, ou cenário com
   `swayidle -w timeout 1 'touch $HOME/idled'` quando o `swayidle` existir (o cenário pula
   com aviso se não houver), e testes puros do cálculo do próximo prazo.
-- [ ] 4.6 Criar:
+- [x] 4.6 Criar:
   - o comando de depuração `idle-for SEGUNDOS`, documentado na docstring do
     `tools/ui-test.py` e no `DEVELOPMENT.md`;
   - o cenário `tests/ui/48-idle.scn`: `idle-for 600` → `shot` preto; `move` → tela volta
@@ -147,7 +147,7 @@ sobe (D6), uma entrada no `CHANGELOG.md` e a subetapa marcada no `agents/PLAN.md
     `suspend` no log e tela bloqueada; com `--inhibit-idle`, nada apaga.
 
   Verificar: o cenário passa e as capturas foram conferidas.
-- [ ] 4.7 Fechar a 17.2: `tools/check.sh` passando, versão 0.14.3, `CHANGELOG.md`,
+- [x] 4.7 Fechar a 17.2: `tools/check.sh` passando, versão 0.14.3, `CHANGELOG.md`,
   `PLAN.md`/`COMPLETED.md` e commit `Apagar a tela e suspender por inatividade (v0.14.3)`.
   Pedir ao usuário que teste o apagar e o acordar na sessão de verdade (DRM), que o
   headless não cobre. Verificar: `tools/check.sh` com saída 0 e `git log -1`.

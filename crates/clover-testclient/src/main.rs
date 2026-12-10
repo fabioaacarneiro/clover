@@ -5,6 +5,11 @@
 //! layer-shell (como uma barra, um aviso ou um lançador), com:
 //! `--anchor top,bottom,left,right` (as bordas onde prende), `--exclusive N` (pontos
 //! reservados na borda: as janelas não ficam embaixo) e `--keyboard exclusive|on_demand`.
+//!
+//! Inatividade (ver `idle.rs`): `--inhibit-idle` pede a tela acesa; `--idle-notify MS`
+//! escreve `idled`/`resumed` na saída padrão.
+
+mod idle;
 
 use std::time::Duration;
 
@@ -56,7 +61,7 @@ impl Shell {
     }
 }
 
-struct App {
+pub struct App {
     registry_state: RegistryState,
     output_state: OutputState,
     shm: Shm,
@@ -112,6 +117,14 @@ fn main() {
         }
     };
     shell.commit();
+    // Guardados até o fim: soltar o objeto não o destrói, mas deixa claro que vivem
+    // enquanto o app vive.
+    let _inhibitor = std::env::args()
+        .any(|a| a == "--inhibit-idle")
+        .then(|| idle::inhibit(&globals, &qh, shell.wl_surface()));
+    let _notification = arg("--idle-notify")
+        .and_then(|ms| ms.parse().ok())
+        .map(|ms| idle::notify(&globals, &qh, ms));
 
     let pool = SlotPool::new((w * h * 4) as usize, &shm).expect("pool de memória");
     let mut app = App {

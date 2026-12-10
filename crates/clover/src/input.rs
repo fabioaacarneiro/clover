@@ -147,6 +147,14 @@ impl Clover {
         let Some(keyboard) = self.seat.get_keyboard() else {
             return;
         };
+        self.idle_activity();
+        // Tela apagada: a tecla só acende os monitores (nem atalho nem app recebem;
+        // a soltura dela também é engolida).
+        if self.idle.screen_off && state == KeyState::Pressed {
+            self.set_screen_off(false);
+            self.suppressed_keys.insert(code.raw());
+            return;
+        }
         let serial = SERIAL_COUNTER.next_serial();
         // O filtro decide: a tecla vira atalho (Intercept) ou vai para o app (Forward).
         let action = keyboard.input::<Action, _>(self, code, state, serial, time, |clover, mods, handle| {
@@ -353,6 +361,13 @@ impl Clover {
     }
 
     pub fn pointer_moved(&mut self, pos: Point<f64, Logical>, time: u32) {
+        self.idle_activity();
+        // Tela apagada: mexer o mouse só acende os monitores; a seta fica onde estava
+        // (nada de passar por cima de botões no escuro).
+        if self.idle.screen_off {
+            self.set_screen_off(false);
+            return;
+        }
         self.pointer_location = pos;
         // Na sessão de verdade quem desenha a seta é o clover (num quadro novo): sem isto
         // ela só andaria quando outra coisa pedisse desenho, aos saltos. A seta vai no
@@ -445,6 +460,14 @@ impl Clover {
         };
         let serial = SERIAL_COUNTER.next_serial();
         self.logo_tap = false;
+        self.idle_activity();
+        // Tela apagada: o clique só acende os monitores (o apertar e o soltar não
+        // chegam a nenhum app nem a botão nenhum).
+        if self.idle.screen_off && state == ButtonState::Pressed {
+            self.set_screen_off(false);
+            self.swallowed_button = Some(button);
+            return;
+        }
 
         // Com algo do clover aberto (menu Iniciar, painel de volume, calendário...), o
         // clique é dele: dentro, usa; fora, só fecha. O app embaixo não recebe nem o
@@ -682,6 +705,11 @@ impl Clover {
         let Some(pointer) = self.seat.get_pointer() else {
             return;
         };
+        self.idle_activity();
+        if self.idle.screen_off {
+            self.set_screen_off(false);
+            return;
+        }
         // Quanto rolou na vertical; rodinhas que só mandam "cliques" valem 15 por clique.
         let vertical = scroll.vertical.distance();
         // Rodinha no ícone do volume ou no controle: sobe/desce o volume.

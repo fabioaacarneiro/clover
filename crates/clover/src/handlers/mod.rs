@@ -1,6 +1,7 @@
 //! Respostas aos protocolos Wayland.
 
 mod dmabuf;
+pub mod idle;
 pub mod layer_shell;
 mod xdg_shell;
 

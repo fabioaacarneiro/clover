@@ -156,8 +156,14 @@ pub fn render_output(
         flipped,
         with_cursor,
     } = t;
-    let clear = state.config.theme.colors.desktop.to_f32();
-    let elements = state.elements_for_output(renderer, output, with_cursor);
+    // Tela apagada por inatividade: um quadro preto (no `--winit` e no headless; na
+    // sessão de verdade o monitor é desligado, ver `backend/drm.rs`).
+    let (clear, elements) = if state.idle.screen_off {
+        ([0.0, 0.0, 0.0, 1.0], Vec::new())
+    } else {
+        let clear = state.config.theme.colors.desktop.to_f32();
+        (clear, state.elements_for_output(renderer, output, with_cursor))
+    };
     let shot = state.screenshot_request.take();
     // Captura: desenha o quadro inteiro (sem aproveitar o anterior) para ler tudo.
     let age = if shot.is_some() { 0 } else { age };

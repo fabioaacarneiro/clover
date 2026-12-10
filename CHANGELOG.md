@@ -2,6 +2,25 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.14.3 — 2026-12-10
+Apagar a tela e suspender por inatividade (subetapa 17.2).
+- **Monitores apagam** depois de `power.*.screen_off` minutos sem teclado nem mouse
+  (padrões: 10 na tomada, 5 na bateria) e o computador **bloqueia e suspende** depois de
+  `power.*.sleep` minutos (30 e 15). 0 = nunca. Na sessão de verdade o monitor é
+  desligado; no `--winit`, a imagem fica preta.
+- **Acordar**: qualquer tecla, clique, rodinha ou movimento acende os monitores; a
+  tecla ou o clique que acordou não chega aos apps nem aciona atalhos, e a seta fica
+  onde estava.
+- **Apps que pedem a tela acesa** (protocolo idle-inhibit: players de vídeo, chamadas)
+  seguram o apagar e o suspender enquanto estiverem visíveis.
+- **Aviso de inatividade para os apps** (ext-idle-notify, versões 1 e 2): o `swayidle`
+  e parecidos funcionam.
+- O **Sleep do menu Iniciar** passa pelo `clover-system` (nos testes, só anota; antes
+  rodava o `systemctl suspend` de verdade).
+- Na tela de login os monitores apagam, mas nada suspende.
+- Comando de teste `idle-for SEGUNDOS`; o `clover-testclient` ganhou `--inhibit-idle`
+  e `--idle-notify MS`.
+
 ## v0.14.2 — 2026-12-10
 Teclas de som, mídia e brilho com o aviso na tela do Windows 10 (subetapa 17.1, plano
 `openspec/changes/daily-use-essentials`).

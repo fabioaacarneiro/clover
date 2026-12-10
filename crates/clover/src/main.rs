@@ -46,6 +46,7 @@ mod float_ops;
 mod grabs;
 mod handlers;
 mod hardware_keys;
+mod idle;
 mod input;
 mod list_render;
 mod lock;
@@ -159,6 +160,7 @@ fn run(kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
     let display: Display<Clover> = Display::new()?;
     let mut state = Clover::new(&mut event_loop, display, config);
     state.greeter = greeter;
+    state.start_idle_timer();
     let mut data = CalloopData {
         state,
         backend: Backend::None,

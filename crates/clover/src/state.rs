@@ -68,6 +68,10 @@ pub struct Clover {
     // Só precisa existir: enquanto este campo vive, o protocolo fica anunciado aos apps.
     #[allow(dead_code)]
     pub viewporter_state: ViewporterState,
+    /// Apps que pedem a tela acesa (idle-inhibit; ver `handlers/idle.rs`). Só
+    /// guardado: o protocolo existe enquanto o estado existir.
+    #[allow(dead_code)]
+    pub idle_inhibit_state: smithay::wayland::idle_inhibit::IdleInhibitManagerState,
     pub seat: Seat<Clover>,
 
     pub config: Config,
@@ -182,6 +186,12 @@ pub struct Clover {
     pub osd_timer_running: bool,
     /// Uma tecla de volume ou brilho segurada (ver `hardware_keys.rs`).
     pub key_repeat: Option<crate::hardware_keys::KeyRepeat>,
+    /// Inatividade: apagar a tela e suspender (ver `idle.rs`).
+    pub idle: crate::idle::IdleState,
+    /// As superfícies cujos apps pedem a tela acesa.
+    pub idle_inhibitors: Vec<WlSurface>,
+    /// Os avisos de inatividade pedidos pelos apps (ext-idle-notify).
+    pub idle_notifications: Vec<crate::handlers::idle::IdleNotification>,
 }
 
 /// Dados de cada cliente Wayland.
@@ -212,6 +222,9 @@ impl Clover {
         let output_manager_state = OutputManagerState::new_with_xdg_output::<Self>(&dh);
         let data_device_state = DataDeviceState::new::<Self>(&dh);
         let viewporter_state = ViewporterState::new::<Self>(&dh);
+        let idle_inhibit_state = smithay::wayland::idle_inhibit::IdleInhibitManagerState::new::<Self>(&dh);
+        // ext-idle-notify (versão 2: também o aviso que ignora quem pede a tela acesa).
+        dh.create_global::<Self, smithay::reexports::wayland_protocols::ext::idle_notify::v1::server::ext_idle_notifier_v1::ExtIdleNotifierV1, _>(2, ());
         let mut seat_state = SeatState::new();
         let mut seat: Seat<Self> = seat_state.new_wl_seat(&dh, "seat0");
 
@@ -264,6 +277,7 @@ impl Clover {
             seat_state,
             data_device_state,
             viewporter_state,
+            idle_inhibit_state,
             seat,
             config,
             mode,
@@ -321,6 +335,9 @@ impl Clover {
             osd: None,
             osd_timer_running: false,
             key_repeat: None,
+            idle: crate::idle::IdleState::new(),
+            idle_inhibitors: Vec::new(),
+            idle_notifications: Vec::new(),
         }
     }
 

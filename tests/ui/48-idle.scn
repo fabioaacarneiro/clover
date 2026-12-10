@@ -1,0 +1,71 @@
+# Inatividade: apagar a tela e suspender. Sistema "falso": na bateria, então valem
+# `power.on_battery` (padrões: apagar em 5 min, suspender em 15). `idle-for N` finge
+# N segundos sem teclado nem mouse. A janela A (vermelha) pede o aviso de 2 s
+# (ext-idle-notify) e escreve "idled"/"resumed" em ~/idle.txt; o X dela fica em 817,230.
+write home/system.log start
+exec clover-testclient --title A --color AA0000 --size 400x300 --idle-notify 2000 > "$HOME/idle.txt"
+sleep 1.0
+shot on.png
+expect on.png 640 400 AA0000
+
+# O aviso do app: "idled" depois de 2 s parado, "resumed" ao mexer o mouse.
+sleep 2.5
+expect-file home/idle.txt idled
+move 100 100
+sleep 0.5
+expect-file home/idle.txt resumed
+
+# 299 s: ainda acesa. 300 s: os monitores apagam (quadro preto, até o painel).
+idle-for 299
+sleep 0.3
+shot still-on.png
+expect still-on.png 640 400 AA0000
+idle-for 1
+sleep 0.3
+shot off.png
+expect off.png 640 400 000000
+expect off.png 20 780 000000
+
+# A tecla que acorda só acende: o atalho dela (volume +2%) não roda.
+press XF86AudioRaiseVolume
+sleep 0.4
+shot woke.png
+expect woke.png 640 400 AA0000
+expect-file-not home/system.log set-volume
+
+# O clique que acorda também só acende: o X embaixo do mouse não fecha a janela.
+move 817 230
+idle-for 300
+sleep 0.3
+click
+sleep 0.4
+shot click.png
+expect click.png 640 400 AA0000
+
+# Um app visível pedindo a tela acesa (B, verde): nada apaga nem suspende.
+exec clover-testclient --title B --color 00AA00 --size 400x300 --inhibit-idle
+sleep 1.0
+idle-for 900
+sleep 0.3
+shot inhibited.png
+expect inhibited.png 640 400 00AA00
+expect-file-not home/system.log systemctl suspend
+
+# Minimizado, ele deixa de valer, e os prazos contam a partir dali (não apaga na hora).
+action minimize
+sleep 1.3
+shot minimized.png
+expect minimized.png 640 400 AA0000
+idle-for 300
+sleep 0.3
+shot off-again.png
+expect off-again.png 640 400 000000
+
+# 15 min: bloqueia e suspende (no teste, só a linha no log). A tela de bloqueio
+# aparece acesa.
+move 300 300
+idle-for 900
+sleep 0.5
+expect-file home/system.log systemctl suspend
+shot locked.png
+expect locked.png 640 600 0063B1

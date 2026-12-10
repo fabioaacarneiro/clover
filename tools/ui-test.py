@@ -40,7 +40,8 @@ Linhas do cenário:
                                   quando a janela do --winit perde o foco; press NOME =
                                   apertar e soltar pelo caminho de uma tecla de verdade
                                   (atalhos, tela bloqueada), ex.: press XF86AudioMute;
-                                  hold NOME / unhold NOME = segurar e soltar)
+                                  hold NOME / unhold NOME = segurar e soltar;
+                                  idle-for 300 = fingir 300 s sem teclado nem mouse)
 """
 import os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
