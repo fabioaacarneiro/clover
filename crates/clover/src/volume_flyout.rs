@@ -8,6 +8,7 @@ use smithay::{
     utils::{Logical, Point, Rectangle},
 };
 
+use crate::popups::Popup;
 use crate::render::CloverElement;
 use crate::state::Clover;
 
@@ -26,31 +27,28 @@ pub fn volume_at(x: f64) -> f32 {
 }
 
 impl Clover {
+    /// O controle de volume, se for ele o painel aberto.
+    fn volume_flyout_mut(&mut self) -> Option<&mut VolumeFlyout> {
+        match self.popup.as_mut() {
+            Some(Popup::Volume(flyout)) => Some(flyout),
+            _ => None,
+        }
+    }
+
     pub fn toggle_volume_flyout(&mut self) {
-        if self.volume_flyout.take().is_some() {
-            self.dirty = true;
+        if self.volume_flyout_mut().is_some() {
+            self.close_popups();
             return;
         }
-        let work = self.work_area_at(self.pointer_location);
-        let x = work.loc.x + work.size.w - WIDTH;
-        let y = match self.config.panel.position {
-            clover_config::PanelPosition::Top => work.loc.y,
-            _ => work.loc.y + work.size.h - HEIGHT,
-        };
-        let area = Rectangle::new((x, y).into(), (WIDTH, HEIGHT).into());
-        self.volume_flyout = Some(VolumeFlyout {
+        self.close_popups();
+        let area = self.popup_area_at_right(WIDTH, HEIGHT);
+        self.popup = Some(Popup::Volume(VolumeFlyout {
             area,
             dragging: false,
             mute_hover: false,
             drawn: None,
-        });
+        }));
         self.dirty = true;
-    }
-
-    pub fn over_volume_flyout(&self, p: Point<f64, Logical>) -> bool {
-        self.volume_flyout
-            .as_ref()
-            .is_some_and(|f| f.area.to_f64().contains(p))
     }
 
     /// Muda o volume (já mostra o novo; o `wpctl` roda em segundo plano).
@@ -61,7 +59,7 @@ impl Clover {
         self.dirty = true;
     }
 
-    fn toggle_mute(&mut self) {
+    pub fn toggle_mute(&mut self) {
         if let Some((value, muted)) = self.system.volume {
             self.system.volume = Some((value, !muted));
             std::thread::spawn(clover_system::audio::toggle_mute);
@@ -78,16 +76,14 @@ impl Clover {
         self.set_volume(value + step);
     }
 
-    /// Clique com o controle aberto. Fora dele, fecha.
-    pub fn volume_flyout_press(&mut self, p: Point<f64, Logical>) {
-        let Some(flyout) = self.volume_flyout.as_mut() else {
-            return;
-        };
-        if !flyout.area.to_f64().contains(p) {
-            self.volume_flyout = None;
-            self.dirty = true;
+    /// Clique dentro do controle aberto (o de fora quem trata é `popup_press`).
+    pub fn volume_flyout_press(&mut self, p: Point<f64, Logical>, button: u32) {
+        if button != crate::input::BTN_LEFT {
             return;
         }
+        let Some(flyout) = self.volume_flyout_mut() else {
+            return;
+        };
         let x = p.x - flyout.area.loc.x as f64;
         let y = p.y - flyout.area.loc.y as f64;
         let [mx, my, mw, mh] = MUTE;
@@ -100,24 +96,26 @@ impl Clover {
     }
 
     pub fn volume_flyout_release(&mut self) {
-        if let Some(flyout) = self.volume_flyout.as_mut() {
+        if let Some(flyout) = self.volume_flyout_mut() {
             flyout.dragging = false;
         }
     }
 
     pub fn volume_flyout_motion(&mut self, p: Point<f64, Logical>) {
-        let Some(flyout) = self.volume_flyout.as_mut() else {
+        let Some(flyout) = self.volume_flyout_mut() else {
             return;
         };
         let x = p.x - flyout.area.loc.x as f64;
         let y = p.y - flyout.area.loc.y as f64;
         let [mx, my, mw, mh] = MUTE;
         let hover = x >= mx as f64 && x < (mx + mw) as f64 && y >= my as f64 && y < (my + mh) as f64;
-        if hover != flyout.mute_hover {
-            flyout.mute_hover = hover;
+        let hover_changed = hover != flyout.mute_hover;
+        flyout.mute_hover = hover;
+        let dragging = flyout.dragging;
+        if hover_changed {
             self.dirty = true;
         }
-        if flyout.dragging {
+        if dragging {
             self.set_volume(volume_at(x));
         }
     }
@@ -131,13 +129,13 @@ impl Clover {
         let (value, muted) = self.system.volume.unwrap_or((0.0, false));
         let percent = (value * 100.0).round().min(100.0) as u8;
         let Clover {
-            volume_flyout,
+            popup,
             text,
             config,
             theme_generation,
             ..
         } = self;
-        let Some(flyout) = volume_flyout.as_mut() else {
+        let Some(Popup::Volume(flyout)) = popup.as_mut() else {
             return;
         };
         let key = format!(

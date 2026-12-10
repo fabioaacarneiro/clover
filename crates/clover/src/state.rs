@@ -136,14 +136,20 @@ pub struct Clover {
     pub wallpaper: crate::wallpaper::WallpaperCache,
     /// Rede, Bluetooth, volume e bateria (lidos em segundo plano).
     pub system: clover_system::Status,
-    /// O controle de volume do painel (aberto).
-    pub volume_flyout: Option<crate::volume_flyout::VolumeFlyout>,
+    /// O painel aberto a partir do painel (volume, rede, bateria, menus, Central de
+    /// Ações...): só um por vez (ver `popups.rs`).
+    pub popup: Option<crate::popups::Popup>,
     /// O calendário do relógio (aberto).
     pub calendar: Option<crate::calendar::Calendar>,
     /// A tela de bloqueio (quando bloqueada).
     pub lock: Option<crate::lock::LockScreen>,
     /// Por onde a resposta do PAM volta (ver `lock.rs`).
     pub lock_results: Option<smithay::reexports::calloop::channel::Sender<bool>>,
+    /// As notificações dos apps: guardadas e os avisos na tela (ver `notifications.rs`).
+    pub notifications: crate::notifications::NotificationsState,
+    /// Por onde chegam as leituras do painel de rede (ver `network_flyout.rs`).
+    pub network_results:
+        Option<smithay::reexports::calloop::channel::Sender<crate::network_flyout::NetworkReport>>,
     /// Modo tela de login (`--greeter`): sem painel, sem menu, sem atalhos; a janela
     /// da tela de login ocupa a tela toda.
     pub greeter: bool,
@@ -278,11 +284,13 @@ impl Clover {
             tray: Default::default(),
             lock: None,
             lock_results: None,
+            network_results: None,
+            notifications: Default::default(),
             greeter: false,
             greeter_pid: None,
             calendar: None,
             system: Default::default(),
-            volume_flyout: None,
+            popup: None,
             wallpaper: Default::default(),
             switcher: None,
             switch_commit_pending: false,

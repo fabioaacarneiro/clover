@@ -35,7 +35,7 @@ Hoje a área de trabalho do Clover é só o papel de parede, pintado pelo compos
 - A pasta é relida quando muda (o mesmo jeito do `clover-files`). Arquivos criados por outro programa aparecem na próxima célula livre.
 - As escolhas do menu View e Sort by são gravadas no `settings.lua` (D15) e podem ser fixadas no `config.lua` (`desktop.*`).
 - Para reaproveitar, sem copiar, o que não tem tela no `clover-files` (ler pastas, copiar/mover, lixeira, desfazer, miniaturas, tipos, ícones e abrir com o app padrão), ele vira **biblioteca + programa**: os módulos sem tela vão para um `lib.rs`, e o app continua no `main.rs`.
-- Decisão nova **D26** no `agents/DECISIONS.md`: área de trabalho como app separado na camada de fundo.
+- Decisão nova **D27** no `agents/DECISIONS.md`: área de trabalho como app separado na camada de fundo.
 
 ## Capabilities
 

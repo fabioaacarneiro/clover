@@ -39,6 +39,8 @@ pub enum Status {
 pub struct TrayItem {
     /// Quem é (para os pedidos): nome no barramento + caminho.
     pub key: String,
+    /// O `Id` do app (`nm-applet`, `discord`): é o que vai em `panel.tray_pinned`.
+    pub id: String,
     pub title: String,
     pub status: Status,
     /// Ícone do tema (`nm-signal-75`)...

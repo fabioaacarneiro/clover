@@ -29,6 +29,7 @@ clover/
 │   ├── clover-polkit/        agente do polkit: a janela da senha de administrador (D22)
 │   ├── clover-testclient/    app mínimo usado nos testes (uma janela de cor sólida; `--layer` = superfície do layer-shell)
 │   ├── clover-tray/          bandeja (StatusNotifierItem pelo D-Bus); exemplos: tray_testitem, tray_dump
+│   ├── clover-notify/        servidor de notificações (org.freedesktop.Notifications pelo D-Bus, D26)
 │   └── clover-ui/            toolkit dos apps (modo imediato, como o egui)
 ├── openspec/               planos das mudanças (OpenSpec: proposta, spec, design, tarefas)
 ├── tests/ui/               cenários dos testes de interface (*.scn)

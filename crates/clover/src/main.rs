@@ -29,8 +29,10 @@
 //! - `config_watch.rs`: relê o `config.lua` quando o arquivo muda;
 //! - `debug.rs`: comandos para os testes automáticos.
 
+mod action_center;
 mod actions;
 mod backend;
+mod battery_flyout;
 mod bindings;
 mod calendar;
 mod calendar_grid;
@@ -44,8 +46,11 @@ mod handlers;
 mod input;
 mod list_render;
 mod lock;
+mod network_flyout;
+mod notifications;
 mod outputs;
 mod panel;
+mod popups;
 mod render;
 mod session_env;
 mod snap;
@@ -53,10 +58,12 @@ mod start_menu;
 mod start_menu_layout;
 mod state;
 mod switcher;
+mod system_menu;
 mod system_status;
 mod tiling;
 mod tiling_ops;
 mod tray;
+mod tray_overflow;
 mod volume_flyout;
 
 mod wallpaper;
@@ -170,11 +177,17 @@ fn run(kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
     calendar::start_ticker(&mut event_loop);
     system_status::start(&mut event_loop);
     lock::init(&mut event_loop, &mut data.state);
+    network_flyout::init(&mut event_loop, &mut data.state);
 
     data.state.start_xwayland();
     // A bandeja (na tela de login não há painel).
     if !data.state.greeter {
         tray::start(&mut event_loop, &mut data.state, matches!(kind, BackendKind::Drm));
+        // O servidor de notificações liga junto com a bandeja (D26).
+        let test_bus = std::env::var("CLOVER_TRAY").as_deref() == Ok("1");
+        if matches!(kind, BackendKind::Drm) || test_bus {
+            notifications::start(&mut event_loop, &mut data.state);
+        }
     }
     // Sessão de verdade: os apps iniciados pelo D-Bus/systemd (gnome-terminal e outros
     // apps GNOME) precisam saber onde está a tela do clover.

@@ -27,7 +27,8 @@ impl Default for Text {
 /// Como desenhar uma linha de texto.
 #[derive(Clone, Copy, Debug)]
 pub struct Style<'a> {
-    /// Família (`sans-serif`, `serif`, `monospace` ou um nome).
+    /// Família (`sans-serif`, `serif`, `monospace` ou um nome). Terminada em
+    /// `:bold` (`sans-serif:bold`), o texto sai em negrito (ver `bold`).
     pub family: &'a str,
     /// Tamanho em pixels (já com a escala da tela).
     pub size: f32,
@@ -49,12 +50,7 @@ impl Text {
         buf.set_wrap(Wrap::None);
         buf.set_ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1)));
         buf.set_size(max_w, Some(line_h));
-        buf.set_text(
-            text,
-            &Attrs::new().family(family(style.family)),
-            Shaping::Advanced,
-            None,
-        );
+        buf.set_text(text, &attrs_for(style.family), Shaping::Advanced, None);
         buf.shape_until_scroll(&mut self.fonts, false);
         buf
     }
@@ -246,6 +242,19 @@ fn mask_from_points(points: &[(i32, i32, u8)]) -> GlyphMask {
 }
 
 /// O nome da família no `config.lua` → a família do cosmic-text.
+/// A família em negrito: `bold("sans-serif")` = `"sans-serif:bold"`.
+pub fn bold(family: &str) -> String {
+    format!("{family}:bold")
+}
+
+/// Os atributos do cosmic-text para uma família (com o `:bold` do fim, negrito).
+fn attrs_for(name: &str) -> Attrs<'_> {
+    match name.strip_suffix(":bold") {
+        Some(base) => Attrs::new().family(family(base)).weight(Weight::BOLD),
+        None => Attrs::new().family(family(name)),
+    }
+}
+
 fn family(name: &str) -> Family<'_> {
     match name {
         "sans-serif" | "sans" => Family::SansSerif,

@@ -38,10 +38,11 @@ fn inside(rect: [i32; 4], x: f64, y: f64) -> bool {
 
 impl Clover {
     pub fn toggle_calendar(&mut self) {
-        if self.calendar.take().is_some() {
-            self.dirty = true;
+        if self.calendar.is_some() {
+            self.close_popups();
             return;
         }
+        self.close_popups();
         let work = self.work_area_at(self.pointer_location);
         let x = work.loc.x + work.size.w - WIDTH;
         let y = match self.config.panel.position {

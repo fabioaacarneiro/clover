@@ -115,6 +115,7 @@ pub fn item_from_properties(key: &str, props: &HashMap<String, OwnedValue>) -> T
     }
     TrayItem {
         key: key.to_string(),
+        id: text("Id"),
         tooltip: props.get("ToolTip").map(tooltip_text).unwrap_or_default(),
         title,
         status,
@@ -285,6 +286,7 @@ mod tests {
         let item = item_from_properties(":1.4/StatusNotifierItem", &props);
         // Sem título: vale o Id.
         assert_eq!(item.title, "discord");
+        assert_eq!(item.id, "discord");
         assert_eq!(item.status, Status::Passive);
         assert_eq!(item.icon_name, "discord-tray");
         assert!(item.item_is_menu && !item.menu);

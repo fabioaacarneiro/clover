@@ -1,6 +1,6 @@
 //! Bluetooth pelo `bluetoothctl` (BlueZ).
 
-use crate::{fake, output, run};
+use crate::{fake, fake_state, output, run};
 
 /// Um aparelho pareado.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,12 +29,15 @@ pub fn parse_devices(text: &str) -> Vec<(String, String)> {
 
 pub fn powered() -> Option<bool> {
     if fake() {
-        return Some(true);
+        return Some(fake_state::with(|s| s.bluetooth_on));
     }
     parse_powered(&output("bluetoothctl", &["show"]))
 }
 
 pub fn set_powered(on: bool) -> bool {
+    if fake() {
+        fake_state::with(|s| s.bluetooth_on = on);
+    }
     run("bluetoothctl", &["power", if on { "on" } else { "off" }])
 }
 

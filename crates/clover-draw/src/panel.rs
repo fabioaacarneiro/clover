@@ -198,7 +198,7 @@ fn clover_stem(cx: f32, cy: f32, radius: f32) -> Option<tiny_skia::Path> {
 pub const TRAY_ICON: i32 = 16;
 
 /// Um ícone da bandeja: a imagem de 16 pontos no meio; sem ela, a inicial do título.
-fn draw_tray_icon(
+pub(crate) fn draw_tray_icon(
     list: &mut DrawList,
     text: &mut Text,
     area: [i32; 4],
@@ -382,6 +382,12 @@ mod tests {
 
 /// O controle de volume que abre acima do painel (Windows 10): botão de mudo à
 /// esquerda, trilho no meio e o número à direita. Medidas em pontos lógicos.
+pub mod action_center;
+pub mod battery;
+pub mod network;
+pub mod toast;
+pub mod tray_box;
+
 pub mod volume {
     use clover_config::Theme;
 

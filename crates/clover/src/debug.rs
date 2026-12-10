@@ -8,7 +8,8 @@
 //! - `click`: aperta e solta;
 //! - `action TEXTO`: roda uma ação de atalho (`maximize toggle`, `kill`...);
 //! - `exec COMANDO`: abre um programa;
-//! - `type TEXTO` / `key NOME`: digita na tela bloqueada ou no menu Iniciar aberto
+//! - `type TEXTO` / `key NOME`: digita na tela bloqueada, no painel aberto (a senha do
+//!   painel de rede) ou no menu Iniciar aberto
 //!   (ex.: `key Return`);
 //! - `hold-mod` / `release-mod`: finge segurar e soltar o Alt (para o `Alt+Tab`);
 //! - `send-key NOME` / `send-text TEXTO`: aperta teclas de verdade no app em foco
@@ -215,6 +216,8 @@ impl Clover {
                 for c in arg.chars() {
                     if self.is_locked() {
                         self.lock_key(Keysym::from_char(c), Some(c));
+                    } else if self.popup.is_some() {
+                        self.popup_key(Keysym::from_char(c), Some(c));
                     } else {
                         self.start_menu_key(Keysym::from_char(c), Some(c));
                     }
@@ -224,6 +227,8 @@ impl Clover {
                 let sym = xkb::keysym_from_name(arg, xkb::KEYSYM_CASE_INSENSITIVE);
                 if self.is_locked() {
                     self.lock_key(sym, None);
+                } else if self.popup.is_some() {
+                    self.popup_key(sym, None);
                 } else {
                     self.start_menu_key(sym, None);
                 }

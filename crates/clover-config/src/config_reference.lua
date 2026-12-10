@@ -185,11 +185,24 @@ return {
     -- clock, notifications, show_desktop, spacer.
     left = { "start", "search", "tasks" },
     center = {},
-    right = { "tray", "network", "bluetooth", "volume", "battery", "clock", "show_desktop" },
+    right = { "tray", "network", "bluetooth", "volume", "battery", "clock", "notifications", "show_desktop" },
     clock_format = "%H:%M",
     date_format = "%d/%m/%Y",
     -- First day of the week in the clock's calendar: "sunday" or "monday".
     calendar_week_start = "sunday",
+    -- App icons (tray) hide behind the "^" button, except the pinned ones.
+    -- false: every icon stays on the panel.
+    tray_overflow = true,
+    -- Ids of the tray icons that stay on the panel (the clover log prints the id
+    -- of each new icon: "tray: new icon <id>").
+    tray_pinned = {},
+  },
+
+  notifications = {
+    -- Seconds a notification stays on screen (when the app doesn't say).
+    timeout = 5,
+    -- Focus assist: notifications go straight to the Action Center, no pop-up.
+    focus_assist = false,
   },
 
   start_menu = {

@@ -1,5 +1,6 @@
-//! Ícones dos indicadores do painel (rede, Wi-Fi, Bluetooth, volume, bateria),
-//! desenhados por código no formato dos do Windows 10 (traços brancos finos).
+//! Ícones dos indicadores do painel (rede, Wi-Fi, Bluetooth, volume, bateria, a
+//! seta dos ícones escondidos, a Central de Ações) e dos botões rápidos, desenhados
+//! por código no formato dos do Windows 10 (traços brancos finos; nada copiado, D8).
 
 use tiny_skia::{FillRule, LineCap, Paint, PathBuilder, Pixmap, Stroke, Transform};
 
@@ -27,6 +28,25 @@ pub enum Indicator {
         percent: u8,
         plugged: bool,
     },
+    /// Modo avião ligado (no lugar do ícone de rede).
+    Airplane,
+    /// A seta "^" que abre os ícones escondidos da bandeja.
+    TrayArrow,
+    /// A Central de Ações: o balão vazado, ou cheio com notificação nova.
+    Notifications {
+        unread: bool,
+    },
+    /// Focus assist (uma lua).
+    FocusAssist,
+    /// Modo tiling (quatro quadrados).
+    Tiling,
+    /// Todas as configurações (uma engrenagem).
+    Settings,
+}
+
+/// Quantos arcos do Wi-Fi acender (1–4) para um sinal de 0–100.
+pub fn wifi_bars(signal: u8) -> u8 {
+    1 + (signal / 25).min(3)
 }
 
 const WHITE: Color = Color::hex(0xFFFFFF);
@@ -192,6 +212,92 @@ pub fn draw_indicator(pm: &mut Pixmap, indicator: Indicator, cx: f32, cy: f32, s
                 stroke(pm, bolt, Color::hex(0xFFC83D), w);
             }
         }
+        Indicator::Airplane => {
+            // Avião visto de cima, com o nariz para o alto: corpo, asas e cauda.
+            let mut pb = PathBuilder::new();
+            pb.move_to(cx, cy - 8.0 * s);
+            pb.line_to(cx, cy + 7.0 * s);
+            pb.move_to(cx - 8.0 * s, cy + 1.5 * s);
+            pb.line_to(cx, cy - 3.0 * s);
+            pb.line_to(cx + 8.0 * s, cy + 1.5 * s);
+            pb.move_to(cx - 3.5 * s, cy + 7.5 * s);
+            pb.line_to(cx, cy + 5.0 * s);
+            pb.line_to(cx + 3.5 * s, cy + 7.5 * s);
+            stroke(pm, pb, WHITE, w);
+        }
+        Indicator::TrayArrow => {
+            let mut pb = PathBuilder::new();
+            pb.move_to(cx - 4.0 * s, cy + 2.0 * s);
+            pb.line_to(cx, cy - 2.0 * s);
+            pb.line_to(cx + 4.0 * s, cy + 2.0 * s);
+            stroke(pm, pb, WHITE, w);
+        }
+        Indicator::Notifications { unread } => {
+            // Balão de fala com a ponta embaixo, à direita. As medidas caem no meio do
+            // pixel (os ".5") para o traço fino ficar nítido, sem borrar em duas linhas.
+            let (l, t, r, b) = (cx - 7.5 * s, cy - 6.5 * s, cx + 7.5 * s, cy + 3.5 * s);
+            let mut pb = PathBuilder::new();
+            pb.move_to(l, t);
+            pb.line_to(r, t);
+            pb.line_to(r, b);
+            pb.line_to(cx + 4.0 * s, b);
+            pb.line_to(cx + 4.0 * s, cy + 7.5 * s);
+            pb.line_to(cx, b);
+            pb.line_to(l, b);
+            pb.close();
+            if unread {
+                fill(pm, pb, WHITE);
+            } else {
+                stroke(pm, pb, WHITE, w);
+                // Três linhas de "texto" dentro do balão vazado.
+                let mut lines = PathBuilder::new();
+                for dy in [-3.5, -1.5, 0.5] {
+                    lines.move_to(cx - 4.0 * s, cy + dy * s);
+                    lines.line_to(cx + 4.0 * s, cy + dy * s);
+                }
+                stroke(pm, lines, WHITE, w * 0.7);
+            }
+        }
+        Indicator::FocusAssist => {
+            // Lua crescente: a borda de fora de um círculo (raio 7) e, de volta, a de um
+            // círculo menor (raio 5,5) deslocado para cima e para a direita, que "morde"
+            // o primeiro. Os ângulos são os dos dois pontos onde os círculos se cruzam.
+            let (bite_x, bite_y) = (cx + 3.5 * s, cy - 2.5 * s);
+            let mut pb = PathBuilder::new();
+            arc(&mut pb, cx, cy, 7.0 * s, 0.2836, 4.7591);
+            let steps = 16;
+            for i in 0..=steps {
+                let angle = 4.0974 + (0.9453 - 4.0974) * i as f32 / steps as f32;
+                pb.line_to(bite_x + 5.5 * s * angle.cos(), bite_y + 5.5 * s * angle.sin());
+            }
+            pb.close();
+            stroke(pm, pb, WHITE, w);
+        }
+        Indicator::Tiling => {
+            let mut pb = PathBuilder::new();
+            for (x, y) in [(-7.0, -7.0), (1.0, -7.0), (-7.0, 1.0), (1.0, 1.0)] {
+                let (l, t) = (cx + x * s, cy + y * s);
+                pb.move_to(l, t);
+                pb.line_to(l + 6.0 * s, t);
+                pb.line_to(l + 6.0 * s, t + 6.0 * s);
+                pb.line_to(l, t + 6.0 * s);
+                pb.close();
+            }
+            stroke(pm, pb, WHITE, w);
+        }
+        Indicator::Settings => {
+            // Engrenagem: o anel e oito dentes.
+            let mut ring = PathBuilder::new();
+            ring.push_circle(cx, cy, 4.5 * s);
+            stroke(pm, ring, WHITE, w * 1.4);
+            let mut teeth = PathBuilder::new();
+            for i in 0..8 {
+                let a = i as f32 * std::f32::consts::FRAC_PI_4;
+                teeth.move_to(cx + 5.0 * s * a.cos(), cy + 5.0 * s * a.sin());
+                teeth.line_to(cx + 7.5 * s * a.cos(), cy + 7.5 * s * a.sin());
+            }
+            stroke(pm, teeth, WHITE, w * 1.6);
+        }
     }
 }
 
@@ -205,6 +311,47 @@ mod tests {
             .iter()
             .filter(|p| p.red() > 200 && p.blue() > 200)
             .count()
+    }
+
+    #[test]
+    fn wifi_bars_follow_the_signal() {
+        assert_eq!(wifi_bars(0), 1);
+        assert_eq!(wifi_bars(50), 3);
+        assert_eq!(wifi_bars(100), 4);
+    }
+
+    #[test]
+    fn new_icons_are_drawn() {
+        let icons = [
+            Indicator::Airplane,
+            Indicator::TrayArrow,
+            Indicator::FocusAssist,
+            Indicator::Tiling,
+            Indicator::Settings,
+        ];
+        for icon in icons {
+            let mut pm = Pixmap::new(24, 24).unwrap();
+            draw_indicator(&mut pm, icon, 12.0, 12.0, 1.0);
+            assert!(white_count(&pm) > 5, "{icon:?}");
+        }
+        // Com notificação nova, o balão fica cheio (mais branco).
+        let mut empty = Pixmap::new(24, 24).unwrap();
+        draw_indicator(
+            &mut empty,
+            Indicator::Notifications { unread: false },
+            12.0,
+            12.0,
+            1.0,
+        );
+        let mut full = Pixmap::new(24, 24).unwrap();
+        draw_indicator(
+            &mut full,
+            Indicator::Notifications { unread: true },
+            12.0,
+            12.0,
+            1.0,
+        );
+        assert!(white_count(&full) > white_count(&empty) + 20);
     }
 
     #[test]

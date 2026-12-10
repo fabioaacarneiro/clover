@@ -43,6 +43,10 @@ pub enum Slot {
     Battery,
     /// O ícone número `n` da bandeja (apps com StatusNotifierItem).
     Tray(usize),
+    /// A seta "^" dos ícones escondidos da bandeja.
+    TrayOverflow,
+    /// O ícone da Central de Ações.
+    Notifications,
 }
 
 /// Largura de cada item (pontos lógicos), como no Windows 10 com barra de 40 px.
@@ -53,7 +57,8 @@ fn item_width(name: &str) -> i32 {
         "show_desktop" => 5,
         "spacer" => 8,
         "network" | "bluetooth" | "volume" | "battery" => 32,
-        // Cada ícone da bandeja.
+        "notifications" => 40,
+        // Cada ícone da bandeja (e a seta dos escondidos).
         "tray" => 24,
         // Ainda não feitos (busca, avisos): não ocupam espaço.
         _ => 0,
@@ -61,8 +66,8 @@ fn item_width(name: &str) -> i32 {
 }
 
 /// Os itens de uma área em ordem, com o espaço de cada um. `tasks` vira um botão por
-/// janela e `tray` um botão por ícone da bandeja.
-fn expand(names: &[String], task_count: usize, tray_count: usize) -> Vec<(Option<Slot>, i32)> {
+/// janela e `tray` vira os itens dados em `tray` (a seta e os ícones fixados).
+fn expand(names: &[String], task_count: usize, tray: &[Slot]) -> Vec<(Option<Slot>, i32)> {
     let mut out = Vec::new();
     for name in names {
         match name.as_str() {
@@ -72,8 +77,8 @@ fn expand(names: &[String], task_count: usize, tray_count: usize) -> Vec<(Option
                 }
             }
             "tray" => {
-                for i in 0..tray_count {
-                    out.push((Some(Slot::Tray(i)), item_width("tray")));
+                for slot in tray {
+                    out.push((Some(*slot), item_width("tray")));
                 }
             }
             "start" => out.push((Some(Slot::Start), item_width(name))),
@@ -83,6 +88,7 @@ fn expand(names: &[String], task_count: usize, tray_count: usize) -> Vec<(Option
             "bluetooth" => out.push((Some(Slot::Bluetooth), item_width(name))),
             "volume" => out.push((Some(Slot::Volume), item_width(name))),
             "battery" => out.push((Some(Slot::Battery), item_width(name))),
+            "notifications" => out.push((Some(Slot::Notifications), item_width(name))),
             other => out.push((None, item_width(other))),
         }
     }
@@ -98,17 +104,17 @@ pub fn layout(
     center: &[String],
     right: &[String],
     task_count: usize,
-    tray_count: usize,
+    tray: &[Slot],
 ) -> Vec<(Slot, i32, i32)> {
     let mut out = Vec::new();
     let mut x = 0;
-    for (slot, w) in expand(left, task_count, tray_count) {
+    for (slot, w) in expand(left, task_count, tray) {
         if let Some(slot) = slot {
             out.push((slot, x, w));
         }
         x += w;
     }
-    let center_items = expand(center, task_count, tray_count);
+    let center_items = expand(center, task_count, tray);
     let center_width: i32 = center_items.iter().map(|(_, w)| w).sum();
     let mut x = (width - center_width) / 2;
     for (slot, w) in center_items {
@@ -117,7 +123,7 @@ pub fn layout(
         }
         x += w;
     }
-    let right_items = expand(right, task_count, tray_count);
+    let right_items = expand(right, task_count, tray);
     let right_width: i32 = right_items.iter().map(|(_, w)| w).sum();
     let mut x = width - right_width;
     for (slot, w) in right_items {
@@ -177,7 +183,7 @@ impl Clover {
             &available(&cfg.center),
             &available(&cfg.right),
             self.task_windows().len(),
-            self.tray.items.len(),
+            &self.tray_slots(),
         )
     }
 
@@ -198,12 +204,13 @@ impl Clover {
         use clover_system::network::Connection;
         let status = &self.system;
         match slot {
+            Slot::Network if status.airplane => Some(Indicator::Airplane),
             Slot::Network => match status.network {
                 Connection::Unknown => None,
                 Connection::Disconnected => Some(Indicator::Offline),
                 Connection::Ethernet => Some(Indicator::Ethernet),
                 Connection::Wifi(signal) => Some(Indicator::Wifi {
-                    bars: 1 + (signal / 25).min(3),
+                    bars: clover_draw::indicators::wifi_bars(signal),
                 }),
             },
             Slot::Bluetooth => status.bluetooth.map(|on| Indicator::Bluetooth { on }),
@@ -272,11 +279,14 @@ impl Clover {
             Slot::Start => self.toggle_start_menu(),
             Slot::ShowDesktop => self.run(Action::ShowDesktop),
             Slot::Clock => self.toggle_calendar(),
-            Slot::Network => self.spawn("clover-settings network"),
-            Slot::Bluetooth => self.spawn("clover-settings bluetooth"),
+            Slot::Network => self.open_network_flyout(),
+            // Como no Windows 10: o Bluetooth abre o menu também no clique esquerdo.
+            Slot::Bluetooth => self.open_system_menu(Slot::Bluetooth),
             Slot::Volume => self.toggle_volume_flyout(),
-            Slot::Battery => {}
+            Slot::Battery => self.open_battery_flyout(),
             Slot::Tray(i) => self.tray_clicked(i, crate::input::BTN_LEFT),
+            Slot::TrayOverflow => self.open_tray_overflow(),
+            Slot::Notifications => self.open_action_center(),
             Slot::Task(i) => {
                 if let Some(w) = self.task_windows().get(i).cloned() {
                     self.task_clicked(&w);
@@ -376,8 +386,13 @@ impl Clover {
 
         // Tudo o que muda a imagem, num texto (refaz só quando muda).
         let mut key = format!(
-            "{}x{}@{scale}|{}|{time}|{date}|{hover:?}|{:?}|tray {}",
-            rect.size.w, rect.size.h, self.theme_generation, self.system, self.tray.generation
+            "{}x{}@{scale}|{}|{time}|{date}|{hover:?}|{:?}|tray {}|unread {}",
+            rect.size.w,
+            rect.size.h,
+            self.theme_generation,
+            self.system,
+            self.tray.generation,
+            self.notifications.unread
         );
         for w in &tasks {
             key.push_str(&format!(
@@ -412,6 +427,16 @@ impl Clover {
                         hover: is_hover,
                     },
                     Slot::ShowDesktop => ItemView::ShowDesktop { hover: is_hover },
+                    Slot::TrayOverflow => ItemView::Indicator {
+                        indicator: Indicator::TrayArrow,
+                        hover: is_hover,
+                    },
+                    Slot::Notifications => ItemView::Indicator {
+                        indicator: Indicator::Notifications {
+                            unread: self.notifications.unread,
+                        },
+                        hover: is_hover,
+                    },
                     Slot::Network | Slot::Bluetooth | Slot::Volume | Slot::Battery => {
                         // `panel_layout` só põe indicadores que existem.
                         let Some(indicator) = self.indicator(*slot) else {
@@ -498,7 +523,7 @@ mod tests {
     fn default_layout() {
         let left = names(&["start", "search", "tasks"]);
         let right = names(&["tray", "network", "clock", "show_desktop"]);
-        let items = layout(1280, &left, &[], &right, 2, 0);
+        let items = layout(1280, &left, &[], &right, 2, &[]);
         assert_eq!(
             items,
             vec![
@@ -515,7 +540,7 @@ mod tests {
     #[test]
     fn centered_tasks() {
         // Tarefas no meio (como o Windows 11, se alguém quiser).
-        let items = layout(1000, &names(&["start"]), &names(&["tasks"]), &[], 2, 0);
+        let items = layout(1000, &names(&["start"]), &names(&["tasks"]), &[], 2, &[]);
         assert_eq!(items[1], (Slot::Task(0), 452, 48));
         assert_eq!(items[2], (Slot::Task(1), 500, 48));
     }
@@ -523,10 +548,12 @@ mod tests {
     #[test]
     fn tray_icons_before_the_indicators() {
         let right = names(&["tray", "network", "clock", "show_desktop"]);
-        let items = layout(1280, &[], &[], &right, 0, 2);
-        // Dois ícones de 24 antes da rede (que fica em 1163, como sem bandeja).
-        assert_eq!(items[0], (Slot::Tray(0), 1115, 24));
-        assert_eq!(items[1], (Slot::Tray(1), 1139, 24));
+        let tray = [Slot::TrayOverflow, Slot::Tray(2)];
+        let items = layout(1280, &[], &[], &right, 0, &tray);
+        // A seta e um ícone fixado, de 24 cada, antes da rede (que fica em 1163, como
+        // sem bandeja).
+        assert_eq!(items[0], (Slot::TrayOverflow, 1115, 24));
+        assert_eq!(items[1], (Slot::Tray(2), 1139, 24));
         assert_eq!(items[2], (Slot::Network, 1163, 32));
     }
 }

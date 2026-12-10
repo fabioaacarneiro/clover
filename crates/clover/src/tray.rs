@@ -37,7 +37,7 @@ pub struct TrayState {
     /// Ícones prontos: (item, geração, pixels) → imagem.
     icons: HashMap<(String, u64, u32), Option<Pixmap>>,
     /// O menu pedido (item e onde foi o clique) até ele chegar do app.
-    pending_menu: Option<(String, Point<f64, Logical>)>,
+    pub pending_menu: Option<(String, Point<f64, Logical>)>,
     pub menu: Option<TrayMenu>,
 }
 
@@ -100,10 +100,17 @@ impl Clover {
         match event {
             TrayEvent::Items(items) => {
                 let t = &mut self.tray;
+                let known: Vec<String> = t.items.iter().map(|i| i.id.clone()).collect();
                 t.items = items
                     .into_iter()
                     .filter(|i| i.status != Status::Passive)
                     .collect();
+                // O id é o que vai em `panel.tray_pinned`: o log diz qual é.
+                for item in &t.items {
+                    if !known.contains(&item.id) {
+                        tracing::info!("tray: new icon {}", item.id);
+                    }
+                }
                 t.generation += 1;
                 t.icons.clear();
                 tracing::info!("tray: {} items", t.items.len());
@@ -201,7 +208,13 @@ impl Clover {
     // ---------------------------------------------------------------------
 
     fn open_tray_menu(&mut self, key: String, root: MenuEntry, anchor: Point<f64, Logical>) {
-        self.close_start_menu();
+        // Se o menu veio de um ícone da caixinha da seta, ela continua aberta embaixo.
+        let overflow = match self.popup.take() {
+            Some(popup @ crate::popups::Popup::TrayOverflow(_)) => Some(popup),
+            _ => None,
+        };
+        self.close_popups();
+        self.popup = overflow;
         let mut menu = TrayMenu {
             key,
             stack: vec![root],
@@ -219,24 +232,17 @@ impl Clover {
     /// clique, sem passar da borda do monitor.
     fn tray_menu_area(&self, menu: &TrayMenu) -> Rectangle<i32, Logical> {
         let separators: Vec<bool> = menu.entries().iter().map(|e| e.separator).collect();
-        let h = menu_height(&separators);
-        let anchor = menu.anchor;
-        let output = self.space.outputs().find_map(|o| {
-            let geo = self.space.output_geometry(o)?;
-            geo.to_f64().contains(anchor).then_some(geo)
-        });
-        let Some(screen) = output else {
-            return Rectangle::new((anchor.x as i32, anchor.y as i32 - h).into(), (MENU_W, h).into());
-        };
-        let x = (anchor.x as i32)
-            .min(screen.loc.x + screen.size.w - MENU_W)
-            .max(screen.loc.x);
-        let y = match self.panel_rect(screen) {
-            Some(panel) if panel.loc.y > screen.loc.y => panel.loc.y - h,
-            Some(panel) => panel.loc.y + panel.size.h,
-            None => anchor.y as i32 - h,
-        };
-        Rectangle::new((x, y).into(), (MENU_W, h).into())
+        let mut area = self.panel_menu_area(menu.anchor, MENU_W, menu_height(&separators));
+        // Com a caixinha da seta aberta, o menu fica acima dela.
+        if let Some(overflow) = self.tray_overflow_area() {
+            let panel_on_top = area.loc.y >= overflow.loc.y + overflow.size.h;
+            area.loc.y = if panel_on_top {
+                overflow.loc.y + overflow.size.h
+            } else {
+                overflow.loc.y - area.size.h
+            };
+        }
+        area
     }
 
     pub fn close_tray_menu(&mut self) {
@@ -294,7 +300,8 @@ impl Clover {
             menu.stack.push(entry);
         } else {
             let key = menu.key.clone();
-            self.close_tray_menu();
+            // Fecha também a caixinha dos ícones escondidos, se o menu veio dela.
+            self.close_popups();
             self.tray_send(TrayCommand::MenuClicked { key, id: entry.id });
             return;
         }

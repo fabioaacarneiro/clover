@@ -272,3 +272,23 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   nos cenários, clicar no campo de novo antes de `send-text`.
 - Mexer na largura do menu lateral das Configurações muda o x de tudo nas páginas
   (cenários `16`, `25`): o painel passou de 260 para 300 pontos, +40 em x.
+- `nmcli device wifi connect` **não aceita** `passwd-file` (só o `connection up`):
+  para a senha não aparecer no `ps`, use `nmcli --ask device wifi connect <rede>` e
+  mande a senha pela entrada padrão (`clover_system::run_with_input`).
+- `zbus` 5: pedir um nome que já tem dono com `DoNotQueue` pode voltar como
+  **erro** `zbus::Error::NameTaken`, não como `RequestNameReply::Exists`: tratar os
+  dois.
+- Testes com `dbus-daemon` próprio: matar o processo num `Drop` (senão um teste que
+  falha deixa o daemon vivo segurando a saída do `cargo test`, que nunca termina) e
+  mandar o stderr dele para `/dev/null`. E **nunca** `pkill -f` com um padrão que
+  aparece na própria linha de comando: mata o bash que roda o comando.
+- Ícones de traço fino ficam nítidos com as coordenadas no meio do pixel (`x.5`);
+  em número inteiro o traço de 1 px borra em duas linhas.
+- O painel ganhou o item `notifications` (40 pontos à direita do relógio): tudo à
+  direita do painel andou 40 para a esquerda nos cenários (`12`, `19`, `26`, `40`).
+- Os cenários sobem um `dbus-daemon` próprio: o servidor de notificações e a bandeja
+  ligam em todos eles (`CLOVER_TRAY=1`). Para mandar notificações: `exec gdbus call
+  --session --dest org.freedesktop.Notifications ... Notify ...`; para ver os sinais:
+  `exec gdbus monitor --session --dest org.freedesktop.Notifications > "$HOME/signals"`.
+- Comandos `type`/`key` dos cenários vão para o painel aberto (a senha do painel de
+  rede) antes do menu Iniciar.

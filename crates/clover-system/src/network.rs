@@ -1,7 +1,7 @@
 //! Rede e Wi-Fi pelo `nmcli` (NetworkManager), no modo "terse" (`-t`): campos
 //! separados por `:` (um `:` dentro do campo vem como `\:`).
 
-use crate::{fake, output, run};
+use crate::{fake, fake_state, output, run, run_with_input};
 
 /// Como o computador está ligado à rede.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -104,9 +104,28 @@ pub fn parse_wifi_list(text: &str) -> Vec<WifiNetwork> {
     out
 }
 
+/// As redes do modo de teste: Home (protegida), Office (protegida) e Cafe (aberta),
+/// com a conectada marcada.
+fn fake_networks() -> Vec<WifiNetwork> {
+    let (connected, wifi_on) = fake_state::with(|s| (s.connected.clone(), s.wifi_on));
+    if !wifi_on {
+        return Vec::new();
+    }
+    let mut text = String::new();
+    for (ssid, signal, security) in [("Home", 80, "WPA2"), ("Cafe", 45, ""), ("Office", 60, "WPA2")] {
+        let mark = if connected.as_deref() == Some(ssid) {
+            "*"
+        } else {
+            " "
+        };
+        text.push_str(&format!("{mark}:{ssid}:{signal}:{security}\n"));
+    }
+    parse_wifi_list(&text)
+}
+
 pub fn wifi_networks() -> Vec<WifiNetwork> {
     if fake() {
-        return parse_wifi_list("*:Home:80:WPA2\n :Cafe:45:\n :Office:60:WPA2\n");
+        return fake_networks();
     }
     parse_wifi_list(&output(
         "nmcli",
@@ -123,7 +142,10 @@ pub fn wifi_networks() -> Vec<WifiNetwork> {
 
 pub fn connection() -> Connection {
     if fake() {
-        return Connection::Wifi(80);
+        return match fake_networks().into_iter().find(|n| n.in_use) {
+            Some(network) => Connection::Wifi(network.signal),
+            None => Connection::Disconnected,
+        };
     }
     let devices = output("nmcli", &["-t", "-f", "TYPE,STATE", "device"]);
     if devices.is_empty() {
@@ -132,33 +154,123 @@ pub fn connection() -> Connection {
     parse_connection(&devices, &wifi_networks())
 }
 
+/// O NetworkManager está instalado (o `nmcli` roda)?
+pub fn available() -> bool {
+    if fake() {
+        return true;
+    }
+    std::process::Command::new("nmcli")
+        .arg("--version")
+        .output()
+        .is_ok_and(|o| o.status.success())
+}
+
+/// `nmcli -t -f NAME,TYPE connection show` → os nomes dos perfis de Wi-Fi.
+pub fn parse_known(text: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    for line in text.lines() {
+        let fields = split_terse(line);
+        if fields.len() >= 2 && fields[1].contains("wireless") {
+            names.push(fields[0].clone());
+        }
+    }
+    names
+}
+
+/// As redes Wi-Fi que o sistema já conhece (com a senha guardada): conectar nelas
+/// não pede a senha de novo. No modo de teste, só "Home".
+pub fn known_networks() -> Vec<String> {
+    if fake() {
+        return vec!["Home".to_string()];
+    }
+    parse_known(&output("nmcli", &["-t", "-f", "NAME,TYPE", "connection", "show"]))
+}
+
 /// O Wi-Fi está ligado (o rádio)?
 pub fn wifi_enabled() -> bool {
     if fake() {
-        return true;
+        return fake_state::with(|s| s.wifi_on);
     }
     output("nmcli", &["radio", "wifi"]).trim() == "enabled"
 }
 
 pub fn set_wifi_enabled(on: bool) -> bool {
+    if fake() {
+        fake_state::with(|s| s.wifi_on = on);
+    }
     run("nmcli", &["radio", "wifi", if on { "on" } else { "off" }])
 }
 
-/// Conecta a uma rede (senha vazia = rede aberta ou já conhecida).
+/// Conecta a uma rede (senha vazia = rede aberta ou já conhecida). A senha vai pela
+/// entrada padrão (`nmcli --ask` pergunta e lê de lá), e não na linha de comando,
+/// onde qualquer um a veria na lista de processos. No modo de teste, a senha
+/// "wrong" falha (para testar o aviso de senha errada).
 pub fn connect_wifi(ssid: &str, password: &str) -> bool {
-    if password.is_empty() {
+    let ok = if password.is_empty() {
         run("nmcli", &["device", "wifi", "connect", ssid])
     } else {
-        run(
-            "nmcli",
-            &["device", "wifi", "connect", ssid, "password", password],
-        )
+        run_with_input("nmcli", &["--ask", "device", "wifi", "connect", ssid], password)
+    };
+    if fake() {
+        let accepted = password != "wrong";
+        if accepted {
+            fake_state::with(|s| s.connected = Some(ssid.to_string()));
+        }
+        return ok && accepted;
     }
+    ok
+}
+
+/// Desconecta da rede `ssid` (o perfil do NetworkManager tem o nome da rede).
+pub fn disconnect_wifi(ssid: &str) -> bool {
+    if fake() {
+        fake_state::with(|s| s.connected = None);
+    }
+    run("nmcli", &["connection", "down", "id", ssid])
+}
+
+/// `nmcli -t -f WIFI,WWAN radio all` → (Wi-Fi ligado, rede móvel ligada).
+pub fn parse_radio_all(text: &str) -> Option<(bool, bool)> {
+    let line = text.lines().next()?;
+    let fields = split_terse(line);
+    let on = |i: usize| fields.get(i).is_some_and(|f| f == "enabled");
+    if fields.len() < 2 {
+        return None;
+    }
+    Some((on(0), on(1)))
+}
+
+/// Modo avião: os rádios do NetworkManager (Wi-Fi e rede móvel) desligados.
+pub fn airplane_mode() -> bool {
+    if fake() {
+        return fake_state::with(|s| s.airplane);
+    }
+    let text = output("nmcli", &["-t", "-f", "WIFI,WWAN", "radio", "all"]);
+    matches!(parse_radio_all(&text), Some((false, false)))
+}
+
+/// Liga ou desliga o modo avião: todos os rádios do NetworkManager e o Bluetooth.
+pub fn set_airplane_mode(on: bool) -> bool {
+    if fake() {
+        fake_state::with(|s| {
+            s.airplane = on;
+            s.wifi_on = !on;
+        });
+    }
+    let radios = run("nmcli", &["radio", "all", if on { "off" } else { "on" }]);
+    let bluetooth = crate::bluetooth::set_powered(!on);
+    radios && bluetooth
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn known_networks_are_the_wifi_profiles() {
+        let text = "Home:802-11-wireless\nWired connection 1:802-3-ethernet\nCafe\\:2:802-11-wireless\n";
+        assert_eq!(parse_known(text), vec!["Home".to_string(), "Cafe:2".to_string()]);
+    }
 
     #[test]
     fn terse() {
@@ -177,6 +289,14 @@ mod tests {
         assert_eq!(names, vec!["Home", "Office", "Cafe"]);
         assert!(list[0].in_use && list[0].secured && list[0].signal == 80);
         assert!(!list[2].secured);
+    }
+
+    #[test]
+    fn radio_all() {
+        assert_eq!(parse_radio_all("enabled:enabled\n"), Some((true, true)));
+        assert_eq!(parse_radio_all("disabled:disabled\n"), Some((false, false)));
+        assert_eq!(parse_radio_all("enabled:disabled"), Some((true, false)));
+        assert_eq!(parse_radio_all(""), None);
     }
 
     #[test]

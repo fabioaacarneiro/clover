@@ -11,7 +11,7 @@
 ## Goals / Non-Goals
 
 **Goals:**
-- A área de trabalho como um app comum do `clover-ui`, testável como os outros, sem código novo de desenho no compositor (D13 vale para painel e menus, não para isso; ver D26).
+- A área de trabalho como um app comum do `clover-ui`, testável como os outros, sem código novo de desenho no compositor (D13 vale para painel e menus, não para isso; ver D27).
 - Reaproveitar sem copiar: o `clover-desktop` usa os módulos do `clover-files` como biblioteca.
 - A grade, a seleção, o retângulo, a célula mais perto e o arquivo de posições em funções puras com teste.
 
@@ -24,7 +24,7 @@
 
 ## Decisions
 
-1. **D26 — app separado na camada `background`**, um processo por monitor.
+1. **D27 — app separado na camada `background`**, um processo por monitor.
    - O clover roda `clover-desktop --output <nome>` (e `--primary` no primeiro monitor da lista de saídas) para cada monitor, guarda o número do processo por monitor, mata o processo quando o monitor sai e reinicia o que cair (no máximo uma vez a cada 5 s, para um app quebrado não virar laço).
    - *Alternativa*: um processo com uma superfície por monitor. Descartada: o `clover-ui` teria que lidar com várias superfícies num app só, e cada processo por monitor é mais simples de ler (regra 18).
    - *Alternativa*: desenhar no compositor. Descartada pelo usuário: arquivos, área de transferência e arrastar já estão prontos nos apps.

@@ -1,6 +1,6 @@
 # Calendário do relógio: abre acima do relógio, encostado à direita (360x484 em
 # (920, 276)); setas mudam o mês; clicar fora fecha.
-move 1235 780
+move 1195 780
 click
 sleep 0.3
 shot open.png

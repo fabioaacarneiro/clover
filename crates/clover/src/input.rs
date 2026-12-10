@@ -176,6 +176,16 @@ impl Clover {
                     self.suppressed_keys.insert(code);
                     return FilterResult::Intercept(Action::Nop);
                 }
+                // Painel aberto (rede, volume, calendário...): Esc fecha; o painel de
+                // rede usa as teclas para a senha.
+                if self.popup.is_some() || self.calendar.is_some() {
+                    let character = handle.modified_sym().key_char();
+                    let typing = !mods.ctrl && !mods.alt && !mods.logo;
+                    if self.popup_key(handle.modified_sym(), character.filter(|_| typing)) {
+                        self.suppressed_keys.insert(code);
+                        return FilterResult::Intercept(Action::Nop);
+                    }
+                }
                 // Menu da bandeja aberto: Esc fecha.
                 if self.tray.menu.is_some() && syms.contains(&Keysym::Escape) {
                     self.close_tray_menu();
@@ -229,8 +239,9 @@ impl Clover {
     /// superfície na tela.
     pub fn surface_under(&self, p: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)> {
         // Tela bloqueada: o mouse não chega a nenhum app.
-        if self.is_locked() || self.over_start_menu(p) || self.over_calendar(p) || self.over_volume_flyout(p)
-        {
+        let over_clover =
+            self.over_start_menu(p) || self.over_calendar(p) || self.over_popup(p) || self.over_toast(p);
+        if self.is_locked() || over_clover {
             return None;
         }
         // Na ordem do desenho: Overlay, painel, Top, janelas, Bottom e Background.
@@ -268,7 +279,8 @@ impl Clover {
             self.start_menu_motion(pos);
             self.tray_menu_motion(pos);
             self.calendar_motion(pos);
-            self.volume_flyout_motion(pos);
+            self.popup_motion(pos);
+            self.toasts_motion(pos);
             self.update_hover(pos);
             self.focus_follows_mouse(pos);
         }
@@ -311,7 +323,8 @@ impl Clover {
         let covered = self.over_panel(pos)
             || self.over_start_menu(pos)
             || self.over_calendar(pos)
-            || self.over_volume_flyout(pos);
+            || self.over_popup(pos)
+            || self.over_toast(pos);
         let hover = match self.frame_at(pos).filter(|_| !covered) {
             Some((w, Hit::Button(b))) => Some((w, b)),
             _ => None,
@@ -339,7 +352,7 @@ impl Clover {
         }
         if state == ButtonState::Released && button == BTN_LEFT {
             self.release_titlebar_button();
-            self.volume_flyout_release();
+            self.popup_release();
         }
 
         pointer.button(
@@ -361,6 +374,22 @@ impl Clover {
         if self.is_locked() {
             return None;
         }
+        // Algo aberto a partir do painel e clique no painel: fecha tudo. Se o clique
+        // foi no item que abriu o que estava aberto, só fecha (é o "clicar de novo");
+        // se foi em outro, esse outro faz o seu papel (abre o seu painel).
+        if self.over_panel(pos) && self.anything_open() {
+            let slot = self.panel_at(pos);
+            let same = slot.is_some() && slot == self.open_opener();
+            self.close_popups();
+            if same {
+                return None;
+            }
+        }
+        // Aviso de notificação (fica por cima das janelas, sem nada aberto).
+        if !self.anything_open() && self.over_toast(pos) {
+            self.toasts_press(pos, button);
+            return None;
+        }
         // Menu da bandeja aberto: clique numa linha dele, ou fora (fecha).
         if self.tray.menu.is_some() {
             self.tray_menu_press(pos);
@@ -375,15 +404,13 @@ impl Clover {
             }
             return None;
         }
-        // Controle de volume aberto: clique nele ou fora (fecha). O ícone fecha também.
-        let on_volume = self.over_panel(pos) && self.panel_at(pos) == Some(crate::panel::Slot::Volume);
-        if self.volume_flyout.is_some() && !on_volume {
-            self.volume_flyout_press(pos);
+        // Painel aberto (volume, rede...): clique nele ou fora (fecha).
+        if self.popup.is_some() {
+            self.popup_press(pos, button);
             return None;
         }
-        // Calendário aberto: clique nele (setas) ou fora (fecha). O relógio fecha também.
-        let on_clock = self.over_panel(pos) && self.panel_at(pos) == Some(crate::panel::Slot::Clock);
-        if self.calendar.is_some() && !on_clock {
+        // Calendário aberto: clique nele (setas) ou fora (fecha).
+        if self.calendar.is_some() {
             self.calendar_click(pos);
             return None;
         }
@@ -396,6 +423,8 @@ impl Clover {
                 // A bandeja usa os três botões (ativar, menu, ação secundária).
                 Some(crate::panel::Slot::Tray(i)) => self.tray_clicked(i, button),
                 Some(slot) if button == BTN_LEFT => self.panel_clicked(slot),
+                // Clique direito nos ícones de sistema: o menu de cada um.
+                Some(slot) if button == BTN_RIGHT => self.open_system_menu(slot),
                 _ => {}
             }
             return None;
@@ -522,11 +551,20 @@ impl Clover {
         // Rodinha no ícone do volume ou no controle: sobe/desce o volume.
         let on_volume_icon = self.over_panel(self.pointer_location)
             && self.panel_at(self.pointer_location) == Some(crate::panel::Slot::Volume);
-        if on_volume_icon || self.over_volume_flyout(self.pointer_location) {
+        if on_volume_icon {
             let clicks = event.amount_v120(Axis::Vertical).unwrap_or(0.0) / 120.0;
             let amount = event.amount(Axis::Vertical).unwrap_or(clicks);
             if amount != 0.0 {
                 self.volume_scroll(amount);
+            }
+            return;
+        }
+        // Rodinha em cima de um painel aberto (volume, lista da Central de Ações).
+        if self.over_popup(self.pointer_location) {
+            let clicks = event.amount_v120(Axis::Vertical).unwrap_or(0.0) / 120.0;
+            let amount = event.amount(Axis::Vertical).unwrap_or(clicks);
+            if amount != 0.0 {
+                self.popup_scroll(amount);
             }
             return;
         }

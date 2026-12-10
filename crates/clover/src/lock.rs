@@ -57,9 +57,7 @@ impl Clover {
         if self.greeter || self.is_locked() {
             return;
         }
-        self.close_start_menu();
-        self.calendar = None;
-        self.volume_flyout = None;
+        self.close_popups();
         self.switcher = None;
         let focused_before = self.focused_window();
         // Nenhum app com o teclado enquanto bloqueado.

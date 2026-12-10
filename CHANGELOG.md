@@ -2,6 +2,44 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.13.2 — 2026-12-10
+- **Bandeja do painel como no Windows 10** (16.2):
+  - **painel de rede** (clique no ícone de rede): as redes Wi-Fi (a em uso primeiro,
+    "Secured"/"Connected"), conectar e desconectar, a **senha digitada no próprio
+    painel** (pontos; Enter, Esc), o aviso "Can't connect to this network", os botões
+    rápidos **Wi-Fi** e **Airplane mode** e o link "Network & Internet settings";
+  - **modo avião**: desliga os rádios (`nmcli radio all off`) e o Bluetooth; o ícone
+    de rede do painel vira o avião;
+  - **painel da bateria**: porcentagem grande, o tempo restante ("2 h 30 min
+    remaining"), "Charging" ou "Fully charged" e o link "Battery settings";
+  - **menus do clique direito** na rede, no volume (Mute/Unmute) e na bateria; o
+    **menu do Bluetooth** (clique esquerdo ou direito) liga e desliga o Bluetooth;
+  - **seta "^" dos ícones escondidos**: os ícones dos apps ficam numa caixinha
+    (fileiras de 5), menos os fixados em `panel.tray_pinned`; o log mostra o id de
+    cada ícone novo ("tray: new icon <id>");
+  - **notificações**: servidor próprio (`clover-notify`, decisão D26), avisos no canto
+    (até 3, somem depois de `notifications.timeout` segundos, param com o mouse em
+    cima, botões de ação, ×) e a **Central de Ações** (ícone à direita do relógio):
+    notificações agrupadas por app, "Clear all notifications" e os botões rápidos
+    Network, Bluetooth, Airplane mode, **Focus assist** (gravado no `settings.lua`),
+    Tiling e All settings;
+  - um painel aberto por vez: abrir um fecha o outro (calendário e menu Iniciar
+    inclusive).
+- **Atenção**:
+  - o padrão de `panel.right` ganhou `notifications` (depois de `clock`). Quem fixou
+    `panel.right` no `config.lua` precisa acrescentar o item para ver a Central;
+  - os ícones dos apps agora ficam atrás da seta por padrão; `panel = {
+    tray_overflow = false }` volta ao jeito antigo;
+  - o clique esquerdo no ícone de rede abre o painel de rede (as Configurações ficam
+    no menu do botão direito).
+- Opções novas: `panel.tray_overflow`, `panel.tray_pinned`, `notifications.timeout`,
+  `notifications.focus_assist`.
+- A senha do Wi-Fi vai ao `nmcli` pela entrada padrão (`nmcli --ask`), nunca na linha
+  de comando (onde apareceria no `ps`).
+- `clover-draw`: texto em negrito pela família (`text::bold`, `"sans-serif:bold"`).
+- Cenários novos `40-tray-flyouts` e `41-notifications`; `12`, `19` e `26` com as
+  posições novas do painel (o ícone da Central ocupa 40 pontos à direita do relógio).
+
 ## v0.13.1 — 2026-12-09
 - **Configurações com o visual do Windows 10** (16.1):
   - página inicial **"Windows Settings"** (ao abrir sem página): busca "Find a

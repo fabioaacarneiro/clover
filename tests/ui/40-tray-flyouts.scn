@@ -1,0 +1,93 @@
+# Painéis da bandeja no modo falso (sistema dos testes: Wi-Fi ligado em "Home" 80%,
+# "Office" 60% e "Cafe" 45%; Bluetooth ligado; volume 50%; bateria 76%, 2 h 30 min).
+# À direita do painel: rede (1027..1058), Bluetooth (1059..1090), volume (1091..1122),
+# bateria (1123..1154). Os painéis ficam encostados no canto (x 920..1280), com o
+# fundo em 760 (topo do painel).
+sleep 0.5
+
+# Painel de rede: 3 redes (60 cada), link e os botões rápidos → 316 de altura (y 444).
+move 1043 780
+click
+sleep 0.8
+shot network.png
+expect network.png 1270 450 1F1F1F
+# Wi-Fi ligado: botão com a cor de destaque (canto de baixo à direita do botão).
+expect network.png 1033 749 0078D7
+expect network.png 1137 749 333333
+
+# Abre "Office" (2ª linha): ganha o botão "Connect" (altura 360, topo em 400).
+move 1000 534
+click
+sleep 0.3
+shot office.png
+# "Connect" (rede protegida e desconhecida) → o campo da senha (altura 444, topo 316).
+move 1200 536
+click
+sleep 0.3
+shot password.png
+type wrong
+key Return
+sleep 0.8
+shot wrong.png
+expect-file home/system.log nmcli --ask device wifi connect Office <stdin: 5 characters>
+type s3cret
+key Return
+sleep 0.8
+expect-file home/system.log nmcli --ask device wifi connect Office <stdin: 6 characters>
+expect-file-not home/system.log s3cret
+shot connected.png
+
+# Desliga o Wi-Fi pelo botão rápido: a lista vira "Wi-Fi is turned off".
+move 980 720
+click
+sleep 0.8
+expect-file home/system.log nmcli radio wifi off
+shot wifi-off.png
+expect wifi-off.png 1033 749 454545
+move 980 720
+click
+sleep 0.8
+expect-file home/system.log nmcli radio wifi on
+key Escape
+sleep 0.3
+shot closed.png
+expect closed.png 1270 700 0063B1
+
+# Menu do Bluetooth (clique esquerdo): "Turn Bluetooth off".
+move 1074 780
+click
+sleep 0.3
+shot bluetooth-menu.png
+move 1100 714
+click
+sleep 0.5
+expect-file home/system.log bluetoothctl power off
+
+# Clique direito no volume: "Mute".
+move 1107 780
+right-click
+sleep 0.3
+shot volume-menu.png
+move 1100 742
+click
+sleep 0.5
+expect-file home/system.log wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+
+# Modo avião pelo painel de rede: os rádios e o Bluetooth desligam.
+move 1043 780
+click
+sleep 0.8
+move 1090 720
+click
+sleep 0.8
+expect-file home/system.log nmcli radio all off
+shot airplane.png
+expect airplane.png 1137 749 0078D7
+key Escape
+
+# Painel da bateria (360x128, topo em 632).
+move 1138 780
+click
+sleep 0.4
+shot battery.png
+expect battery.png 1270 640 1F1F1F

@@ -163,4 +163,6 @@ send-text s3cret
 move 497 435
 click
 sleep 1.0
-expect-file home/system.log nmcli device wifi connect Office password s3cret
+# A senha vai pela entrada padrão (`nmcli --ask`), nunca na linha de comando.
+expect-file home/system.log nmcli --ask device wifi connect Office <stdin: 6 characters>
+expect-file-not home/system.log s3cret

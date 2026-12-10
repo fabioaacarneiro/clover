@@ -54,6 +54,7 @@ impl Clover {
     }
 
     fn open_start_menu(&mut self) {
+        self.close_popups();
         let work = self.work_area_at(self.pointer_location);
         let height = self
             .config

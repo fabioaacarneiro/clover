@@ -47,7 +47,8 @@ impl Clover {
         self.tray_menu_elements(renderer, scale, &mut out);
         self.start_menu_elements(renderer, scale, &mut out);
         self.calendar_elements(renderer, scale, &mut out);
-        self.volume_flyout_elements(renderer, scale, &mut out);
+        self.popup_elements(renderer, scale, &mut out);
+        self.toast_elements(renderer, scale, &mut out);
         self.layer_elements(renderer, scale, &layer_shell::OVER_PANEL, &mut out);
         self.panel_elements(renderer, scale, &mut out);
         self.layer_elements(renderer, scale, &layer_shell::UNDER_PANEL, &mut out);

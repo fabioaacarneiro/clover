@@ -402,6 +402,10 @@ pub struct Panel {
     pub date_format: String,
     /// Primeiro dia da semana no calendário do relógio: `sunday` ou `monday`.
     pub calendar_week_start: String,
+    /// Os ícones dos apps (bandeja) ficam atrás da seta "^", menos os fixados.
+    pub tray_overflow: bool,
+    /// Os ids (StatusNotifierItem) dos ícones que ficam no painel, fora da seta.
+    pub tray_pinned: Vec<String>,
 }
 
 impl Default for Panel {
@@ -420,11 +424,14 @@ impl Default for Panel {
                 "volume",
                 "battery",
                 "clock",
+                "notifications",
                 "show_desktop",
             ]),
             clock_format: "%H:%M".into(),
             date_format: "%d/%m/%Y".into(),
             calendar_week_start: "sunday".into(),
+            tray_overflow: true,
+            tray_pinned: Vec::new(),
         }
     }
 }
@@ -548,6 +555,25 @@ impl Default for Files {
     }
 }
 
+/// As notificações (avisos no canto e a Central de Ações).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Notifications {
+    /// Segundos que um aviso fica na tela (quando o app não diz).
+    pub timeout: u32,
+    /// Focus assist: as notificações vão direto para a Central, sem aviso.
+    pub focus_assist: bool,
+}
+
+impl Default for Notifications {
+    fn default() -> Self {
+        Self {
+            timeout: 5,
+            focus_assist: false,
+        }
+    }
+}
+
 /// Toda a configuração do clover.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default)]
@@ -562,6 +588,7 @@ pub struct Config {
     pub panel: Panel,
     pub start_menu: StartMenu,
     pub files: Files,
+    pub notifications: Notifications,
     /// Comandos rodados ao iniciar a sessão.
     pub autostart: Vec<String>,
     #[serde(skip)]
@@ -742,6 +769,24 @@ mod tests {
         let t = Config::load_str(USER_CONFIG_TEMPLATE, "user_template.lua");
         assert!(t.errors.is_empty(), "{:?}", t.errors);
         assert_eq!(t, Config::default());
+    }
+
+    #[test]
+    fn tray_and_notification_options() {
+        let lua = r#"return {
+            panel = { tray_overflow = false, tray_pinned = { "nm-applet" } },
+            notifications = { timeout = 8, focus_assist = true },
+        }"#;
+        let c = Config::load_str(lua, "test.lua");
+        assert!(c.errors.is_empty(), "{:?}", c.errors);
+        assert!(!c.panel.tray_overflow);
+        assert_eq!(c.panel.tray_pinned, vec!["nm-applet".to_string()]);
+        assert_eq!(c.notifications.timeout, 8);
+        assert!(c.notifications.focus_assist);
+        // O padrão tem a Central de Ações depois do relógio.
+        let right = Config::default().panel.right;
+        let clock = right.iter().position(|i| i == "clock").unwrap();
+        assert_eq!(right[clock + 1], "notifications");
     }
 
     /// Configurações (settings.lua) mudam o que o config.lua não define; o config.lua vence.

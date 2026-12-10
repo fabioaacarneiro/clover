@@ -100,7 +100,7 @@
 ## Risks / Trade-offs
 
 - [Outro servidor de notificações no sistema (dunst, mako, o do GNOME, se alguém rodar) toma o nome antes] → o clover não briga pelo nome e avisa no log. A documentação diz para tirar o outro do autostart.
-- [Senha do Wi-Fi digitada no compositor] → o texto fica só na memória do painel, aparece como pontos, é apagado ao fechar e vai para o `nmcli` por argumento, como já faz `connect_wifi` hoje. O argumento aparece no `ps` por um instante. → Mitigação: passar a senha ao `nmcli` por um arquivo temporário com permissão 600, apagado logo depois (`nmcli ... passwd-file`), em vez de argumento.
+- [Senha do Wi-Fi digitada no compositor] → o texto fica só na memória do painel, aparece como pontos e é apagado ao fechar. → Mitigação: a senha vai ao `nmcli` pela entrada padrão (`nmcli --ask device wifi connect <rede>`, que pergunta a senha e a lê de lá), e não por argumento, que apareceria no `ps`. (O plano era um arquivo 600 com `passwd-file`, mas só o `nmcli connection up` aceita essa opção; o `device wifi connect` não.)
 - [Muitos painéis aumentam o `input.rs`] → cada painel tem `over_*` e `*_press` próprios, e o `input.rs` só despacha pelo `Popup` aberto, num único `match`.
 - [Ícones dos apps somem do painel por padrão (seta)] → é o comportamento do Windows 10, e `tray_overflow = false` volta ao jeito atual. Fica anotado no CHANGELOG.
 

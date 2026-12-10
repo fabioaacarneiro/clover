@@ -123,5 +123,5 @@ Só a parte que não é tela continua (ler pastas, copiar/mover, lixeira, discos
 
 ## Etapa 16 — Visual do Windows 10 refinado (planos no OpenSpec: `openspec/changes/`)
 - [x] 16.1 Configurações como o Windows 10: página inicial com a grade das categorias e a busca "Find a setting", painel da categoria (voltar, Home, subpáginas com ícone), "Related settings" (`settings-win10-look`)
-- [ ] 16.2 Bandeja do painel e Central de Ações: painéis de rede e bateria, menus do Bluetooth, rede e volume, seta dos ícones escondidos, servidor de notificações (`tray-win10-flyouts`)
+- [x] 16.2 Bandeja do painel e Central de Ações: painéis de rede e bateria, menus do Bluetooth, rede e volume, seta dos ícones escondidos, servidor de notificações (`tray-win10-flyouts`)
 - [ ] 16.3 Área de trabalho ativa: `clover-desktop` na camada de fundo, ícones de `~/Desktop`, seleção, arrastar, menus (`desktop-icons`)

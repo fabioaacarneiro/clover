@@ -1,13 +1,14 @@
 # Indicadores do painel (sistema "falso" dos testes: Wi-Fi 80%, Bluetooth ligado,
-# volume 50%, bateria 76%). À direita: rede (1067..1098), Bluetooth (1099..1130),
-# volume (1131..1162), bateria (1163..1194), relógio (1195..), mostrar área de trabalho.
+# volume 50%, bateria 76%). À direita: rede (1027..1058), Bluetooth (1059..1090),
+# volume (1091..1122), bateria (1123..1154), relógio (1155..1234), Central de Ações
+# (1235..1274), mostrar área de trabalho.
 sleep 0.5
 shot panel.png
-expect panel.png 1000 780 101010
-expect panel.png 1055 780 101010
+expect panel.png 960 780 101010
+expect panel.png 1015 780 101010
 
 # Clique no volume: o controle abre acima do painel (360x64 em 920,696).
-move 1147 780
+move 1107 780
 click
 sleep 0.3
 shot flyout.png
@@ -33,8 +34,12 @@ sleep 0.3
 shot closed.png
 expect closed.png 1270 700 0063B1
 
-# Clique no ícone da rede: abre as Configurações (página Network & Internet).
-move 1083 780
+# Clique direito no ícone da rede: o menu abre as Configurações (página Network &
+# Internet). O menu (240x36) fica preso à borda do monitor: x 1040, y 724.
+move 1043 780
+right-click
+sleep 0.3
+move 1100 742
 click
 sleep 2.5
 shot settings.png

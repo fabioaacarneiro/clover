@@ -28,7 +28,7 @@
 
 ## 5. Compositor
 
-- [ ] 5.1 Nova decisão D26 no `agents/DECISIONS.md` e o clover iniciando um `clover-desktop --output <nome>` por monitor (`--primary` no primeiro), parando ao tirar o monitor e reiniciando o que cair (no máximo um a cada 5 s), só com `desktop.icons = true` — verificar: testes da regra de reinício (pura) e cenário com dois monitores sem tela contando dois processos
+- [ ] 5.1 Nova decisão D27 no `agents/DECISIONS.md` e o clover iniciando um `clover-desktop --output <nome>` por monitor (`--primary` no primeiro), parando ao tirar o monitor e reiniciando o que cair (no máximo um a cada 5 s), só com `desktop.icons = true` — verificar: testes da regra de reinício (pura) e cenário com dois monitores sem tela contando dois processos
 - [ ] 5.2 `tools/install.sh` instalando o `clover-desktop` e o `DEVELOPMENT.md` explicando o app — verificar: `bash -n tools/install.sh` e leitura do trecho
 
 ## 6. Testes de tela e fechamento
