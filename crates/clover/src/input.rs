@@ -36,6 +36,32 @@ pub const BTN_MIDDLE: u32 = 0x112;
 /// Dois cliques na barra dentro deste tempo = duplo clique (maximiza/restaura).
 const DOUBLE_CLICK: Duration = Duration::from_millis(500);
 
+/// Uma rolagem, já lida do backend (o comando `scroll` dos testes monta uma igual).
+#[derive(Clone, Copy)]
+pub struct Scroll {
+    pub horizontal: AxisAmount,
+    pub vertical: AxisAmount,
+    pub source: AxisSource,
+    pub time: u32,
+}
+
+/// Quanto rolou num eixo: a distância (touchpad e a maioria das rodinhas) e/ou os
+/// "cliques" da rodinha (120 por clique).
+#[derive(Clone, Copy, Default)]
+pub struct AxisAmount {
+    pub amount: Option<f64>,
+    pub clicks_v120: Option<f64>,
+}
+
+impl AxisAmount {
+    /// A distância rolada; sem ela, cada clique da rodinha vale 15 (o mesmo que o
+    /// libinput dá a uma rodinha comum).
+    pub fn distance(&self) -> f64 {
+        self.amount
+            .unwrap_or_else(|| self.clicks_v120.unwrap_or(0.0) * 15.0 / 120.0)
+    }
+}
+
 /// Arrasto a começar depois de um clique.
 enum GrabRequest {
     Move(Window),
@@ -218,7 +244,12 @@ impl Clover {
                 if self.switcher.is_some() && is_modifier_key(syms) {
                     self.switch_commit_pending = true;
                 }
-                let tapped = is_logo_key(syms) && std::mem::take(&mut self.logo_tap) && !self.greeter;
+                // Com a tela bloqueada, tocar o Super não abre nada (o menu Iniciar
+                // ficaria aberto escondido atrás do bloqueio).
+                let tapped = is_logo_key(syms)
+                    && std::mem::take(&mut self.logo_tap)
+                    && !self.greeter
+                    && !self.is_locked();
                 if tapped {
                     let only_logo = Mods {
                         logo: true,
@@ -229,6 +260,32 @@ impl Clover {
                 FilterResult::Forward
             }
         }
+    }
+
+    /// Solta todas as teclas que o clover acha que estão apertadas. Usado quando a
+    /// janela do `--winit` perde o foco: o "soltou" de uma tecla (Super, Alt...) vai
+    /// para o desktop por baixo, e sem isto o clover acharia que ela continua
+    /// apertada. Com o Super "preso", todo clique numa janela vira "Mod+arrastar"
+    /// (mover): os apps não recebem cliques e o X não fecha.
+    pub fn release_all_keys(&mut self) {
+        let Some(keyboard) = self.seat.get_keyboard() else {
+            return;
+        };
+        let time = self.start_time.elapsed().as_millis() as u32;
+        for keycode in keyboard.pressed_keys() {
+            // O filtro só repassa: soltar aqui não pode disparar atalho (nem o
+            // "Super sozinho abre o menu Iniciar").
+            keyboard.input::<(), _>(
+                self,
+                keycode,
+                KeyState::Released,
+                SERIAL_COUNTER.next_serial(),
+                time,
+                |_, _, _| FilterResult::Forward,
+            );
+        }
+        self.logo_tap = false;
+        self.logo_tap_action = None;
     }
 
     // ---------------------------------------------------------------------
@@ -275,11 +332,22 @@ impl Clover {
         let Some(pointer) = self.seat.get_pointer() else {
             return;
         };
+        // O painel aberto (volume...) recebe o movimento mesmo com o botão apertado: o
+        // Smithay considera o mouse "preso" enquanto o botão está apertado, e sem isto o
+        // arrasto do controle de volume não andava. (Com um painel aberto não há janela
+        // sendo movida: o clique fora dele só fecha o painel.)
+        if !self.is_locked() {
+            self.popup_motion(pos);
+        }
+        // Botão da barra de título apertado: o "mouse em cima" segue o mouse, para
+        // soltar fora do botão cancelar (como no Windows), mesmo com o mouse "preso".
+        if self.pressed.is_some() {
+            self.update_hover(pos);
+        }
         if !pointer.is_grabbed() && !self.is_locked() {
             self.start_menu_motion(pos);
             self.tray_menu_motion(pos);
             self.calendar_motion(pos);
-            self.popup_motion(pos);
             self.toasts_motion(pos);
             self.update_hover(pos);
             self.focus_follows_mouse(pos);
@@ -300,7 +368,14 @@ impl Clover {
 
     /// O foco vai para a janela sob o mouse (padrão do i3; configurável nos dois modos).
     fn focus_follows_mouse(&mut self, pos: Point<f64, Logical>) {
-        if self.over_panel(pos) {
+        // Em cima de algo do clover (menu Iniciar, painel aberto, aviso...) a janela
+        // embaixo não ganha o foco; nem um lançador que pediu o teclado só para si o perde.
+        let over_clover = self.over_panel(pos)
+            || self.over_start_menu(pos)
+            || self.over_calendar(pos)
+            || self.over_popup(pos)
+            || self.over_toast(pos);
+        if over_clover || self.exclusive_layer_has_keyboard() {
             return;
         }
         let enabled = match self.mode {
@@ -342,6 +417,11 @@ impl Clover {
         let serial = SERIAL_COUNTER.next_serial();
         self.logo_tap = false;
 
+        // Com algo do clover aberto (menu Iniciar, painel de volume, calendário...), o
+        // clique é dele: dentro, usa; fora, só fecha. O app embaixo não recebe nem o
+        // apertar nem o soltar (antes recebia, e um clique fora do menu também clicava
+        // na janela ou abria o menu da área de trabalho).
+        let clover_owns_click = state == ButtonState::Pressed && self.anything_open() && !self.is_locked();
         if state == ButtonState::Pressed
             && !pointer.is_grabbed()
             && let Some(request) = self.press(button)
@@ -353,6 +433,14 @@ impl Clover {
         if state == ButtonState::Released && button == BTN_LEFT {
             self.release_titlebar_button();
             self.popup_release();
+        }
+        if clover_owns_click {
+            self.swallowed_button = Some(button);
+            return;
+        }
+        if state == ButtonState::Released && self.swallowed_button == Some(button) {
+            self.swallowed_button = None;
+            return;
         }
 
         pointer.button(
@@ -543,51 +631,64 @@ impl Clover {
         horizontal | vertical
     }
 
-    /// Rodinha do mouse e rolagem do touchpad.
+    /// Rodinha do mouse e rolagem do touchpad: lê o evento do backend e segue em
+    /// `scroll`.
     fn on_axis<I: InputBackend>(&mut self, event: I::PointerAxisEvent) {
+        let read = |axis: Axis| AxisAmount {
+            amount: event.amount(axis),
+            clicks_v120: event.amount_v120(axis),
+        };
+        let scroll = Scroll {
+            horizontal: read(Axis::Horizontal),
+            vertical: read(Axis::Vertical),
+            source: event.source(),
+            time: event.time_msec(),
+        };
+        self.scroll(scroll);
+    }
+
+    /// Uma rolagem: no ícone do volume ou num painel aberto, quem usa é o clover; senão
+    /// vai para o app sob o mouse. (Os testes chamam direto, pelo comando `scroll`.)
+    pub fn scroll(&mut self, scroll: Scroll) {
         let Some(pointer) = self.seat.get_pointer() else {
             return;
         };
+        // Quanto rolou na vertical; rodinhas que só mandam "cliques" valem 15 por clique.
+        let vertical = scroll.vertical.distance();
         // Rodinha no ícone do volume ou no controle: sobe/desce o volume.
         let on_volume_icon = self.over_panel(self.pointer_location)
             && self.panel_at(self.pointer_location) == Some(crate::panel::Slot::Volume);
         if on_volume_icon {
-            let clicks = event.amount_v120(Axis::Vertical).unwrap_or(0.0) / 120.0;
-            let amount = event.amount(Axis::Vertical).unwrap_or(clicks);
-            if amount != 0.0 {
-                self.volume_scroll(amount);
+            if vertical != 0.0 {
+                self.volume_scroll(vertical);
             }
             return;
         }
         // Rodinha em cima de um painel aberto (volume, lista da Central de Ações).
         if self.over_popup(self.pointer_location) {
-            let clicks = event.amount_v120(Axis::Vertical).unwrap_or(0.0) / 120.0;
-            let amount = event.amount(Axis::Vertical).unwrap_or(clicks);
-            if amount != 0.0 {
-                self.popup_scroll(amount);
+            if vertical != 0.0 {
+                self.popup_scroll(vertical);
             }
             return;
         }
         // Rodinha em cima do menu Iniciar: rola a lista de apps.
         if self.over_start_menu(self.pointer_location) {
-            let clicks = event.amount_v120(Axis::Vertical).unwrap_or(0.0) * 15.0 / 120.0;
-            self.start_menu_scroll(event.amount(Axis::Vertical).unwrap_or(clicks));
+            self.start_menu_scroll(vertical);
             return;
         }
-        let source = event.source();
-        let mut frame = AxisFrame::new(event.time_msec()).source(source);
-        for axis in [Axis::Horizontal, Axis::Vertical] {
-            // Algumas rodinhas só mandam "cliques" (v120 = 120 por clique).
-            let clicks_v120 = event.amount_v120(axis);
-            let amount = event
-                .amount(axis)
-                .unwrap_or_else(|| clicks_v120.unwrap_or(0.0) * 15.0 / 120.0);
+        let source = scroll.source;
+        let mut frame = AxisFrame::new(scroll.time).source(source);
+        for (axis, value) in [
+            (Axis::Horizontal, scroll.horizontal),
+            (Axis::Vertical, scroll.vertical),
+        ] {
+            let amount = value.distance();
             if amount != 0.0 {
                 frame = frame.value(axis, amount);
-                if let Some(v120) = clicks_v120 {
+                if let Some(v120) = value.clicks_v120 {
                     frame = frame.v120(axis, v120 as i32);
                 }
-            } else if source == AxisSource::Finger && event.amount(axis) == Some(0.0) {
+            } else if source == AxisSource::Finger && value.amount == Some(0.0) {
                 // Dedos saíram do touchpad: a rolagem "com inércia" pode parar.
                 frame = frame.stop(axis);
             }

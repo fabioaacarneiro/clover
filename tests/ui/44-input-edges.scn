@@ -1,0 +1,68 @@
+# Casos de borda do mouse e das áreas de trabalho (achados na revisão de cobertura):
+# - com o menu Iniciar aberto, o clique fora só fecha o menu: não chega ao app embaixo
+#   (antes também abria o menu File do gerenciador de arquivos);
+# - apertar o X, arrastar para fora e soltar não fecha (como no Windows);
+# - rodinha no ícone do volume: um clique da rodinha = 5%;
+# - no tiling, uma janela flutuante volta depois de ir e voltar de outra área de
+#   trabalho (antes sumia até sair do tiling).
+# Janela do clover-files 1000x670 centralizada na área útil 1280x760: barra de título
+# em y 45..74 (X em 1094..1139), menu File em (160, 88); menu aberto = 2B2B2B.
+mkdir Documents
+exec clover-files
+sleep 2.5
+
+# Menu Iniciar aberto; clique fora, em cima do "File": o menu fecha e o File não abre.
+action start_menu
+sleep 0.3
+move 160 88
+click
+sleep 0.5
+shot outside.png
+expect outside.png 300 300 191919
+expect outside.png 300 600 191919
+
+# Agora sem nada aberto, o File abre normalmente (o clique de antes não ficou preso).
+click
+sleep 0.5
+shot file-menu.png
+expect file-menu.png 300 300 2B2B2B
+send-key Escape
+sleep 0.3
+
+# Aperta o X, arrasta para fora e solta: a janela continua.
+move 1117 60
+down
+move 900 300
+up
+sleep 0.8
+shot not-closed.png
+expect not-closed.png 640 400 191919
+
+# Rodinha no ícone do volume (sistema falso: 50%): um clique para cima = 55%.
+move 1107 780
+scroll -15
+sleep 0.4
+expect-file home/system.log wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.55
+
+# Agora o X de verdade fecha (apertar e soltar em cima).
+move 1117 60
+click
+sleep 0.8
+
+# Tiling: A lado a lado e B flutuante; vai para a área 2 e volta: B continua lá.
+action layout_mode tiling
+exec clover-testclient --title "A" --color AA0000
+sleep 0.6
+exec clover-testclient --title "B" --color 00AA00
+sleep 0.8
+action floating toggle
+sleep 0.6
+shot floating.png
+expect floating.png 640 400 00AA00
+action workspace 2
+sleep 0.4
+action workspace 1
+sleep 0.6
+shot back.png
+expect back.png 640 400 00AA00
+expect back.png 100 400 AA0000

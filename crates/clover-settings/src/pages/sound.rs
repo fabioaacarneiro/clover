@@ -16,7 +16,7 @@ impl Settings {
         if ui.slider("Master volume", &mut level, 0.0, 100.0).changed {
             let new = (level / 100.0) as f32;
             self.volume = Some((new, muted));
-            std::thread::spawn(move || audio::set_volume(new));
+            audio::set_volume_in_background(new);
         }
         let mut is_muted = muted;
         if ui.toggle("Mute", &mut is_muted).changed {

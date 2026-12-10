@@ -50,6 +50,11 @@ pub fn item_interaction(
     entry: &Entry,
     rect: Rect,
 ) -> bool {
+    // Escolhido pelas setas: a área rola até ele aparecer (no quadro seguinte).
+    if explorer.reveal_main && explorer.tab().main_index() == Some(index) {
+        ui.reveal(rect);
+        explorer.reveal_main = false;
+    }
     let id = ui.next_id(&entry.name);
     let resp = ui.interact(id, rect);
     let selected = explorer.tab().selection.contains(&entry.name);
@@ -207,7 +212,10 @@ fn keyboard(explorer: &mut Explorer, ui: &mut Ui, view: ViewMode, width: f32, he
         if !moves || (view == ViewMode::Details && sideways) {
             continue;
         }
-        target = Some(match current {
+        // Várias teclas no mesmo quadro (tecla segurada, digitação rápida): cada uma
+        // anda a partir de onde a anterior parou.
+        let from = target.or(current);
+        target = Some(match from {
             Some(index) => move_index(index, key, per_line, view.flows_in_columns(), count),
             None => 0,
         });
@@ -219,5 +227,6 @@ fn keyboard(explorer: &mut Explorer, ui: &mut Ui, view: ViewMode, width: f32, he
     let names = explorer.tab().names();
     let name = names[index].clone();
     explorer.tab_mut().selection.click(&names, &name, false, shift);
+    explorer.reveal_main = true;
     ui.request_repaint();
 }

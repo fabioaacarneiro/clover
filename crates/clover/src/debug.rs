@@ -13,7 +13,10 @@
 //!   (ex.: `key Return`);
 //! - `hold-mod` / `release-mod`: finge segurar e soltar o Alt (para o `Alt+Tab`);
 //! - `send-key NOME` / `send-text TEXTO`: aperta teclas de verdade no app em foco
-//!   (pelo teclado do clover, sem passar pelos atalhos). Ex.: `send-key Return`.
+//!   (pelo teclado do clover, sem passar pelos atalhos). Ex.: `send-key Return`;
+//! - `scroll DISTÂNCIA`: rodinha do mouse (15 = um clique para baixo; negativo sobe);
+//! - `key-down NOME`: aperta uma tecla e não solta (uma tecla "presa");
+//!   `release-keys`: solta todas, como quando a janela do `--winit` perde o foco.
 //!
 //! Desligado por padrão: sem a variável, nada disso existe.
 
@@ -135,6 +138,38 @@ impl Clover {
         }
     }
 
+    /// `scroll 15`: um clique da rodinha para baixo (negativo: para cima), pelo mesmo
+    /// caminho de uma rodinha de verdade.
+    fn debug_scroll(&mut self, distance: f64) {
+        let vertical = crate::input::AxisAmount {
+            amount: Some(distance),
+            clicks_v120: Some(distance / 15.0 * 120.0),
+        };
+        self.scroll(crate::input::Scroll {
+            horizontal: crate::input::AxisAmount::default(),
+            vertical,
+            source: smithay::backend::input::AxisSource::Wheel,
+            time: self.start_time.elapsed().as_millis() as u32,
+        });
+    }
+
+    /// `key-down Super_L`: aperta a tecla e não solta (finge uma tecla "presa").
+    fn debug_key_down(&mut self, name: &str) {
+        let sym = xkb::keysym_from_name(name, xkb::KEYSYM_CASE_INSENSITIVE);
+        let Some((code, _)) = find_key(&self.config.input.keyboard, sym) else {
+            tracing::warn!("debug: key {name} is not in the keyboard layout");
+            return;
+        };
+        let Some(keyboard) = self.seat.get_keyboard() else {
+            return;
+        };
+        let time = self.start_time.elapsed().as_millis() as u32;
+        let serial = SERIAL_COUNTER.next_serial();
+        keyboard.input::<(), _>(self, code.into(), KeyState::Pressed, serial, time, |_, _, _| {
+            FilterResult::Forward
+        });
+    }
+
     /// `combo Mod4+y`: procura o atalho como se as teclas tivessem sido apertadas (os
     /// mesmos conjuntos e a mesma ordem das teclas de verdade) e roda a ação.
     fn debug_combo(&mut self, text: &str) {
@@ -207,6 +242,13 @@ impl Clover {
                     self.send_key_to_app(Keysym::from_char(c));
                 }
             }
+            "scroll" => match arg.trim().parse::<f64>() {
+                Ok(distance) => self.debug_scroll(distance),
+                Err(_) => tracing::warn!("debug: scroll needs a number"),
+            },
+            "key-down" => self.debug_key_down(arg),
+            // O mesmo que a janela do `--winit` perder o foco.
+            "release-keys" => self.release_all_keys(),
             "hold-mod" => self.debug_modifier_held = true,
             "release-mod" => {
                 self.debug_modifier_held = false;

@@ -94,6 +94,9 @@ pub struct Clover {
     pub hover: Option<(Window, Button)>,
     /// Botão da barra de título apertado (a ação vem ao soltar em cima dele).
     pub pressed: Option<(Window, Button)>,
+    /// Botão do mouse cujo clique foi do clover (menu Iniciar, painel aberto...):
+    /// nem o apertar nem o soltar vão para o app embaixo.
+    pub swallowed_button: Option<u32>,
     /// Último clique numa barra de título (para o duplo clique maximizar).
     pub last_title_click: Option<(Window, Instant)>,
     /// Todas as janelas abertas, de todos os workspaces (na tela ou não).
@@ -263,6 +266,7 @@ impl Clover {
             pointer_location: Point::from((0.0, 0.0)),
             hover: None,
             pressed: None,
+            swallowed_button: None,
             last_title_click: None,
             windows: Vec::new(),
             next_window_id: 1,

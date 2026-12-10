@@ -128,7 +128,7 @@ impl Explorer {
     }
 
     /// Começa um trabalho das ferramentas (a mensagem aparece já na barra de status).
-    fn start_task(&mut self, label: String, work: impl FnOnce() -> String + Send + 'static) {
+    pub(crate) fn start_task(&mut self, label: String, work: impl FnOnce() -> String + Send + 'static) {
         self.message = Some(label.clone());
         self.task = Some(Task::start(label, self.waker.clone(), work));
     }

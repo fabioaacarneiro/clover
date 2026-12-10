@@ -40,6 +40,8 @@ pub struct Settings {
     wallpaper_path: String,
     /// O seletor de imagem aberto ("Browse" do papel de parede).
     picture_chooser: Option<clover_ui::FileChooser>,
+    /// Para qual monitor o seletor está escolhendo (`None` = a imagem de todos).
+    picture_for_output: Option<String>,
     /// As fontes instaladas (lidas na primeira vez que a aba Fonts abre).
     font_families: Vec<String>,
     keyboard_layout: String,
@@ -72,6 +74,7 @@ impl Settings {
             find: String::new(),
             wallpaper_path,
             picture_chooser: None,
+            picture_for_output: None,
             font_families: Vec::new(),
             keyboard_layout,
             new_autostart: String::new(),
@@ -121,7 +124,8 @@ impl Settings {
             Page::Status | Page::Wifi => self.refresh_network(),
             Page::Bluetooth => self.refresh_bluetooth(),
             Page::Sound => self.volume = clover_system::audio::volume(),
-            Page::Display => self.outputs = outputs_info::read_current(),
+            // O Background também lista os monitores ("One picture per display").
+            Page::Display | Page::Background => self.outputs = outputs_info::read_current(),
             Page::Users => self.users = clover_system::users::people(),
             _ => {}
         }
@@ -213,6 +217,9 @@ impl App for Settings {
 
     fn tick(&mut self) -> bool {
         let mut changed = self.wifi.poll() | self.bluetooth.poll();
+        if self.store.reload_if_changed() {
+            changed = true;
+        }
         if self.connecting.poll() {
             let ok = self.connecting.value == Some(true);
             self.network_message = Some(if ok {

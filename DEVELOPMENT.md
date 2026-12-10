@@ -373,7 +373,10 @@ sleep 1.0
 move 820 250            # mouse em (x, y), em pontos lógicos
 down                    # aperta o botão esquerdo
 up                      # solta
-click                   # aperta e solta
+click                   # aperta e solta (os dois juntos, como o toque do touchpad)
+scroll 15               # rodinha: um clique para baixo (-15 sobe)
+key-down Super_L        # aperta uma tecla e não solta (uma tecla "presa")
+release-keys            # solta todas (o que a janela do --winit faz ao perder o foco)
 action maximize toggle  # roda uma ação de atalho (mesmo texto do config.lua)
 rewrite-config return { ... }   # troca o config.lua no meio (testa a recarga)
 type ble                # digita no menu Iniciar aberto
@@ -393,6 +396,12 @@ pelo `ui-test.py`); o `42-desktop` liga com `env CLOVER_DESKTOP=1`.
 
 Os cenários antigos desligam o painel (`config return { panel = { enabled = false } }`)
 para as coordenadas não dependerem dele; o `08-panel` testa o painel.
+
+Para testar algo que só acontece no `--winit` sem abrir janela na tela, rode um
+clover `--winit` **dentro** do clover sem tela, num cenário:
+`exec clover --winit -c clover-files` (a janela dele aparece na captura, a 1 px da
+esquerda e 31 px do topo). Um controle que se arrasta precisa de cenário com `down`,
+`move` e `up`, não só `click`.
 
 Dica: rode com `CLOVER_UI_KEEP=1`, abra a captura e use um editor de imagem para achar
 as coordenadas e as cores.

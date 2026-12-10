@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/clover", "crates/clover-appcenter", "crates/clover-apps", "crates/clover-config", "crates/clover-desktop", "crates/clover-draw", "crates/clover-files", "crates/clover-greeter", "crates/clover-polkit", "crates/clover-settings", "crates/clover-system", "crates/clover-terminal", "crates/clover-testclient", "crates/clover-tray", "crates/clover-notify", "crates/clover-ui"]
 
 [workspace.package]
-version = "0.14.0"
+version = "0.14.1"
 edition = "2024"
 license = "GPL-3.0-or-later"
 rust-version = "1.88"

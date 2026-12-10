@@ -109,6 +109,8 @@ pub struct Explorer {
     pub renaming: Option<Rename>,
     pub confirm: Option<Confirm>,
     pub about_open: bool,
+    /// As setas mudaram o item escolhido: a lista rola até ele aparecer.
+    pub reveal_main: bool,
     /// As colunas da lista em detalhes (na ordem; valem para todas as abas).
     pub columns: Vec<ColumnSetting>,
     /// A caixa "Select Columns" aberta, com a linha escolhida (para subir/descer).
@@ -214,6 +216,7 @@ impl Explorer {
             renaming: None,
             confirm: None,
             about_open: false,
+            reveal_main: false,
             columns: default_columns(),
             columns_dialog: None,
             owners: read_user_names(),

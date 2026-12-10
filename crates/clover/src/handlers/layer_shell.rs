@@ -137,6 +137,21 @@ impl Clover {
         self.seat.get_keyboard()?.current_focus()
     }
 
+    /// O teclado está com uma superfície de camada que o pediu só para si (um
+    /// lançador como o wofi): o foco que segue o mouse não pode tirá-lo dela.
+    pub fn exclusive_layer_has_keyboard(&self) -> bool {
+        let Some(focus) = self.keyboard_focus() else {
+            return false;
+        };
+        for output in self.space.outputs() {
+            let map = layer_map_for_output(output);
+            if let Some(layer) = map.layer_for_surface(&focus, WindowSurfaceType::TOPLEVEL) {
+                return layer.cached_state().keyboard_interactivity == KeyboardInteractivity::Exclusive;
+            }
+        }
+        false
+    }
+
     /// Dá o teclado a uma superfície de camada (as janelas ficam "não ativas").
     pub fn focus_layer(&mut self, layer: &LayerSurface) {
         for window in self.space.elements() {

@@ -33,8 +33,11 @@ Linhas do cenário:
                                   (os apps de teste nunca veem o seu HOME de verdade)
   app ID|Nome|Comando             (só no começo) um app instalado de teste (.desktop);
                                   o clover só enxerga os apps de teste, nunca os do sistema
-  qualquer outra linha            vai para o clover (move, down, up, click, action, exec,
-                                  combo Mod4+y = um atalho do clover, como apertar as teclas)
+  qualquer outra linha            vai para o clover (move, down, up, click, scroll, action, exec,
+                                  combo Mod4+y = um atalho do clover, como apertar as teclas;
+                                  scroll 15 = um clique da rodinha para baixo; key-down
+                                  Super_L = tecla presa; release-keys = soltar todas, como
+                                  quando a janela do --winit perde o foco)
 """
 import os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path

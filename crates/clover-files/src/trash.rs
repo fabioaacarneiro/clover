@@ -54,8 +54,14 @@ pub fn move_to_trash(path: &Path, trash: &Path) -> std::io::Result<String> {
         "[Trash Info]\nPath={}\nDeletionDate={date}\n",
         percent_encode(&absolute.to_string_lossy())
     );
-    std::fs::write(info.join(format!("{name}.trashinfo")), text)?;
-    std::fs::rename(path, files.join(&name))?;
+    let info_file = info.join(format!("{name}.trashinfo"));
+    std::fs::write(&info_file, text)?;
+    // Arquivo de outro disco (pendrive, outra partição): copia para a lixeira e apaga
+    // o original. Se não deu, o `.trashinfo` sai também (não fica um item fantasma).
+    if let Err(e) = crate::ops::rename_or_copy(path, &files.join(&name)) {
+        let _ = std::fs::remove_file(&info_file);
+        return Err(e);
+    }
     Ok(name)
 }
 
@@ -82,7 +88,7 @@ pub fn restore(trash: &Path, name: &str) -> std::io::Result<PathBuf> {
     if let Some(parent) = original.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    std::fs::rename(trash.join("files").join(name), &original)?;
+    crate::ops::rename_or_copy(&trash.join("files").join(name), &original)?;
     let _ = std::fs::remove_file(trash.join("info").join(format!("{name}.trashinfo")));
     Ok(original)
 }
@@ -127,6 +133,42 @@ mod tests {
         std::fs::write(&file, "2").unwrap();
         move_to_trash(&file, &trash).unwrap();
         assert!(trash.join("files/a b.txt.2").exists());
+    }
+
+    #[test]
+    fn trash_from_another_disk() {
+        // O arquivo num disco (`/dev/shm`) e a lixeira em outro (a pasta temporária):
+        // o `rename` daria "Invalid cross-device link"; copia e apaga o original.
+        let Ok(other_disk) = tempfile::tempdir_in("/dev/shm") else {
+            return; // sem /dev/shm: não há como testar dois discos aqui
+        };
+        let home = tempfile::tempdir().unwrap();
+        let trash = home.path().join("Trash");
+        let folder = other_disk.path().join("pics");
+        std::fs::create_dir(&folder).unwrap();
+        std::fs::write(folder.join("a.txt"), "1").unwrap();
+        let name = move_to_trash(&folder, &trash).unwrap();
+        assert!(!folder.exists());
+        assert!(trash.join("files/pics/a.txt").exists());
+        // E volta para o disco de onde veio.
+        let back = restore(&trash, &name).unwrap();
+        assert_eq!(std::fs::read_to_string(back.join("a.txt")).unwrap(), "1");
+        assert!(!trash.join("info/pics.trashinfo").exists());
+    }
+
+    #[test]
+    fn failed_trash_leaves_no_info() {
+        // Não deu para mover (o arquivo não existe mais): nenhum `.trashinfo` sobra.
+        let dir = tempfile::tempdir().unwrap();
+        let trash = dir.path().join("Trash");
+        let gone = dir.path().join("gone.txt");
+        std::fs::write(&gone, "x").unwrap();
+        let link = dir.path().join("link");
+        std::os::unix::fs::symlink(&gone, &link).unwrap();
+        std::fs::remove_file(&gone).unwrap();
+        assert!(move_to_trash(&link, &trash).is_err());
+        let infos = std::fs::read_dir(trash.join("info")).unwrap().count();
+        assert_eq!(infos, 0);
     }
 
     #[test]

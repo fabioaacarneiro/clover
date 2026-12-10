@@ -85,6 +85,9 @@ pub fn init(
                 data.state.dirty = true;
             }
             WinitEvent::Input(event) => data.state.process_input_event(event),
+            // Perdeu o foco (Alt+Tab ou um atalho do desktop por baixo): o "soltou"
+            // das teclas não chega aqui; solta tudo para nenhuma ficar presa.
+            WinitEvent::Focus(false) => data.state.release_all_keys(),
             WinitEvent::Redraw => render(data),
             WinitEvent::CloseRequested => data.state.loop_signal.stop(),
             _ => {}

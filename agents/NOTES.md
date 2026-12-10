@@ -311,3 +311,25 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
 - No `clover-ui`, a área de transferência (`Clipboard`) tem que ser criada **antes**
   da superfície (janela ou camada): numa refatoração ela foi para depois e o colar
   no terminal parou (cenário `23-terminal-clipboard`).
+- **Smithay prende o mouse a cada clique**: o `DefaultGrab` põe um `ClickGrab` em todo
+  apertar, mesmo sem app embaixo; enquanto o botão está apertado, `is_grabbed()` é
+  verdade. O que o próprio clover desenha e se arrasta (controle de volume, botões
+  da barra de título) tem que receber o movimento fora do `if !is_grabbed()`.
+- Algo do clover aberto (menu Iniciar, painéis): o clique é dele — não chamar
+  `pointer.button` para o app embaixo (nem o soltar desse clique), senão o clique
+  "atravessa".
+- **Tecla presa no `--winit`**: o "soltou" de uma tecla apertada quando a janela perde
+  o foco vai para o desktop por baixo. Tratar `WinitEvent::Focus(false)` soltando
+  tudo (`release_all_keys`); o mesmo ao trocar de console (`PauseSession`).
+- Testar o `--winit` sem abrir janela: um `clover --winit` dentro do clover sem tela
+  (num cenário). E perguntar a escala do monitor de quem testa (o Glove dele usa
+  1.25).
+- `clover-ui`: um widget que segue o mouse com o botão apertado tem que aceitar
+  também o clique inteiro num quadro só (`Response::down_or_clicked`): o `click` dos
+  cenários e o toque do touchpad mandam apertar e soltar juntos.
+- Quem grava um arquivo compartilhado (`settings.lua`) relê antes de gravar; guardar
+  uma cópia da abertura apaga o que outro programa escreveu.
+- `rename` entre discos falha com `CrossesDevices` (EXDEV): copiar e apagar
+  (`ops::rename_or_copy`).
+- Cenário que só clica não prova um controle de arrastar: usar `down`, `move`, `up`.
+

@@ -14,6 +14,7 @@ use smithay::{
 
 use crate::render::CloverElement;
 use crate::state::Clover;
+use crate::window_data::with_data;
 use crate::window_data::{app_id_of, title_of};
 
 /// A lista aberta.
@@ -37,9 +38,15 @@ pub fn step(index: usize, len: usize, forward: bool) -> usize {
 
 impl Clover {
     /// As janelas na ordem do `Alt+Tab`: da de cima para a de baixo, minimizadas no fim.
+    /// Só as da área de trabalho atual (como no Windows): uma minimizada de outra área
+    /// voltaria na tela errada.
     fn switch_order(&self) -> Vec<Window> {
         let mut order: Vec<Window> = self.space.elements().rev().cloned().collect();
-        order.extend(self.minimized.iter().cloned());
+        for w in &self.minimized {
+            if with_data(w, |d| d.workspace) == self.active_workspace {
+                order.push(w.clone());
+            }
+        }
         order
     }
 

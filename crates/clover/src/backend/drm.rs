@@ -494,6 +494,9 @@ pub fn init(
             SessionEvent::PauseSession => {
                 tracing::info!("session paused");
                 libinput_context.suspend();
+                // O Ctrl+Alt da troca de console é solto no outro console: sem isto,
+                // ao voltar, o clover acharia que continuam apertados.
+                data.state.release_all_keys();
                 drm.drm.pause();
                 drm.active = false;
             }

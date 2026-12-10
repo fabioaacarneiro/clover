@@ -1,0 +1,78 @@
+# Configurações: as páginas que nenhum outro cenário abria (Mouse, Keyboard,
+# Multitasking, Sound) e "One picture per display". Os deslizantes recebem um clique
+# só (apertar e soltar juntos, como o toque do touchpad): antes não mudavam nada.
+# Cada página abre direto (`clover-settings <página>`), numa janela 980x720 em
+# (150, 5) (painel ligado; dois monitores lado a lado). Deslizantes de 320 pontos
+# começando em x 478: o clique em x 718 é 75% do trilho.
+env CLOVER_HEADLESS_OUTPUTS=2
+png home/Pictures/second.png 64 64 00FF00 00FF00
+
+# Mouse: velocidade (de -1 a 1) a 75% = 0.5; "Natural scrolling" ligado.
+exec clover-settings mouse
+sleep 1.8
+move 718 188
+click
+sleep 0.3
+move 500 247
+click
+sleep 0.5
+expect-file settings.lua speed = 0.5,
+expect-file settings.lua natural_scroll = true,
+action kill
+sleep 0.5
+
+# Keyboard: o atraso da repetição também muda com um clique.
+exec clover-settings keyboard
+sleep 1.8
+move 718 285
+click
+sleep 0.5
+expect-file settings.lua repeat_delay =
+action kill
+sleep 0.5
+
+# Multitasking: começar no tiling e o espaço entre as janelas (de 0 a 32) a 75% = 24.
+exec clover-settings multitasking
+sleep 1.8
+move 488 220
+click
+sleep 0.3
+move 718 587
+click
+sleep 0.5
+expect-file settings.lua mode = "tiling",
+expect-file settings.lua gaps_inner = 24,
+action kill
+sleep 0.5
+
+# Sound: o volume (sistema falso) vai para o wpctl.
+exec clover-settings sound
+sleep 1.8
+move 718 187
+click
+sleep 0.8
+expect-file home/system.log wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.75
+action kill
+sleep 0.5
+
+# Background: "One picture per display" mostra uma linha por monitor; a imagem
+# escolhida para o HEADLESS-2 vale só para ele (verde); o primeiro continua azul.
+exec clover-settings background
+sleep 1.8
+move 488 450
+click
+sleep 0.5
+move 571 628
+click
+sleep 0.8
+move 548 203
+click
+sleep 0.3
+move 511 533
+click
+sleep 1.8
+shot per-display.png
+expect-file settings.lua mode = "per_output",
+expect-file settings.lua second.png
+expect per-display.png 1920 300 00FF00
+expect per-display.png 1200 300 0063B1

@@ -29,14 +29,16 @@ impl Ui<'_> {
         let content = self.mem.content_height.get(&id).copied().unwrap_or(0.0);
         let max_scroll = (content - rect.w).max(0.0);
         let mut scroll = self.mem.scroll.get(&id).copied().unwrap_or(0.0);
-        if hovered {
-            scroll += self.input.scroll;
+        // A rodinha é aplicada depois do conteúdo (abaixo): se houver uma área com
+        // rolagem dentro desta e o mouse estiver nela, só ela rola.
+        if let Some(wanted) = self.mem.reveal.remove(&id) {
+            scroll = crate::widgets::scroll_to_show(scroll, rect.w, wanted.x, wanted.w);
         }
         let scrollable = max_scroll > 0.0;
         let bar = Rect::new(rect.x, rect.y + rect.h - SCROLLBAR_H, rect.w, SCROLLBAR_H);
         let bar_resp = self.interact(id ^ 0x4B5C20, bar);
         if scrollable
-            && bar_resp.pressed
+            && bar_resp.down_or_clicked()
             && let Some((x, _)) = self.pointer()
         {
             scroll = scroll_for_pointer(x - rect.x, rect.w, content);
@@ -69,6 +71,7 @@ impl Ui<'_> {
         };
         let content_width = f(&mut child);
         self.mem.content_height.insert(id, content_width);
+        self.apply_wheel(id, hovered, scroll, (content_width - rect.w).max(0.0));
         self.list.clip_end();
 
         if scrollable {

@@ -22,6 +22,19 @@ move 1163 728
 click
 sleep 0.4
 expect-file home/system.log wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.75
+# Arrastar o pegador: o trilho acompanha o mouse (azul até 1150; antes o arrasto
+# não andava, porque com o botão apertado o mouse fica "preso" no Smithay).
+move 1000 728
+down
+move 1050 728
+move 1100 728
+move 1150 728
+sleep 0.3
+shot dragging.png
+expect dragging.png 1140 728 0078D7
+up
+sleep 0.3
+expect-file home/system.log wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.7
 # O botão do alto-falante liga o mudo.
 move 952 728
 click

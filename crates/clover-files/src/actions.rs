@@ -104,6 +104,7 @@ impl Explorer {
                 // Já entra renomeando, como no Windows.
                 if let Some(index) = self.tab().index_of(&name) {
                     self.tab_mut().selection.set(&name);
+                    self.reveal_main = true;
                     self.renaming = Some(Rename {
                         index,
                         name,
@@ -163,6 +164,7 @@ impl Explorer {
                 }
                 self.reload();
                 self.tab_mut().selection.set(&new_name);
+                self.reveal_main = true;
             }
             Err(e) => self.message = Some(format!("Cannot rename: {e}")),
         }
@@ -215,21 +217,30 @@ impl Explorer {
         self.confirm = Some(Confirm::DeletePermanently(self.tab().selected_paths()));
     }
 
-    /// A resposta "Delete" da pergunta.
+    /// A resposta "Delete" da pergunta. Apagar uma pasta grande demora: o trabalho
+    /// roda numa thread (a janela não trava) e a pasta é lida de novo no fim.
     pub fn confirmed(&mut self) {
-        let trash_dir = trash::trash_dir();
-        let result = match self.confirm.take() {
-            Some(Confirm::EmptyTrash) => trash::empty(&trash_dir),
-            Some(Confirm::DeleteForever(names)) => names
-                .iter()
-                .try_for_each(|name| trash::delete_forever(&trash_dir, name)),
-            Some(Confirm::DeletePermanently(paths)) => paths.iter().try_for_each(|path| remove_tree(path)),
-            None => Ok(()),
+        let Some(confirm) = self.confirm.take() else {
+            return;
         };
-        if let Err(e) = result {
-            self.message = Some(format!("Cannot delete: {e}"));
+        if let Some(task) = &self.task {
+            self.message = Some(format!("Wait: {}", task.label));
+            return;
         }
-        self.reload();
+        let trash_dir = trash::trash_dir();
+        self.start_task("Deleting...".into(), move || {
+            let result = match confirm {
+                Confirm::EmptyTrash => trash::empty(&trash_dir),
+                Confirm::DeleteForever(names) => names
+                    .iter()
+                    .try_for_each(|name| trash::delete_forever(&trash_dir, name)),
+                Confirm::DeletePermanently(paths) => paths.iter().try_for_each(|path| remove_tree(path)),
+            };
+            match result {
+                Ok(()) => "Deleted".into(),
+                Err(e) => format!("Cannot delete: {e}"),
+            }
+        });
     }
 
     /// Lixeira: devolve os itens escolhidos ao lugar de onde vieram.

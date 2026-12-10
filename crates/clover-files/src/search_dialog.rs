@@ -66,6 +66,7 @@ impl Explorer {
             .into_owned();
         if self.tab().index_of(&name).is_some() {
             self.tab_mut().selection.set(&name);
+            self.reveal_main = true;
         }
     }
 }

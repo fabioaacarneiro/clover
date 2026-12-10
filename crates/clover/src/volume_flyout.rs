@@ -26,6 +26,14 @@ pub fn volume_at(x: f64) -> f32 {
     ((x - start) / (end - start)).clamp(0.0, 1.0) as f32
 }
 
+/// Quanto o volume muda para uma rolagem de `amount` (positivo = para baixo). Um
+/// "clique" da rodinha rola 15 e vale 5%; o touchpad manda dezenas de passos pequenos,
+/// que somam proporcionalmente (antes cada passo valia 5% e o volume disparava).
+pub fn volume_step(amount: f64) -> f32 {
+    let step = -amount / 15.0 * 0.05;
+    step.clamp(-0.10, 0.10) as f32
+}
+
 impl Clover {
     /// O controle de volume, se for ele o painel aberto.
     fn volume_flyout_mut(&mut self) -> Option<&mut VolumeFlyout> {
@@ -55,7 +63,7 @@ impl Clover {
     pub fn set_volume(&mut self, value: f32) {
         let muted = self.system.volume.map(|(_, m)| m).unwrap_or(false);
         self.system.volume = Some((value.clamp(0.0, 1.0), muted));
-        std::thread::spawn(move || clover_system::audio::set_volume(value));
+        clover_system::audio::set_volume_in_background(value);
         self.dirty = true;
     }
 
@@ -72,8 +80,7 @@ impl Clover {
         let Some((value, _)) = self.system.volume else {
             return;
         };
-        let step = if amount < 0.0 { 0.05 } else { -0.05 };
-        self.set_volume(value + step);
+        self.set_volume(value + volume_step(amount));
     }
 
     /// Clique dentro do controle aberto (o de fora quem trata é `popup_press`).
@@ -159,6 +166,17 @@ impl Clover {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scroll_steps() {
+        // Um clique da rodinha para cima: +5%; para baixo: -5%.
+        assert!((volume_step(-15.0) - 0.05).abs() < 1e-6);
+        assert!((volume_step(15.0) + 0.05).abs() < 1e-6);
+        // Um passo pequeno do touchpad muda pouco.
+        assert!(volume_step(1.5).abs() < 0.01);
+        // Rolagem enorme num evento só: no máximo 10%.
+        assert!((volume_step(-300.0) - 0.10).abs() < 1e-6);
+    }
 
     #[test]
     fn track_math() {

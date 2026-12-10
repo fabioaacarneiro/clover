@@ -13,6 +13,12 @@ use crate::tiling::{Layout, Tree};
 use crate::window_data::with_data;
 use clover_config::WmMode;
 
+/// No tiling, a janela fica fora da árvore (flutuante ou em tela cheia): quem a põe
+/// na tela é o lugar guardado, não o arranjo.
+fn stays_out_of_tree(w: &Window) -> bool {
+    with_data(w, |d| d.floating) || crate::window_data::is_fullscreen(w)
+}
+
 /// Um workspace e a árvore do tiling dele.
 pub struct Workspace {
     pub number: u32,
@@ -78,6 +84,13 @@ impl Clover {
 
         match self.mode {
             WmMode::Tiling => {
+                // As flutuantes e as em tela cheia não estão na árvore: o `arrange`
+                // não as põe de volta, então voltam aqui (no lugar onde estavam).
+                for w in self.windows_on(number) {
+                    if stays_out_of_tree(&w) {
+                        self.unpark(&w);
+                    }
+                }
                 self.arrange();
                 self.apply_tree_focus();
             }
@@ -123,17 +136,18 @@ impl Clover {
         }
     }
 
-    /// Tira a janela da tela, guardando onde estava (no modo float).
+    /// Tira a janela da tela, guardando onde estava (no modo float, e no tiling as
+    /// que ficam fora da árvore: flutuantes e em tela cheia).
     fn park(&mut self, w: &Window) {
         if let Some(loc) = self.space.element_location(w) {
-            if self.mode == WmMode::Float {
+            if self.mode == WmMode::Float || stays_out_of_tree(w) {
                 with_data(w, |d| d.parked_at = Some(loc));
             }
             self.space.unmap_elem(w);
         }
     }
 
-    /// Põe de volta na tela uma janela guardada (modo float; minimizadas ficam fora).
+    /// Põe de volta na tela uma janela guardada (minimizadas ficam fora).
     fn unpark(&mut self, w: &Window) {
         if self.minimized.contains(w) {
             return;

@@ -2,6 +2,46 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.14.1 — 2026-12-10
+Correções do primeiro teste da área de trabalho e uma revisão de cobertura de tudo.
+- **Cliques que paravam de chegar aos apps** (no `--winit` dentro de outro desktop):
+  quando a janela do clover perdia o foco com o Super ou o Alt apertado, o clover
+  achava que a tecla continuava apertada, e todo clique numa janela virava "mover
+  janela" — os menus do gerenciador de arquivos não abriam, as Configurações não
+  respondiam e o X não fechava. Agora, ao perder o foco (e ao trocar de console na
+  sessão de verdade), todas as teclas são soltas.
+- **Volume**: arrastar o controle do painel funciona (só o clique funcionava); a
+  rodinha muda conforme a distância (o touchpad não dispara mais o volume); as
+  mudanças rápidas são gravadas em ordem, sempre a última (no painel e nas
+  Configurações).
+- **Clique fora do menu Iniciar ou de um painel aberto** só fecha: não clica mais na
+  janela de baixo nem abre o menu da área de trabalho.
+- **Botões da barra de título**: apertar, arrastar para fora e soltar não fecha nem
+  maximiza (como no Windows).
+- **Foco que segue o mouse** não troca de janela com o mouse em cima do menu Iniciar,
+  de um painel ou de um aviso, nem tira o teclado de um lançador (wofi, fuzzel).
+- **Áreas de trabalho no tiling**: janelas flutuantes e em tela cheia voltam ao trocar
+  de área (sumiam). O Alt+Tab só mostra as minimizadas da área atual.
+- Tocar o Super com a tela bloqueada não abre mais o menu Iniciar escondido.
+- **Deslizantes, barras de rolagem e bordas de redimensionar** respondem a um clique
+  rápido ou ao toque do touchpad (só respondiam ao botão segurado).
+- **Rodinha** numa lista dentro de outra área com rolagem rola só a de dentro.
+- **Configurações**: não apagam mais o que outros programas gravaram no
+  `settings.lua` (gravavam por cima a cópia lida na abertura) e acompanham mudanças
+  nos dois arquivos; **"One picture per display"** agora deixa escolher a imagem de
+  cada monitor; ligar o Wi-Fi já traz a lista de redes.
+- **Gerenciador de arquivos**: a lista rola para acompanhar o escolhido pelas setas,
+  Home/End, a busca ("mostrar na pasta") e a pasta nova; mandar para a lixeira
+  arquivos de outro disco (pendrive, outra partição) funciona (antes: "Invalid
+  cross-device link"), e um erro não deixa mais um item fantasma na lixeira; apagar
+  de vez e esvaziar a lixeira não travam a janela; a borda da coluna pega o clique
+  inteira (metade dela ordenava pela coluna seguinte).
+- **Tela de login**: o campo da senha já começa com o foco (e a cada troca de conta).
+- Testes: comandos novos nos cenários (`scroll`, `key-down`, `release-keys`);
+  cenários `43-stuck-keys`, `44-input-edges`, `45-settings-pages` (Mouse, Keyboard,
+  Multitasking, Sound e uma imagem por monitor) e `46-files-keyboard`; o arrasto do
+  volume no `19-indicators`; o `20-greeter` digita a senha sem clicar no campo.
+
 ## v0.14.0 — 2026-12-10
 - **Área de trabalho ativa** (16.3, decisão D27): os ícones da pasta Desktop por cima
   do papel de parede, como no Windows 10 sem efeitos visuais. App novo

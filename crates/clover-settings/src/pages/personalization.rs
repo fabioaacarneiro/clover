@@ -41,7 +41,7 @@ impl Settings {
             browse = ui.button("Browse").clicked;
         });
         if browse {
-            self.picture_chooser = Some(FileChooser::new(self.pictures_folder(), &PICTURE_TYPES));
+            self.open_picture_chooser(None);
         }
         let fit = match self.store.config.wallpaper.fit {
             Fit::Fill => "fill",
@@ -67,6 +67,39 @@ impl Settings {
             ("span", "Span across displays"),
         ];
         self.choice(ui, "Multiple displays", "wallpaper.mode", &modes, mode);
+        if mode == "per_output" {
+            self.picture_per_display(ui);
+        }
+    }
+
+    /// "One picture per display": cada monitor com a sua imagem e o seu "Browse". O
+    /// monitor sem imagem própria usa a de cima ("Picture").
+    fn picture_per_display(&mut self, ui: &mut Ui) {
+        ui.space(8.0);
+        if self.outputs.is_empty() {
+            ui.label("No display information yet.");
+            return;
+        }
+        let mut browse_for = None;
+        for output in self.outputs.clone() {
+            let path = match self.store.config.wallpaper.outputs.get(&output.name) {
+                Some(entry) => entry.path.clone(),
+                None => "Same as Picture".to_string(),
+            };
+            ui.label(&format!("{}: {path}", output.name));
+            if ui.button(&format!("Browse for {}", output.name)).clicked {
+                browse_for = Some(output.name.clone());
+            }
+        }
+        if let Some(name) = browse_for {
+            self.open_picture_chooser(Some(name));
+        }
+    }
+
+    /// Abre o seletor de imagem: para a imagem de todos (`None`) ou de um monitor.
+    fn open_picture_chooser(&mut self, output: Option<String>) {
+        self.picture_chooser = Some(FileChooser::new(self.pictures_folder(), &PICTURE_TYPES));
+        self.picture_for_output = output;
     }
 
     /// Onde o seletor começa: `~/Pictures` (como o "Browse" do Windows), senão a pasta
@@ -92,9 +125,17 @@ impl Settings {
         };
         match chooser.show(ui) {
             Some(Choice::Picked(path)) => {
-                self.wallpaper_path = path.display().to_string();
-                let path = self.wallpaper_path.clone();
-                self.store.set_text("wallpaper.path", &path);
+                let path = path.display().to_string();
+                match self.picture_for_output.take() {
+                    Some(name) => {
+                        self.store
+                            .set_text(&format!("wallpaper.outputs.{name}.path"), &path);
+                    }
+                    None => {
+                        self.wallpaper_path = path.clone();
+                        self.store.set_text("wallpaper.path", &path);
+                    }
+                }
                 self.picture_chooser = None;
             }
             Some(Choice::Cancelled) => self.picture_chooser = None,

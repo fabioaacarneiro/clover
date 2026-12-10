@@ -139,6 +139,20 @@ pub fn move_into(source: &Path, dest_dir: &Path) -> io::Result<PathBuf> {
     }
 }
 
+/// Troca `from` de lugar para `to` (o caminho final). No mesmo disco é só renomear;
+/// entre discos (um pendrive, outra partição) o `rename` falha, então copia e apaga o
+/// original.
+pub fn rename_or_copy(from: &Path, to: &Path) -> io::Result<()> {
+    match std::fs::rename(from, to) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == io::ErrorKind::CrossesDevices => {
+            copy_tree(from, to)?;
+            remove_tree(from)
+        }
+        Err(e) => Err(e),
+    }
+}
+
 /// Apaga de vez (sem lixeira): arquivo, atalho ou pasta inteira.
 pub fn remove_tree(path: &Path) -> io::Result<()> {
     let kind = std::fs::symlink_metadata(path)?.file_type();

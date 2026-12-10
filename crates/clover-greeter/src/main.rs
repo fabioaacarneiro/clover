@@ -30,6 +30,9 @@ struct Greeter {
     message: Option<String>,
     /// Login em andamento (o PAM pode levar uns segundos).
     pending: Option<Receiver<Result<(), String>>>,
+    /// O campo da senha já recebeu o foco (na abertura e a cada troca de usuário):
+    /// dá para digitar a senha direto, sem clicar no campo.
+    password_focused: bool,
 }
 
 impl Greeter {
@@ -65,6 +68,7 @@ impl Greeter {
             password: String::new(),
             message: None,
             pending: None,
+            password_focused: false,
         }
     }
 
@@ -141,7 +145,11 @@ impl Greeter {
             None,
         );
         ui.space(12.0);
+        let give_focus = !std::mem::replace(&mut self.password_focused, true);
         ui.row(|ui| {
+            if give_focus {
+                ui.focus_text("password");
+            }
             ui.password_input_width(
                 "password",
                 &mut self.password,
@@ -242,6 +250,7 @@ impl App for Greeter {
         });
         if let Some(i) = chosen {
             self.user = i;
+            self.password_focused = false;
             self.password.clear();
             self.message = None;
         }

@@ -5,7 +5,8 @@
 //! vence (decisão D15) — a tela mostra "Set in config.lua".
 
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use clover_config::Config;
 use clover_config::settings::{self, SettingValue, Settings};
@@ -21,6 +22,14 @@ pub struct Store {
     pub config: Config,
     /// O último erro ao gravar (mostrado na tela).
     pub error: Option<String>,
+    /// Quando os dois arquivos mudaram pela última vez (para reler se outro programa
+    /// gravar: o gerenciador de arquivos, a área de trabalho, a Central de Ações...).
+    seen: (Option<SystemTime>, Option<SystemTime>),
+}
+
+/// Quando o arquivo mudou pela última vez (`None` se não existe).
+fn modified(path: &Path) -> Option<SystemTime> {
+    std::fs::metadata(path).and_then(|m| m.modified()).ok()
 }
 
 impl Store {
@@ -34,14 +43,29 @@ impl Store {
             config_path,
             settings_path,
             error: None,
+            seen: (None, None),
         };
         store.refresh();
         store
     }
 
-    /// Relê a configuração em vigor.
+    /// Relê a configuração em vigor e anota quando os arquivos mudaram.
     fn refresh(&mut self) {
         self.config = Config::load_file(&self.config_path);
+        self.seen = (modified(&self.config_path), modified(&self.settings_path));
+    }
+
+    /// Relê tudo se o `config.lua` ou o `settings.lua` mudou por fora (decisão D15:
+    /// todos os apps acompanham os dois arquivos). Devolve se releu.
+    pub fn reload_if_changed(&mut self) -> bool {
+        let now = (modified(&self.config_path), modified(&self.settings_path));
+        if now == self.seen {
+            return false;
+        }
+        self.settings = settings::read_file(&self.settings_path);
+        self.fixed = settings::fixed_by_config(&self.config_path);
+        self.refresh();
+        true
     }
 
     /// O `config.lua` define este caminho (ou algo acima dele, como a tabela inteira)?
@@ -54,6 +78,9 @@ impl Store {
         if self.is_fixed(path) {
             return;
         }
+        // Lê de novo antes de mudar: outro programa pode ter gravado desde a última
+        // leitura, e gravar a cópia antiga apagaria o que ele escreveu.
+        self.settings = settings::read_file(&self.settings_path);
         self.settings.insert(path.to_string(), value);
         self.error = settings::write_file(&self.settings_path, &self.settings)
             .err()
@@ -64,6 +91,7 @@ impl Store {
     /// Tira do `settings.lua` tudo o que está em `prefix` (volta aos padrões).
     pub fn remove_prefix(&mut self, prefix: &str) {
         let inside = format!("{prefix}.");
+        self.settings = settings::read_file(&self.settings_path);
         self.settings
             .retain(|path, _| path != prefix && !path.starts_with(&inside));
         self.error = settings::write_file(&self.settings_path, &self.settings)

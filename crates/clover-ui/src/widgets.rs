@@ -258,7 +258,7 @@ impl Ui<'_> {
         let id = self.next_id(label);
         let r = self.allocate(0.0_f32.max(self.available_width().min(320.0)), 24.0);
         let mut resp = self.interact(id, r);
-        if resp.pressed
+        if resp.down_or_clicked()
             && let Some((px, _)) = self.pointer()
         {
             let t = ((px - r.x) / r.w).clamp(0.0, 1.0) as f64;
@@ -534,8 +534,10 @@ impl Ui<'_> {
         let content = self.mem.content_height.get(&id).copied().unwrap_or(0.0);
         let max_scroll = (content - rect.h).max(0.0);
         let mut scroll = self.mem.scroll.get(&id).copied().unwrap_or(0.0);
-        if hovered {
-            scroll += self.input.scroll;
+        // A rodinha é aplicada depois do conteúdo (abaixo): se houver uma área com
+        // rolagem dentro desta e o mouse estiver nela, só ela rola.
+        if let Some(wanted) = self.mem.reveal.remove(&id) {
+            scroll = scroll_to_show(scroll, rect.h, wanted.y, wanted.h);
         }
         // Barra de rolagem (só quando o conteúdo não cabe): arrastar o pegador rola.
         let scrollable = max_scroll > 0.0;
@@ -543,7 +545,7 @@ impl Ui<'_> {
         let bar_id = id ^ 0x5C2011;
         let bar_resp = self.interact(bar_id, bar);
         if scrollable
-            && bar_resp.pressed
+            && bar_resp.down_or_clicked()
             && let Some((_, y)) = self.pointer()
         {
             scroll = scroll_for_pointer(y - rect.y, rect.h, content);
@@ -581,6 +583,7 @@ impl Ui<'_> {
         f(&mut child);
         let content_height = child.cursor.1 + scroll;
         self.mem.content_height.insert(id, content_height);
+        self.apply_wheel(id, hovered, scroll, (content_height - rect.h).max(0.0));
 
         self.list.clip_end();
         if scrollable {
@@ -594,6 +597,24 @@ impl Ui<'_> {
                 Rect::new(bar.x + 3.0, rect.y + thumb_y, SCROLLBAR_W - 6.0, thumb_h),
                 color,
             );
+        }
+    }
+}
+
+impl Ui<'_> {
+    /// A rodinha numa área com rolagem `id` (chamado depois do conteúdo dela). Quem
+    /// rola é a área mais de dentro sob o mouse que ainda tem para onde rolar; a nova
+    /// posição aparece no próximo quadro (pedido logo em seguida).
+    pub(crate) fn apply_wheel(&mut self, id: Id, hovered: bool, scroll: f32, max_scroll: f32) {
+        let can_scroll = max_scroll > 0.0;
+        if !hovered || !can_scroll || self.mem.wheel_used || self.input.scroll == 0.0 {
+            return;
+        }
+        self.mem.wheel_used = true;
+        let wheeled = (scroll + self.input.scroll).clamp(0.0, max_scroll);
+        if wheeled != scroll {
+            self.mem.scroll.insert(id, wheeled);
+            self.mem.repaint = true;
         }
     }
 }
@@ -612,6 +633,18 @@ pub(crate) fn thumb_span(scroll: f32, view: f32, content: f32) -> (f32, f32) {
     let max_scroll = (content - view).max(1.0);
     let top = (scroll / max_scroll) * (view - height);
     (top, height)
+}
+
+/// A rolagem para mostrar inteiro o pedaço `start..start + size` do conteúdo numa
+/// área de `view` pontos rolada `scroll`: mexe o mínimo (nada, se já aparece).
+pub(crate) fn scroll_to_show(scroll: f32, view: f32, start: f32, size: f32) -> f32 {
+    if start < scroll {
+        start
+    } else if start + size > scroll + view {
+        start + size - view
+    } else {
+        scroll
+    }
 }
 
 /// Quanto rolar com o mouse em `y` (a partir do topo da área): o meio do pegador
@@ -692,6 +725,61 @@ pub(crate) mod tests {
         frame(&mut mem, &press_out, |ui| ui.button("OK"));
         let (r, _) = frame(&mut mem, &release, |ui| ui.button("OK"));
         assert!(!r.clicked);
+    }
+
+    #[test]
+    fn scroll_to_show_moves_the_least() {
+        // Já aparece: não mexe.
+        assert_eq!(scroll_to_show(0.0, 100.0, 40.0, 20.0), 0.0);
+        // Abaixo do fim: a base do item encosta embaixo.
+        assert_eq!(scroll_to_show(0.0, 100.0, 120.0, 20.0), 40.0);
+        // Acima do topo: o item encosta em cima.
+        assert_eq!(scroll_to_show(80.0, 100.0, 30.0, 20.0), 30.0);
+    }
+
+    #[test]
+    fn reveal_scrolls_the_area_to_the_item() {
+        // Uma lista de 50 linhas de 20 pontos numa área de 100: pedir a linha 30
+        // rola até ela aparecer (no quadro seguinte).
+        let mut mem = Memory::default();
+        let draw = |mem: &mut Memory, reveal: bool| {
+            frame(mem, &Input::default(), |ui| {
+                ui.scroll_area("rows", 100.0, |ui| {
+                    for i in 0..50 {
+                        let r = ui.allocate_tight(0.0, 20.0);
+                        if reveal && i == 30 {
+                            ui.reveal(r);
+                        }
+                    }
+                });
+            });
+        };
+        draw(&mut mem, false);
+        draw(&mut mem, true);
+        draw(&mut mem, false);
+        let scroll = mem.scroll.values().copied().next().unwrap();
+        // A linha 30 vai de 600 a 620: rolando 520, a base dela encosta embaixo.
+        assert_eq!(scroll, 520.0);
+    }
+
+    #[test]
+    fn slider_takes_a_click_that_arrives_whole() {
+        // O toque do touchpad (e um clique rápido) manda apertar e soltar no mesmo
+        // quadro: o deslizante tem que ir para onde foi o toque mesmo assim.
+        let mut mem = Memory::default();
+        let mut value = 0.0;
+        // Primeiro quadro só para saber onde fica o trilho.
+        let (rect, _) = frame(&mut mem, &Input::default(), |ui| {
+            ui.slider("Speed", &mut value, 0.0, 100.0).rect
+        });
+        let tap = Input {
+            pressed: true,
+            released: true,
+            ..at(rect.x + rect.w * 0.75, rect.y + rect.h / 2.0)
+        };
+        let (resp, _) = frame(&mut mem, &tap, |ui| ui.slider("Speed", &mut value, 0.0, 100.0));
+        assert!(resp.changed);
+        assert!((value - 75.0).abs() < 1.0, "value = {value}");
     }
 
     #[test]
@@ -783,6 +871,39 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn wheel_scrolls_only_the_inner_area() {
+        // Uma lista que rola dentro de uma página que também rola (o seletor de imagem
+        // dentro das Configurações): com o mouse na lista, só ela rola.
+        let mut mem = Memory::default();
+        let draw = |ui: &mut Ui| {
+            ui.scroll_area("page", 200.0, |ui| {
+                ui.scroll_area("inner", 100.0, |ui| {
+                    for _ in 0..30 {
+                        ui.allocate_tight(0.0, 20.0);
+                    }
+                });
+                ui.allocate_tight(0.0, 600.0);
+            })
+        };
+        frame(&mut mem, &at(50.0, 50.0), draw);
+        let wheel = Input {
+            scroll: 40.0,
+            ..at(50.0, 50.0)
+        };
+        frame(&mut mem, &wheel, draw);
+        let mut moved: Vec<f32> = mem.scroll.values().copied().filter(|s| *s > 0.0).collect();
+        moved.sort_by(f32::total_cmp);
+        assert_eq!(moved, vec![40.0]);
+        // A de dentro é a que tem conteúdo de 600 (30 linhas de 20).
+        let inner = mem
+            .content_height
+            .iter()
+            .find(|(_, h)| **h == 600.0)
+            .map(|(id, _)| *id);
+        assert_eq!(mem.scroll.get(&inner.unwrap()), Some(&40.0));
+    }
+
+    #[test]
     fn scroll_area_clips_and_scrolls() {
         let mut mem = Memory::default();
         let draw = |ui: &mut Ui| {
@@ -802,7 +923,10 @@ pub(crate) mod tests {
             scroll: 60.0,
             ..at(50.0, 50.0)
         };
-        let (_, pm) = frame(&mut mem, &wheel, draw);
+        frame(&mut mem, &wheel, draw);
+        // A rodinha vale a partir do quadro seguinte (que o app pede na hora).
+        assert!(mem.repaint);
+        let (_, pm) = frame(&mut mem, &at(50.0, 50.0), draw);
         assert_ne!(clover_draw::pixel(&pm, 300, 5), Some(Color::hex(0x454545)));
         // Não rola além do fim.
         let far = Input {

@@ -1,0 +1,33 @@
+# Tecla presa: no --winit, quando a janela perde o foco (Alt+Tab ou um atalho do
+# desktop por baixo), o "soltou" das teclas não chega ao clover. Com o Super "preso",
+# todo clique numa janela vira Mod+arrastar (mover): o menu File não abre, o X não
+# fecha e a janela anda. `release-keys` faz o que a perda de foco faz agora: solta
+# tudo, e os cliques voltam a chegar ao app.
+# Janela do clover-files 1000x670 centralizada; depois de andar 20 px, menu File em
+# (160, 108); o menu aberto tem fundo 2B2B2B, a lista 191919.
+config return { panel = { enabled = false } }
+mkdir Documents
+exec clover-files
+sleep 2.5
+
+# Super preso: clique no File não abre o menu (a janela só anda).
+key-down Super_L
+move 160 88
+click
+sleep 0.5
+shot stuck-menu.png
+expect stuck-menu.png 300 300 191919
+# Clique no X: a janela continua lá.
+move 1117 60
+click
+sleep 0.8
+shot stuck-close.png
+expect stuck-close.png 640 400 191919
+
+# Perdeu o foco: as teclas são soltas e o menu abre.
+release-keys
+move 160 108
+click
+sleep 0.5
+shot freed-menu.png
+expect freed-menu.png 300 300 2B2B2B

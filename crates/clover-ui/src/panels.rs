@@ -56,7 +56,7 @@ impl Ui<'_> {
         let id = self.stable_id(id_name);
         let handle = Rect::new(area.x, bottom - *height - HANDLE / 2.0, area.w, HANDLE);
         let resp = self.interact(id, handle);
-        if resp.pressed
+        if resp.down_or_clicked()
             && let Some((_, y)) = self.pointer()
         {
             *height = drag_size(bottom - y, min, max);
@@ -90,7 +90,7 @@ impl Ui<'_> {
         let id = self.stable_id(id_name);
         let handle = Rect::new(area.x + *width - HANDLE / 2.0, area.y, HANDLE, area.h);
         let resp = self.interact(id, handle);
-        if resp.pressed
+        if resp.down_or_clicked()
             && let Some((x, _)) = self.pointer()
         {
             *width = drag_size(x - area.x, min, max);

@@ -41,10 +41,22 @@ impl Settings {
         ui.subheading("Wi-Fi");
         let mut on = enabled;
         if ui.toggle("Wi-Fi", &mut on).changed {
-            std::thread::spawn(move || network::set_wifi_enabled(on));
             if let Some(value) = self.wifi.value.as_mut() {
                 value.1 = on;
             }
+            // Liga (ou desliga) e já lê a lista de novo: ao ligar, as redes só
+            // aparecem depois que o Wi-Fi procura (uns segundos).
+            self.wifi.load(move || {
+                network::set_wifi_enabled(on);
+                if on && !clover_system::fake() {
+                    std::thread::sleep(std::time::Duration::from_secs(3));
+                }
+                (
+                    network::connection(),
+                    network::wifi_enabled(),
+                    network::wifi_networks(),
+                )
+            });
         }
         if !on {
             return;

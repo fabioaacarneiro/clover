@@ -77,13 +77,17 @@ fn draw_header(explorer: &mut Explorer, ui: &mut Ui, columns: &[Shown]) {
     let bar = ui.allocate_tight(0.0, HEADER_H);
     let (sort, ascending) = (explorer.tab().sort, explorer.tab().ascending);
     let mut x = bar.x;
-    for shown in columns {
+    for (number, shown) in columns.iter().enumerate() {
         let cell = Rect::new(x, bar.y, shown.width, bar.h);
         x += shown.width;
         // O título primeiro e a borda depois: apertando na borda, quem fica com o
-        // clique é ela (arrastar), não o título (ordenar).
+        // clique é ela (arrastar), não o título (ordenar). A borda da coluna anterior
+        // passa um pouco para dentro deste título: a área de clique dele começa depois
+        // dela (senão a metade direita da borda ordenava em vez de arrastar).
+        let left_inset = if number == 0 { 0.0 } else { HANDLE_W / 2.0 };
+        let clickable = Rect::new(cell.x + left_inset, cell.y, cell.w - left_inset, cell.h);
         let id = ui.next_id(shown.column.title());
-        let resp = ui.interact(id, cell);
+        let resp = ui.interact(id, clickable);
         let handle = Rect::new(cell.x + cell.w - HANDLE_W / 2.0, cell.y, HANDLE_W, cell.h);
         let handle_id = ui.next_id("column-edge");
         let handle_resp = ui.interact(handle_id, handle);
@@ -102,7 +106,7 @@ fn draw_header(explorer: &mut Explorer, ui: &mut Ui, columns: &[Shown]) {
             let command = format!("sort.{}", shown.column.id());
             explorer.actions.push(Action::Command(command));
         }
-        if handle_resp.pressed
+        if handle_resp.down_or_clicked()
             && let (Some(index), Some((pointer_x, _))) = (shown.setting, ui.pointer())
         {
             explorer.columns[index].width = (pointer_x - cell.x).max(MIN_WIDTH).round();

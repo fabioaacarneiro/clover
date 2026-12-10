@@ -55,6 +55,12 @@ pub struct Memory {
     pub scroll: HashMap<Id, f32>,
     /// Altura do conteúdo de cada área com rolagem (do quadro anterior).
     pub content_height: HashMap<Id, f32>,
+    /// Neste quadro uma área com rolagem já usou a rodinha: com uma área dentro da
+    /// outra, só a de dentro (a mais perto do mouse) rola.
+    pub wheel_used: bool,
+    /// Pedidos de "role até mostrar isto" (`Ui::reveal`): por área, o retângulo em
+    /// coordenadas do conteúdo. A área atende no quadro seguinte.
+    pub reveal: HashMap<Id, Rect>,
     /// Último clique: em qual widget e quando (para o duplo clique).
     pub last_click: Option<(Id, std::time::Instant)>,
     /// Algo mudou no meio do desenho (um clique): desenhar de novo logo em seguida,
@@ -93,6 +99,16 @@ pub struct Response {
     pub double_clicked: bool,
     /// O valor mudou (caixas de seleção, deslizantes, campos de texto).
     pub changed: bool,
+}
+
+impl Response {
+    /// O botão está apertado em cima, ou foi um clique inteiro neste quadro. Para quem
+    /// segue o mouse enquanto o botão está apertado (deslizante, barra de rolagem,
+    /// alças de redimensionar): um clique rápido ou o toque do touchpad mandam o
+    /// apertar e o soltar juntos, e só com `pressed` o clique não fazia nada.
+    pub fn down_or_clicked(&self) -> bool {
+        self.pressed || self.clicked
+    }
 }
 
 /// Uma área de desenho com layout de cima para baixo (ou da esquerda para a direita
@@ -136,6 +152,7 @@ impl<'a> Ui<'a> {
         let w = (list.width as f64 / scale) as f32;
         let h = (list.height as f64 / scale) as f32;
         mem.focus_claimed = false;
+        mem.wheel_used = false;
         let area = Rect::new(0.0, 0.0, w, h);
         Ui {
             list,
@@ -170,6 +187,16 @@ impl<'a> Ui<'a> {
     /// O identificador estável de um campo pelo nome (o mesmo em todo quadro).
     pub fn stable_id(&self, name: &str) -> Id {
         crate::widgets::id_from(name) ^ self.id_salt
+    }
+
+    /// Dentro de uma área com rolagem: rola (no próximo quadro) só o necessário para
+    /// `rect` aparecer inteiro. Ex.: o item escolhido pelas setas do teclado.
+    pub fn reveal(&mut self, rect: Rect) {
+        // `area` começa `scroll` pontos antes do canto visível: tirando o canto dela,
+        // sobra a posição no conteúdo (que não muda com a rolagem).
+        let in_content = Rect::new(rect.x - self.area.x, rect.y - self.area.y, rect.w, rect.h);
+        self.mem.reveal.insert(self.id_salt, in_content);
+        self.mem.repaint = true;
     }
 
     /// Põe o foco do teclado no campo de texto `name` (chamar na mesma área do campo).

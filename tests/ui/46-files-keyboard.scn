@@ -1,0 +1,79 @@
+# Gerenciador de arquivos: o teclado numa pasta maior que a janela. End escolhe o
+# último (f60) e a lista rola até ele (antes a escolha sumia lá embaixo); Home volta
+# ao primeiro, no topo. Linhas de 22 pontos a partir de y 241; escolhido = 4D4D4D.
+config return { panel = { enabled = false }, files = { start = "home" } }
+write home/f01.txt x
+write home/f02.txt x
+write home/f03.txt x
+write home/f04.txt x
+write home/f05.txt x
+write home/f06.txt x
+write home/f07.txt x
+write home/f08.txt x
+write home/f09.txt x
+write home/f10.txt x
+write home/f11.txt x
+write home/f12.txt x
+write home/f13.txt x
+write home/f14.txt x
+write home/f15.txt x
+write home/f16.txt x
+write home/f17.txt x
+write home/f18.txt x
+write home/f19.txt x
+write home/f20.txt x
+write home/f21.txt x
+write home/f22.txt x
+write home/f23.txt x
+write home/f24.txt x
+write home/f25.txt x
+write home/f26.txt x
+write home/f27.txt x
+write home/f28.txt x
+write home/f29.txt x
+write home/f30.txt x
+write home/f31.txt x
+write home/f32.txt x
+write home/f33.txt x
+write home/f34.txt x
+write home/f35.txt x
+write home/f36.txt x
+write home/f37.txt x
+write home/f38.txt x
+write home/f39.txt x
+write home/f40.txt x
+write home/f41.txt x
+write home/f42.txt x
+write home/f43.txt x
+write home/f44.txt x
+write home/f45.txt x
+write home/f46.txt x
+write home/f47.txt x
+write home/f48.txt x
+write home/f49.txt x
+write home/f50.txt x
+write home/f51.txt x
+write home/f52.txt x
+write home/f53.txt x
+write home/f54.txt x
+write home/f55.txt x
+write home/f56.txt x
+write home/f57.txt x
+write home/f58.txt x
+write home/f59.txt x
+write home/f60.txt x
+exec clover-files
+sleep 2
+move 700 300
+click
+sleep 0.3
+move 1000 680
+send-key End
+sleep 0.6
+shot end.png
+expect end.png 550 626 4D4D4D
+send-key Home
+sleep 0.6
+shot home.png
+expect home.png 550 252 4D4D4D
+expect home.png 550 626 191919

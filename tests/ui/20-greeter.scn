@@ -9,9 +9,8 @@ expect login.png 20 20 0063B1
 expect login.png 640 790 0063B1
 expect login.png 640 200 5A5A5A
 
-# Senha errada: continua na tela de login (nada no log).
-move 616 462
-click
+# Senha errada, digitada direto (o campo já começa com o foco): continua na tela
+# de login (nada no log).
 send-text wrong
 send-key Return
 sleep 1.0
@@ -23,8 +22,6 @@ expect wrong.png 640 200 5A5A5A
 move 100 648
 click
 sleep 0.3
-move 616 462
-click
 send-text test
 send-key Return
 expect-exit
