@@ -126,10 +126,10 @@ Só a parte que não é tela continua (ler pastas, copiar/mover, lixeira, discos
 - [x] 16.2 Bandeja do painel e Central de Ações: painéis de rede e bateria, menus do Bluetooth, rede e volume, seta dos ícones escondidos, servidor de notificações (`tray-win10-flyouts`)
 - [x] 16.3 Área de trabalho ativa: `clover-desktop` na camada de fundo, ícones de `~/Desktop`, seleção, arrastar, menus (`desktop-icons`)
 
-## Etapa 17 — Uso diário (plano no OpenSpec: `openspec/changes/daily-use-essentials`)
+## Etapa 17 — Uso diário (plano no OpenSpec: `openspec/changes/daily-use-essentials`) ✅
 - [x] 17.1 Teclas de mídia e de brilho (XF86Audio*, XF86MonBrightness*) com o aviso na tela (OSD) do Windows 10
 - [x] 17.2 Inatividade: apagar os monitores e suspender após tempo configurável, `idle-inhibit` e `ext-idle-notify`
-- [ ] 17.3 Seleção do botão do meio (`primary-selection`) no compositor, nos campos do `clover-ui` e no terminal
+- [x] 17.3 Seleção do botão do meio (`primary-selection`) no compositor, nos campos do `clover-ui` e no terminal
 - [x] 17.4 Ativar janela (`xdg-activation`): pedido válido traz a janela, sem permissão deixa o botão do painel laranja
 - [x] 17.5 Escala fracionária real (`wp-fractional-scale`) para os apps e o `clover-ui`
 - [x] 17.6 Configurações: página Power & sleep, brilho na página Display, links da bateria

@@ -29,6 +29,7 @@
 mod choosers;
 mod clipboard;
 mod dnd;
+pub mod field_edit;
 pub mod file_chooser;
 pub mod file_list;
 mod fractional;

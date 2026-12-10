@@ -72,6 +72,13 @@ pub struct Memory {
     /// Pedidos à seleção do botão do meio neste quadro (`primary.rs`).
     pub primary_request: Option<String>,
     pub primary_paste_request: bool,
+    /// O campo que pediu a seleção do botão do meio (ela entra nele quando chegar).
+    pub primary_paste_field: Option<Id>,
+    /// Cursor e seleção de cada campo de texto (`field_edit.rs`).
+    pub field_cursors: HashMap<Id, crate::field_edit::FieldCursor>,
+    /// O campo em que o botão esquerdo foi apertado e ainda está seguro (arrastar
+    /// seleciona).
+    pub field_dragging: Option<Id>,
     /// O menu suspenso aberto (só um por vez).
     pub open_dropdown: Option<Id>,
     /// Arquivos para arrastar para fora da janela (a janela começa o arrasto no fim

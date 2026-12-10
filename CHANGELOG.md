@@ -2,6 +2,18 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.15.0 — 2026-12-10
+Etapa 17 concluída: uso diário (inatividade, teclas de mídia, seleção do meio, ativação
+de janelas e escala fracionária, v0.14.2 a v0.14.7). Mais nesta versão:
+- **Campos de texto com cursor e seleção** em todos os apps do clover, como no
+  Windows: o clique põe o cursor no lugar, arrastar ou Shift+setas selecionam,
+  Home/End, Delete, Ctrl+A, Ctrl+C e Ctrl+X copiam o trecho selecionado, Ctrl+V cola no
+  cursor; texto comprido anda para mostrar o cursor. Antes o texto entrava sempre no
+  fim e Ctrl+C copiava o campo inteiro.
+- **Seleção do botão do meio nos campos** (fecha a 17.3): o trecho selecionado vira a
+  seleção do botão do meio, e o clique do meio cola no lugar do clique. Campos de
+  senha nunca publicam.
+
 ## v0.14.7 — 2026-12-10
 Configurações: Power & sleep e brilho (subetapa 17.6).
 - Página nova **System > Power & sleep** (`clover-settings power`): depois de quanto

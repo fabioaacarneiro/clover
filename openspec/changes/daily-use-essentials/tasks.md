@@ -160,7 +160,7 @@ sobe (D6), uma entrada no `CHANGELOG.md` e a subetapa marcada no `agents/PLAN.md
   - só criado com `general.primary_selection` verdadeiro na partida.
 
   Verificar: `wl-paste --primary` (se existir) num cenário, ou a tarefa 5.4.
-- [ ] 5.2 `clover-ui`:
+- [x] 5.2 `clover-ui`:
   - `primary.rs` com o `primary_selection` do SCTK;
   - `ui.set_primary(text)`;
   - evento `Input.primary_paste` no clique do meio;
@@ -172,11 +172,11 @@ sobe (D6), uma entrada no `CHANGELOG.md` e a subetapa marcada no `agents/PLAN.md
 - [x] 5.3 `clover-terminal` publica a seleção do mouse e cola com o clique do meio pelo
   caminho do bracketed paste. Verificar: teste de unidade da colagem com e sem bracketed
   paste.
-- [ ] 5.4 Criar o cenário `tests/ui/52-primary-selection.scn`: duas janelas
+- [x] 5.4 Criar o cenário `tests/ui/52-primary-selection.scn`: duas janelas
   `clover-settings`; texto na busca da primeira e Shift+Home; clique do meio na busca da
   segunda → `shot` com o texto colado; Ctrl+V continua colando a área de transferência.
   Verificar: o cenário passa.
-- [ ] 5.5 Fechar a 17.3: `tools/check.sh` passando, versão 0.14.4, `CHANGELOG.md`,
+- [x] 5.5 Fechar a 17.3: `tools/check.sh` passando, versão 0.14.4, `CHANGELOG.md`,
   `PLAN.md`/`COMPLETED.md` e commit `Seleção do botão do meio (v0.14.4)`. Verificar:
   `tools/check.sh` com saída 0 e `git log -1`.
 
@@ -267,9 +267,9 @@ sobe (D6), uma entrada no `CHANGELOG.md` e a subetapa marcada no `agents/PLAN.md
 
 ## 9. Fechamento da etapa 17
 
-- [ ] 9.1 Reler `agents/*.md` e conferir os specs desta mudança contra o que foi feito
+- [x] 9.1 Reler `agents/*.md` e conferir os specs desta mudança contra o que foi feito
   (`openspec validate daily-use-essentials --strict`).
-- [ ] 9.2 Fechar a etapa:
+- [x] 9.2 Fechar a etapa:
   - `tools/check.sh` passando com todos os cenários;
   - versão `0.15.0` (etapa 17 concluída, D6);
   - entrada no `CHANGELOG.md`;

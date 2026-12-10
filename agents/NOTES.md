@@ -66,6 +66,12 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   **todos** os tipos de dados que tenham `Dispatch2`: um `impl Dispatch<X, ()>` à mão
   conflita. Use um tipo de dados próprio com `Dispatch2` (ver `fractional.rs`).
 
+- Teclas repetidas pelo compositor (as de volume e brilho): o clover repete com um
+  `Timer` do calloop, porque o Smithay só repete teclas para os apps; parar a
+  repetição ao soltar, ao bloquear a tela e ao soltar todas as teclas.
+- Campos de texto: o Shift pode vir só dentro do `KeyPress` (teclas mandadas com
+  modificador num aperto só, como o `send-key shift+Home` dos cenários): olhe
+  `input.shift` **e** `key_presses[..].shift`.
 - Escala fracionária: duas peças que se encostam em pontos (borda e app) só se
   encostam em pixels se cada **lado** for arredondado (`decorations::physical_rect`);
   arredondar a posição e o tamanho separados deixa frestas de 1 px em 125%.

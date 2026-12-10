@@ -3,6 +3,7 @@
 
 use clover_draw::{Color, Pixmap};
 
+use crate::field_edit::FieldCursor;
 use crate::ui::{Id, Rect, Response, SPACING, Ui};
 
 /// Tamanhos de texto (pontos).
@@ -336,7 +337,10 @@ impl Ui<'_> {
             .any(|k| k.ctrl && !k.alt && (k.keysym == lower || k.keysym == upper))
     }
 
-    /// O campo de uma linha (texto comum, sem moldura ou senha).
+    /// O campo de uma linha (texto comum, sem moldura ou senha), com cursor e seleção
+    /// como no Windows: clique põe o cursor, arrastar ou Shift+setas selecionam,
+    /// Ctrl+A/C/X/V, Home/End, Delete. O que se seleciona vira a seleção do botão do
+    /// meio, e o clique do meio cola no lugar do clique. A conta fica em `field_edit.rs`.
     fn edit_field(
         &mut self,
         id_name: &str,
@@ -350,28 +354,49 @@ impl Ui<'_> {
         let id = self.stable_id(id_name);
         let r = self.allocate(width, ROW);
         let mut resp = self.interact(id, r);
-        if resp.hovered && self.input.pressed {
+        // O texto como aparece (a senha vira `•`, uma por letra).
+        let shown = |value: &str| {
+            if secret {
+                "\u{2022}".repeat(value.chars().count())
+            } else {
+                value.to_string()
+            }
+        };
+        let middle_pressed = resp.hovered && self.middle_pressed();
+        if resp.hovered && (self.input.pressed || middle_pressed) {
+            if self.mem.focused != Some(id) {
+                self.mem.field_cursors.insert(id, FieldCursor::at_end(value));
+            }
             self.mem.focused = Some(id);
             self.mem.focus_claimed = true;
         }
         let focused = self.mem.focused == Some(id);
+        // Sem o foco, o campo esquece o cursor: ao ganhar o foco de novo (clique ou
+        // `focus_text` do app, com o texto já trocado), o cursor começa no fim.
+        if !focused {
+            self.mem.field_cursors.remove(&id);
+        }
+        let mut cursor = self
+            .mem
+            .field_cursors
+            .get(&id)
+            .copied()
+            .unwrap_or(FieldCursor::at_end(value));
+        cursor.clamp(value);
+        let text_x = r.x + 10.0;
         if focused {
-            if crate::input::apply_typing(value, &self.input.typing) {
-                resp.changed = true;
+            let before = cursor;
+            resp.changed |= self.field_mouse(id, r, text_x, &shown(value), &mut cursor, middle_pressed);
+            resp.changed |= self.field_keys(value, &mut cursor, secret);
+            // Seleção nova: vira a seleção do botão do meio (senha nunca).
+            let selection_changed = cursor.selection() != before.selection();
+            if selection_changed
+                && !secret
+                && let Some(text) = cursor.selected_text(value)
+            {
+                self.mem.primary_request = Some(text);
             }
-            // Ctrl+V cola (a primeira linha); Ctrl+C copia o campo todo (não há
-            // seleção dentro do campo). Senha não se copia.
-            if self.ctrl_pressed('v') {
-                self.mem.paste_request = Some(crate::clipboard::PasteRequest::Text);
-            }
-            if self.ctrl_pressed('c') && !secret && !value.is_empty() {
-                self.mem.copy_request = Some(crate::clipboard::CopyRequest::Text(value.clone()));
-            }
-            if let Some(pasted) = &self.input.pasted {
-                let line = pasted.lines().next().unwrap_or("");
-                value.extend(line.chars().filter(|c| !c.is_control()));
-                resp.changed = true;
-            }
+            self.mem.field_cursors.insert(id, cursor);
         }
         let c = &self.theme.colors;
         let (bg, accent, border, text_color, dim) =
@@ -381,22 +406,175 @@ impl Ui<'_> {
             self.stroke(r, 2.0, if focused { accent } else { border });
         }
         if value.is_empty() && !focused {
-            self.draw_text_in(placeholder, r, r.x + 10.0, TEXT, dim);
+            self.draw_text_in(placeholder, r, text_x, TEXT, dim);
+            return resp;
+        }
+        self.draw_field_text(r, &shown(value), focused.then_some(cursor), text_color, accent);
+        resp
+    }
+
+    /// O botão do meio foi apertado neste quadro.
+    fn middle_pressed(&self) -> bool {
+        self.input
+            .buttons
+            .iter()
+            .any(|b| b.button == crate::input::MouseButton::Middle && b.pressed)
+    }
+
+    /// As bordas entre as letras de `shown`, em pontos desde o começo do texto.
+    fn letter_edges(&mut self, shown: &str) -> Vec<f32> {
+        let mut edges = vec![0.0];
+        let mut prefix = String::new();
+        for letter in shown.chars() {
+            prefix.push(letter);
+            edges.push(self.measure(&prefix, TEXT).0);
+        }
+        edges
+    }
+
+    /// Quanto o texto anda para a esquerda para o cursor caber no campo.
+    fn field_scroll(&mut self, r: Rect, shown: &str, cursor: usize) -> f32 {
+        let before: String = shown.chars().take(cursor).collect();
+        let cursor_x = self.measure(&before, TEXT).0;
+        (cursor_x - (r.w - 20.0)).max(0.0)
+    }
+
+    /// O mouse num campo com o foco: apertar põe o cursor (com Shift, estende a
+    /// seleção), arrastar seleciona, o clique do meio põe o cursor e pede a seleção do
+    /// botão do meio. Devolve se o texto mudou (nunca: a colagem chega depois).
+    fn field_mouse(
+        &mut self,
+        id: Id,
+        r: Rect,
+        text_x: f32,
+        shown: &str,
+        cursor: &mut FieldCursor,
+        middle_pressed: bool,
+    ) -> bool {
+        // Em pontos da área (dentro de uma área com rolagem, já descontada).
+        let Some((x, y)) = self.pointer() else {
+            self.mem.field_dragging = None;
+            return false;
+        };
+        let inside = r.contains((x, y));
+        let pressed = inside && self.input.pressed;
+        let dragging = self.mem.field_dragging == Some(id) && self.input.button_down;
+        if !self.input.button_down {
+            self.mem.field_dragging = None;
+        }
+        if !pressed && !dragging && !middle_pressed {
+            return false;
+        }
+        let scroll = self.field_scroll(r, shown, cursor.cursor);
+        let edges = self.letter_edges(shown);
+        let index = crate::field_edit::index_at_x(&edges, x - text_x + scroll);
+        if pressed {
+            cursor.move_to(index, self.input.shift);
+            self.mem.field_dragging = Some(id);
+        } else if dragging {
+            cursor.move_to(index, true);
         } else {
-            let shown = if secret {
-                "\u{2022}".repeat(value.chars().count())
-            } else {
-                value.clone()
-            };
-            self.draw_text_in(&shown, r, r.x + 10.0, TEXT, text_color);
-            if focused {
-                // O cursor de texto: uma barra fina depois do texto.
-                let (tw, _) = self.measure(&shown, TEXT);
-                let x = (r.x + 10.0 + tw + 1.0).min(r.x + r.w - 6.0);
-                self.fill(Rect::new(x, r.y + 7.0, 1.0, r.h - 14.0), text_color);
+            // Clique do meio: cola no lugar do clique (a seleção chega depois).
+            cursor.move_to(index, false);
+            self.mem.primary_paste_request = true;
+            self.mem.primary_paste_field = Some(id);
+        }
+        false
+    }
+
+    /// As teclas num campo com o foco. Devolve se o texto mudou.
+    fn field_keys(&mut self, value: &mut String, cursor: &mut FieldCursor, secret: bool) -> bool {
+        use crate::input::{Key, TextEdit};
+        let mut changed = false;
+        for edit in self.input.typing.clone() {
+            match edit {
+                TextEdit::Insert(text) => {
+                    cursor.insert(value, &text);
+                    changed = true;
+                }
+                TextEdit::Backspace => changed |= cursor.backspace(value),
             }
         }
-        resp
+        // Shift segurado, ou vindo junto com a tecla (o mesmo aperto).
+        let shift = self.input.shift || self.input.key_presses.iter().any(|k| k.shift);
+        for key in self.input.keys.clone() {
+            match key {
+                Key::Left => cursor.left(shift),
+                Key::Right => cursor.right(value, shift),
+                Key::Home => cursor.move_to(0, shift),
+                Key::End => cursor.move_to(crate::field_edit::char_count(value), shift),
+                Key::Delete => changed |= cursor.delete(value),
+                _ => {}
+            }
+        }
+        if self.ctrl_pressed('a') {
+            cursor.select_all(value);
+        }
+        // Copiar e recortar: o trecho selecionado. Senha não se copia.
+        let selected = cursor.selected_text(value).filter(|_| !secret);
+        if self.ctrl_pressed('c')
+            && let Some(text) = selected.clone()
+        {
+            self.mem.copy_request = Some(crate::clipboard::CopyRequest::Text(text));
+        }
+        if self.ctrl_pressed('x')
+            && let Some(text) = selected
+        {
+            self.mem.copy_request = Some(crate::clipboard::CopyRequest::Text(text));
+            changed |= cursor.backspace(value);
+        }
+        // Ctrl+V cola (a primeira linha) no cursor, no lugar da seleção.
+        if self.ctrl_pressed('v') {
+            self.mem.paste_request = Some(crate::clipboard::PasteRequest::Text);
+        }
+        if let Some(pasted) = self.input.pasted.clone() {
+            cursor.insert(value, pasted.lines().next().unwrap_or(""));
+            changed = true;
+        }
+        // A seleção do botão do meio chegou para este campo.
+        let primary_here = self.mem.primary_paste_field == self.mem.focused;
+        if primary_here && let Some(pasted) = self.input.primary_pasted.clone() {
+            self.mem.primary_paste_field = None;
+            cursor.insert(value, pasted.lines().next().unwrap_or(""));
+            changed = true;
+        }
+        changed
+    }
+
+    /// O texto do campo, a seleção (fundo na cor de destaque) e o cursor, recortados
+    /// dentro do campo e andando para a esquerda quando o cursor passa do fim.
+    fn draw_field_text(
+        &mut self,
+        r: Rect,
+        shown: &str,
+        cursor: Option<FieldCursor>,
+        color: Color,
+        accent: Color,
+    ) {
+        let scroll = match cursor {
+            Some(c) => self.field_scroll(r, shown, c.cursor),
+            None => 0.0,
+        };
+        let text_x = r.x + 10.0 - scroll;
+        let (cx, cy) = (self.px(r.x) + self.offset.0, self.px(r.y) + self.offset.1);
+        let (cw, ch) = (self.px(r.w).max(1), self.px(r.h).max(1));
+        self.list.clip_start(cx, cy, cw, ch);
+        let x_of = |ui: &mut Ui, index: usize| {
+            let before: String = shown.chars().take(index).collect();
+            text_x + ui.measure(&before, TEXT).0
+        };
+        if let Some((start, end)) = cursor.and_then(|c| c.selection()) {
+            let (x0, x1) = (x_of(self, start), x_of(self, end));
+            self.fill(Rect::new(x0, r.y + 6.0, x1 - x0, r.h - 12.0), accent);
+        }
+        let (_, h) = self.measure(shown, TEXT);
+        self.draw_text(shown, text_x, r.y + (r.h - h) / 2.0, TEXT, color, None);
+        if let Some(c) = cursor {
+            // O cursor de texto: uma barra fina.
+            let x = x_of(self, c.cursor);
+            self.fill(Rect::new(x, r.y + 7.0, 1.0, r.h - 14.0), color);
+        }
+        self.list.clip_end();
     }
 
     /// Ícone de pasta ou de arquivo (desenhado por código) em `[x, y]` com `size` pontos.
@@ -854,6 +1032,94 @@ pub(crate) mod tests {
         frame(&mut mem, &outside, |ui| ui.text_input("name", &mut value, "Name"));
         frame(&mut mem, &typing, |ui| ui.text_input("name", &mut value, "Name"));
         assert_eq!(value, "ab");
+    }
+
+    /// Clica no campo "name" em `x` (pontos da janela) num quadro.
+    fn click_field(mem: &mut Memory, value: &mut String, x: f32) {
+        let press = Input {
+            pressed: true,
+            button_down: true,
+            ..at(x, 10.0)
+        };
+        frame(mem, &press, |ui| ui.text_input("name", value, "Name"));
+        let release = Input {
+            released: true,
+            ..at(x, 10.0)
+        };
+        frame(mem, &release, |ui| ui.text_input("name", value, "Name"));
+    }
+
+    #[test]
+    fn campo_com_cursor_e_selecao() {
+        let mut mem = Memory::default();
+        let mut value = String::from("hello");
+        // Clique bem no começo do texto (x 10 = onde o texto começa): cursor no 0.
+        click_field(&mut mem, &mut value, 11.0);
+        let typing = Input {
+            typing: vec![crate::input::TextEdit::Insert(">".into())],
+            ..at(11.0, 10.0)
+        };
+        frame(&mut mem, &typing, |ui| ui.text_input("name", &mut value, "Name"));
+        assert_eq!(value, ">hello");
+        // Shift+End seleciona até o fim: vira a seleção do botão do meio.
+        let shift_end = Input {
+            keys: vec![crate::input::Key::End],
+            shift: true,
+            ..at(11.0, 10.0)
+        };
+        frame(&mut mem, &shift_end, |ui| {
+            ui.text_input("name", &mut value, "Name")
+        });
+        assert_eq!(mem.primary_request.take().as_deref(), Some("hello"));
+        // Digitar troca o trecho selecionado.
+        frame(&mut mem, &typing, |ui| ui.text_input("name", &mut value, "Name"));
+        assert_eq!(value, ">>");
+    }
+
+    #[test]
+    fn clique_do_meio_cola_no_lugar_do_clique() {
+        let mut mem = Memory::default();
+        let mut value = String::from("world");
+        let middle = Input {
+            buttons: vec![crate::input::ButtonEvent {
+                button: crate::input::MouseButton::Middle,
+                pressed: true,
+            }],
+            ..at(11.0, 10.0)
+        };
+        frame(&mut mem, &middle, |ui| ui.text_input("name", &mut value, "Name"));
+        assert!(mem.primary_paste_request);
+        // A seleção chega num quadro seguinte e entra onde foi o clique (no começo).
+        let arrived = Input {
+            primary_pasted: Some("hello ".into()),
+            ..at(11.0, 10.0)
+        };
+        frame(&mut mem, &arrived, |ui| ui.text_input("name", &mut value, "Name"));
+        assert_eq!(value, "hello world");
+    }
+
+    #[test]
+    fn senha_nao_publica_selecao() {
+        let mut mem = Memory::default();
+        let mut value = String::from("secret");
+        let press = Input {
+            pressed: true,
+            button_down: true,
+            ..at(20.0, 10.0)
+        };
+        frame(&mut mem, &press, |ui| ui.password_input("pw", &mut value, ""));
+        let select_all = Input {
+            key_presses: vec![crate::input::KeyPress {
+                keysym: 'a' as u32,
+                ctrl: true,
+                ..Default::default()
+            }],
+            ..at(20.0, 10.0)
+        };
+        frame(&mut mem, &select_all, |ui| {
+            ui.password_input("pw", &mut value, "")
+        });
+        assert!(mem.primary_request.is_none());
     }
 
     #[test]

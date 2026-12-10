@@ -235,7 +235,10 @@ Seleção do botão do meio: `ui.set_primary(texto)` quando o usuário termina d
 e `ui.request_primary_paste()` no clique do meio; o texto chega em
 `ui.input().primary_pasted` (`crates/clover-ui/src/primary.rs`; nada acontece com
 `general.primary_selection = false`).
-Campo de senha: `ui.password_input(...)`.
+Campos de texto (`ui.text_input`, `ui.password_input`): cursor e seleção como no
+Windows (clique, arrastar, Shift+setas, Home/End, Ctrl+A/C/X/V); a conta fica em
+`crates/clover-ui/src/field_edit.rs`, sem tela e com testes. Campo de senha:
+`ui.password_input(...)` (não copia nem publica a seleção).
 
 ### Fazer um app com o `clover-ui`
 

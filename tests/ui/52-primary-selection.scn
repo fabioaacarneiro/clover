@@ -49,6 +49,51 @@ sleep 0.5
 expect-file home/after.txt x
 expect-file-not home/after.txt beta
 
+# Campos de texto do clover-ui: na busca de uma janela das Configurações, copia
+# "wallpaper" (Ctrl+A, Ctrl+C) e depois escreve "sleep" e seleciona com Shift+Home.
+action kill
+sleep 0.5
+exec clover-settings
+sleep 2
+move 640 172
+click
+send-text wallpaper
+send-key ctrl+a
+send-key ctrl+c
+send-text sleep
+send-key shift+Home
+sleep 0.3
+shot settings-first.png
+# "sleep" selecionado: fundo na cor de destaque.
+expect settings-first.png 471 166 0078D7
+expect settings-first.png 501 166 0078D7
+# Segunda janela por cima: o clique do meio na busca cola "sleep"; Enter abre o
+# primeiro resultado (Power & sleep).
+exec clover-settings
+sleep 2
+move 700 172
+middle-click
+sleep 0.5
+shot settings-second.png
+expect settings-second.png 471 166 000000
+send-key Return
+sleep 0.5
+move 700 700
+sleep 0.3
+shot second-power.png
+expect second-power.png 152 334 0078D7
+# Ctrl+V continua colando a área de transferência ("wallpaper" → Background).
+move 300 162
+click
+send-key ctrl+v
+sleep 0.5
+send-key Return
+sleep 0.5
+move 700 700
+sleep 0.3
+shot second-background.png
+expect second-background.png 152 254 0078D7
+
 # Desligada (`general.primary_selection = false`, relida em até 1 s): selecionar não
 # publica e o clique do meio não cola nada.
 rewrite-config return { panel = { enabled = false }, general = { primary_selection = false } }
