@@ -2,6 +2,12 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.15.1 — 2026-12-10
+Mudança OpenSpec `daily-use-essentials` arquivada em
+`openspec/changes/archive/2026-12-10-daily-use-essentials`. Especificações principais
+novas: `clipboard`, `display-scaling`, `media-keys`, `power-idle` e
+`window-activation`; `panel-tray` e `settings-app` atualizadas. Sem mudança de código.
+
 ## v0.15.0 — 2026-12-10
 Etapa 17 concluída: uso diário (inatividade, teclas de mídia, seleção do meio, ativação
 de janelas e escala fracionária, v0.14.2 a v0.14.7). Mais nesta versão:
