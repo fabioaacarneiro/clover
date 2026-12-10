@@ -143,6 +143,23 @@ impl crate::state::Clover {
     }
 }
 
+/// O monitor que mostra a maior parte de `rect` (o índice em `outputs`). `None` se
+/// `rect` não toca nenhum. Decide a escala que a janela deve usar (escala fracionária).
+pub fn main_output(rect: Rectangle<i32, Logical>, outputs: &[Rectangle<i32, Logical>]) -> Option<usize> {
+    let mut best: Option<(usize, i64)> = None;
+    for (index, output) in outputs.iter().enumerate() {
+        let Some(common) = rect.intersection(*output) else {
+            continue;
+        };
+        let area = common.size.w as i64 * common.size.h as i64;
+        let bigger = best.is_none_or(|(_, best_area)| area > best_area);
+        if area > 0 && bigger {
+            best = Some((index, area));
+        }
+    }
+    best.map(|(index, _)| index)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -210,5 +227,21 @@ mod tests {
         // Abaixo do segundo monitor (mais baixo): vai para a borda dele.
         assert_eq!(clamp_to_outputs(p(2500.0, 900.0), &[a, b]), p(2500.0, 719.0));
         assert_eq!(clamp_to_outputs(p(5.0, 5.0), &[]), p(5.0, 5.0));
+    }
+
+    #[test]
+    fn monitor_com_mais_area() {
+        let left = Rectangle::new((0, 0).into(), (1920, 1080).into());
+        let right = Rectangle::new((1920, 0).into(), (1920, 1080).into());
+        let outputs = [left, right];
+        // Mais para a direita: o monitor da direita.
+        let window = Rectangle::new((1800, 100).into(), (400, 300).into());
+        assert_eq!(main_output(window, &outputs), Some(1));
+        // Toda na esquerda.
+        let window = Rectangle::new((100, 100).into(), (400, 300).into());
+        assert_eq!(main_output(window, &outputs), Some(0));
+        // Fora de todos.
+        let window = Rectangle::new((5000, 0).into(), (10, 10).into());
+        assert_eq!(main_output(window, &outputs), None);
     }
 }

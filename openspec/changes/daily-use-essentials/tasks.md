@@ -210,17 +210,17 @@ sobe (D6), uma entrada no `CHANGELOG.md` e a subetapa marcada no `agents/PLAN.md
 
 ## 7. Escala fracionária (subetapa 17.5)
 
-- [ ] 7.1 Compositor:
+- [x] 7.1 Compositor:
   - `FractionalScaleManagerState` e handler;
   - função pura `main_output(rect, outputs)`, que escolhe a saída de maior área em comum;
   - `set_preferred_scale` para janelas e camadas no mesmo lugar do `send_frames`.
 
   Verificar: testes de `main_output`.
-- [ ] 7.2 O `clover-testclient` ganha `--report-scale`, que escreve a escala preferida
+- [x] 7.2 O `clover-testclient` ganha `--report-scale`, que escreve a escala preferida
   recebida num arquivo. Criar o cenário `tests/ui/51-fractional.scn` com
   `CLOVER_HEADLESS_SCALE=1.25`, conferindo `150` com `expect-file`. Verificar: o cenário
   passa.
-- [ ] 7.3 `clover-ui`: `fractional.rs` liga `wp_fractional_scale_manager_v1` e
+- [x] 7.3 `clover-ui`: `fractional.rs` liga `wp_fractional_scale_manager_v1` e
   `wp_viewporter`. Com o protocolo:
   - buffer em `round(w*scale) × round(h*scale)`;
   - `set_buffer_scale(1)`;
@@ -229,10 +229,10 @@ sobe (D6), uma entrada no `CHANGELOG.md` e a subetapa marcada no `agents/PLAN.md
   Sem o protocolo, continua o caminho atual. Verificar: teste puro do tamanho físico
   (800×600 a 1,25 → 1000×750) e o cenário 51 com `clover-settings` aberto: `shot` nítido e
   `expect` de pixel numa linha de 1 px.
-- [ ] 7.4 Conferir as bordas de 1 px das peças do compositor (moldura, painel, menu) em
+- [x] 7.4 Conferir as bordas de 1 px das peças do compositor (moldura, painel, menu) em
   125% e arredondar origem e tamanho para pixels físicos onde for preciso. Verificar:
   `expect` de pixel no cenário 51 (borda inteira, sem meia linha).
-- [ ] 7.5 Fechar a 17.5: `tools/check.sh` passando, versão 0.14.6, `CHANGELOG.md`,
+- [x] 7.5 Fechar a 17.5: `tools/check.sh` passando, versão 0.14.6, `CHANGELOG.md`,
   `PLAN.md`/`COMPLETED.md` e commit `Escala fracionária real nos apps (v0.14.6)`.
   Verificar: `tools/check.sh` com saída 0 e `git log -1`.
 

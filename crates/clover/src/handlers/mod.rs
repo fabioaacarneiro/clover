@@ -1,6 +1,7 @@
 //! Respostas aos protocolos Wayland.
 
 mod dmabuf;
+pub mod fractional_scale;
 pub mod idle;
 pub mod layer_shell;
 pub mod xdg_activation;

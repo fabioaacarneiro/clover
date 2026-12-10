@@ -1,0 +1,35 @@
+# Escala fracionária real (wp-fractional-scale) em 125%: o app recebe 150/120 e os
+# apps do clover desenham no tamanho exato dos pixels (sem o clover reduzir a imagem).
+# Mouse em pontos lógicos; conferências em pixels físicos (lógico × 1,25).
+env CLOVER_HEADLESS_SIZE=1600x1000
+env CLOVER_HEADLESS_SCALE=1.25
+config return { panel = { enabled = false } }
+exec clover-testclient --title "Scale" --color 336699 --size 400x300 --report-scale "$HOME/scale.txt"
+sleep 1.0
+expect-file home/scale.txt 150
+shot testclient.png
+exec clover-settings
+sleep 2.5
+shot settings.png
+# Nítido: a borda de 2 pontos da busca ocupa 3 pixels inteiros, sem pixel meio aceso
+# (sem o protocolo, a imagem em 200% reduzida misturaria as cores).
+expect settings.png 800 195 000000
+expect settings.png 800 196 999999
+expect settings.png 800 198 999999
+expect settings.png 800 199 000000
+# A borda da moldura encosta no app, sem fresta do papel de parede (149 → 150 pontos
+# = 186 → 188 pixels).
+expect settings.png 186 500 474747
+expect settings.png 187 500 474747
+expect settings.png 188 500 000000
+expect settings.png 1413 500 474747
+expect settings.png 1412 500 000000
+
+# Tiling: as bordas das janelas lado a lado também sem fresta.
+action layout_mode tiling
+sleep 1.0
+shot tiling.png
+expect tiling.png 799 500 2B2B2B
+expect tiling.png 800 500 0078D7
+expect tiling.png 802 500 0078D7
+expect tiling.png 803 500 000000

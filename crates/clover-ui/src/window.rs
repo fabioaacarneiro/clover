@@ -286,6 +286,8 @@ fn run_surface(
     let title = app.title();
     let (ping, ping_source) = smithay_client_toolkit::reexports::calloop::ping::make_ping()?;
     let pool = SlotPool::new((width * height * 4) as usize, &shm)?;
+    // Antes do primeiro desenho: o clover manda a escala ao criar o objeto.
+    let fractional = crate::fractional::Fractional::new(&globals, &qh, surface.wl_surface());
     let mut runner = Runner {
         registry_state: RegistryState::new(&globals),
         seat_state,
@@ -299,6 +301,8 @@ fn run_surface(
         width,
         height,
         scale: 1,
+        fractional,
+        fractional_scale: None,
         configured: false,
         needs_redraw: true,
         exit: false,
@@ -410,6 +414,10 @@ pub(crate) struct Runner {
     width: u32,
     height: u32,
     scale: i32,
+    /// Escala fracionária (`fractional.rs`): os objetos do protocolo (sem eles, `None`)
+    /// e a escala preferida que o clover mandou.
+    fractional: Option<crate::fractional::Fractional>,
+    fractional_scale: Option<f64>,
     configured: bool,
     needs_redraw: bool,
     exit: bool,
@@ -440,8 +448,7 @@ impl Runner {
     /// Desenha a tela inteira e entrega ao clover.
     fn draw(&mut self) {
         self.needs_redraw = false;
-        let scale = self.scale.max(1);
-        let (w, h) = (self.width as i32 * scale, self.height as i32 * scale);
+        let (scale, w, h) = self.frame_size();
         let mut list = DrawList::new(w as u32, h as u32);
         let theme = self.config.theme.clone();
         {
@@ -451,7 +458,7 @@ impl Runner {
                 &theme,
                 &self.input,
                 &mut self.memory,
-                scale as f64,
+                scale,
             );
             paint_app(self.app.as_mut(), &mut ui, &theme);
             ui.finish();
@@ -465,13 +472,50 @@ impl Runner {
         if std::mem::take(&mut self.memory.repaint) || had_keys {
             self.needs_redraw = true;
         }
-        self.present(&list, w, h, scale);
+        self.present(&list, w, h);
+    }
+
+    /// A escala do desenho e o tamanho da imagem em pixels da tela. Com a escala
+    /// fracionária (`fractional.rs`), o tamanho exato (125%: 800×600 → 1000×750);
+    /// sem ela, a escala inteira.
+    fn frame_size(&self) -> (f64, i32, i32) {
+        if let (Some(scale), Some(_)) = (self.fractional_scale, &self.fractional) {
+            let (w, h) = crate::fractional::physical_size(self.width, self.height, scale);
+            return (scale, w, h);
+        }
+        let scale = self.scale.max(1);
+        (
+            scale as f64,
+            self.width as i32 * scale,
+            self.height as i32 * scale,
+        )
+    }
+
+    /// Diz ao clover como encaixar a imagem: pelo `viewport` (escala fracionária) ou
+    /// pela escala inteira da imagem.
+    fn set_surface_scale(&self) {
+        let surface = self.surface.wl_surface();
+        match (&self.fractional, self.fractional_scale) {
+            (Some(fractional), Some(_)) => {
+                surface.set_buffer_scale(1);
+                fractional.set_logical_size(self.width as i32, self.height as i32);
+            }
+            _ => surface.set_buffer_scale(self.scale.max(1)),
+        }
+    }
+
+    /// A escala preferida chegou (`fractional.rs`): desenha de novo nela.
+    pub(crate) fn set_fractional_scale(&mut self, scale: f64) {
+        if self.fractional_scale != Some(scale) {
+            self.fractional_scale = Some(scale);
+            self.needs_redraw = true;
+        }
     }
 
     /// Entrega o quadro ao clover: pela placa de vídeo; sem ela, desenhado no
     /// processador e copiado para a memória compartilhada (`wl_shm`).
-    fn present(&mut self, list: &DrawList, w: i32, h: i32, scale: i32) {
-        self.surface.wl_surface().set_buffer_scale(scale);
+    fn present(&mut self, list: &DrawList, w: i32, h: i32) {
+        self.set_surface_scale();
         if self.start_gpu(w, h)
             && let Some(gpu) = self.gpu.as_mut()
         {
@@ -499,7 +543,6 @@ impl Runner {
             *dst = [src[2], src[1], src[0], src[3]];
         }
         let surface = self.surface.wl_surface();
-        surface.set_buffer_scale(scale);
         surface.damage_buffer(0, 0, w, h);
         if buffer.attach_to(surface).is_ok() {
             self.surface.commit();

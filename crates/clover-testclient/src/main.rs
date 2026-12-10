@@ -8,8 +8,12 @@
 //!
 //! Inatividade (ver `idle.rs`): `--inhibit-idle` pede a tela acesa; `--idle-notify MS`
 //! escreve `idled`/`resumed` na saída padrão.
+//!
+//! Escala fracionária (ver `scale.rs`): `--report-scale ARQUIVO` escreve a escala
+//! preferida recebida (em 1/120).
 
 mod idle;
+mod scale;
 
 use std::time::Duration;
 
@@ -116,6 +120,9 @@ fn main() {
             Shell::Window(window)
         }
     };
+    // Antes do primeiro commit: o clover já manda a escala ao criar o objeto.
+    let _scale =
+        arg("--report-scale").map(|path| scale::report(&globals, &qh, shell.wl_surface(), path.into()));
     shell.commit();
     // Guardados até o fim: soltar o objeto não o destrói, mas deixa claro que vivem
     // enquanto o app vive.

@@ -7,10 +7,7 @@
 use clover_config::{Action, Dir as KeyDir, Layout as KeyLayout, Split, WmMode};
 use clover_draw::deco::render_tile_title;
 use smithay::{
-    backend::renderer::{
-        element::{Kind, solid::SolidColorRenderElement},
-        gles::GlesRenderer,
-    },
+    backend::renderer::gles::GlesRenderer,
     desktop::{Window, WindowSurfaceType},
     reexports::wayland_protocols::xdg::shell::server::xdg_toplevel,
     utils::{Logical, Point, Rectangle, Scale},
@@ -452,12 +449,7 @@ impl Clover {
                         .iter_mut()
                         .zip(border_rects(to_rectangle(frame), border))
                     {
-                        buffer.update(r.size, color.to_f32());
-                        let pos = r.loc.to_physical_precise_round(Scale::from(scale));
-                        out.push(
-                            SolidColorRenderElement::from_buffer(buffer, pos, scale, 1.0, Kind::Unspecified)
-                                .into(),
-                        );
+                        out.push(crate::decorations::solid_strip(buffer, r, scale, color.to_f32()).into());
                     }
                 });
             }

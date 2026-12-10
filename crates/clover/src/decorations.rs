@@ -28,7 +28,7 @@ use smithay::{
     },
     desktop::{Window, WindowSurfaceType, space::SpaceElement},
     reexports::wayland_protocols::xdg::shell::server::xdg_toplevel,
-    utils::{Logical, Point, Rectangle, Scale},
+    utils::{Logical, Physical, Point, Rectangle, Scale},
 };
 
 use crate::render::CloverElement;
@@ -112,6 +112,30 @@ pub fn border_rects(outer: Rectangle<i32, Logical>, b: i32) -> [Rectangle<i32, L
         Rectangle::new((x, y + b).into(), (b, h - 2 * b).into()),
         Rectangle::new((x + w - b, y + b).into(), (b, h - 2 * b).into()),
     ]
+}
+
+/// O retângulo em pixels da tela, arredondando cada borda (e não a posição e o
+/// tamanho separados). Assim duas peças que se encostam em pontos se encostam também
+/// em pixels, sem fresta: em 125%, a borda de 149 a 150 pontos vai de 186 a 188 pixels
+/// e o app, que começa em 150 pontos, em 188.
+pub fn physical_rect(rect: Rectangle<i32, Logical>, scale: f64) -> Rectangle<i32, Physical> {
+    let edge = |points: i32| (points as f64 * scale).round() as i32;
+    let (left, top) = (edge(rect.loc.x), edge(rect.loc.y));
+    let (right, bottom) = (edge(rect.loc.x + rect.size.w), edge(rect.loc.y + rect.size.h));
+    Rectangle::new((left, top).into(), (right - left, bottom - top).into())
+}
+
+/// Uma faixa de cor sólida (borda) em `rect`, sem fresta em escala fracionária. O
+/// `buffer` guarda o tamanho já em pixels da tela (por isso a escala 1 abaixo).
+pub fn solid_strip(
+    buffer: &mut SolidColorBuffer,
+    rect: Rectangle<i32, Logical>,
+    scale: f64,
+    color: [f32; 4],
+) -> SolidColorRenderElement {
+    let pixels = physical_rect(rect, scale);
+    buffer.update((pixels.size.w, pixels.size.h), color);
+    SolidColorRenderElement::from_buffer(buffer, pixels.loc, 1.0, 1.0, Kind::Unspecified)
 }
 
 /// O que há sob o mouse numa janela.
@@ -336,12 +360,7 @@ impl Clover {
             if sizes.border > 0 {
                 let rects = border_rects(outer, sizes.border);
                 for (buffer, rect) in cache.borders.iter_mut().zip(rects) {
-                    buffer.update(rect.size, border_color.to_f32());
-                    let pos = rect.loc.to_physical_precise_round(Scale::from(scale));
-                    out.push(
-                        SolidColorRenderElement::from_buffer(buffer, pos, scale, 1.0, Kind::Unspecified)
-                            .into(),
-                    );
+                    out.push(solid_strip(buffer, rect, scale, border_color.to_f32()).into());
                 }
             }
             let origin = title_loc.to_physical_precise_round(Scale::from(scale));
@@ -428,5 +447,18 @@ mod tests {
         assert_eq!(bottom, Rectangle::new((99, 400).into(), (402, 1).into()));
         assert_eq!(left, Rectangle::new((99, 70).into(), (1, 330).into()));
         assert_eq!(right, Rectangle::new((500, 70).into(), (1, 330).into()));
+    }
+
+    #[test]
+    fn borda_sem_fresta_em_125() {
+        // Borda de 1 ponto à esquerda do app que começa em x = 150.
+        let left = Rectangle::new((149, 0).into(), (1, 10).into());
+        let pixels = physical_rect(left, 1.25);
+        assert_eq!((pixels.loc.x, pixels.size.w), (186, 2));
+        // Termina onde o app começa (150 × 1,25 = 187,5 → 188).
+        assert_eq!(pixels.loc.x + pixels.size.w, 188);
+        // Em 100% nada muda.
+        let same = physical_rect(left, 1.0);
+        assert_eq!((same.loc.x, same.size.w, same.size.h), (149, 1, 10));
     }
 }

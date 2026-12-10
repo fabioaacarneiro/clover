@@ -2,6 +2,18 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.14.6 — 2026-12-10
+Escala fracionária real (subetapa 17.5).
+- O clover oferece o protocolo **fractional scale**: cada app recebe a escala do
+  monitor que mostra a maior parte da janela (125% = 150/120) e pode desenhar no tamanho
+  exato dos pixels. Apps sem o protocolo continuam como antes (escala inteira reduzida).
+- **Apps do clover nítidos em 125%/150%/175%**: o `clover-ui` desenha a imagem no
+  tamanho físico (800×600 a 125% = 1000×750) e diz o tamanho lógico pelo `viewporter`.
+- **Bordas sem fresta**: as bordas das molduras, do tiling e do contorno do Aero Snap
+  arredondam cada lado para um pixel inteiro; em 125% a borda esquerda da janela
+  deixava 1 px do papel de parede entre ela e o app.
+- O `clover-testclient` ganhou `--report-scale ARQUIVO`.
+
 ## v0.14.5 — 2026-12-10
 Ativar janela pelo `xdg-activation` (subetapa 17.4).
 - Um app pode trazer uma janela para a frente (ex.: o navegador já aberto quando o

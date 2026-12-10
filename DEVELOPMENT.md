@@ -53,7 +53,7 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 | `main.rs` | Lê os argumentos, cria o estado, escolhe o backend e roda o laço de eventos. Tem no topo a lista "onde está o quê". |
 | `state.rs` | A struct `Clover`: todo o estado (janelas, teclado, configuração...) e o foco. |
 | `backend/` | Onde desenhar: `winit.rs` (janela no seu desktop), `headless.rs` (GPU, sem tela, para testes) e `drm.rs` (direto nos monitores, a sessão de verdade). |
-| `handlers/` | Respostas aos protocolos Wayland (o que fazer quando um app pede algo). `layer_shell.rs`: barras, avisos e lançadores de terceiros (waybar, mako, wofi). |
+| `handlers/` | Respostas aos protocolos Wayland (o que fazer quando um app pede algo). `layer_shell.rs`: barras, avisos e lançadores de terceiros (waybar, mako, wofi). `xdg_activation.rs`: um app trazer uma janela para a frente (com permissão) ou pedir atenção (botão laranja no painel). `fractional_scale.rs`: a escala do monitor (125%...) para cada app. |
 | `input.rs` | Teclado e mouse: cliques, foco, barra de título, bordas. |
 | `bindings.rs` | Atalhos prontos para comparar com as teclas apertadas. |
 | `actions.rs` | O que cada atalho faz (`kill`, `maximize toggle`...). |
@@ -229,6 +229,8 @@ DECSET...) nos comentários de `csi.rs`.
 
 Copiar e colar (todos os apps): `ui.copy(texto)` e `ui.request_paste()`; o texto
 colado chega em `ui.input().pasted` num quadro seguinte (`crates/clover-ui/src/clipboard.rs`).
+Escala fracionária: a janela pede a escala do monitor e desenha no tamanho exato dos
+pixels (`crates/clover-ui/src/fractional.rs`); sem o protocolo, a escala inteira.
 Seleção do botão do meio: `ui.set_primary(texto)` quando o usuário termina de selecionar
 e `ui.request_primary_paste()` no clique do meio; o texto chega em
 `ui.input().primary_pasted` (`crates/clover-ui/src/primary.rs`; nada acontece com

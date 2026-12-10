@@ -3,7 +3,6 @@
 use smithay::{
     backend::renderer::{
         damage::OutputDamageTracker,
-        element::Kind,
         element::{
             AsRenderElements,
             memory::MemoryRenderBufferRenderElement,
@@ -102,9 +101,7 @@ impl Clover {
         let color = self.config.theme.colors.accent.to_f32();
         let rects = crate::decorations::border_rects(rect, 2);
         for (buffer, r) in self.snap_preview_buffers.iter_mut().zip(rects) {
-            buffer.update(r.size, color);
-            let pos = r.loc.to_physical_precise_round(Scale::from(scale));
-            out.push(SolidColorRenderElement::from_buffer(buffer, pos, scale, 1.0, Kind::Unspecified).into());
+            out.push(crate::decorations::solid_strip(buffer, r, scale, color).into());
         }
     }
 }
@@ -192,6 +189,8 @@ pub fn send_frames(state: &Clover, output: &Output) {
         });
     }
     state.send_layer_frames(output);
+    // Escala fracionária: a de cada monitor para as janelas que ele mostra.
+    state.send_preferred_scales(output);
 }
 
 /// Lê o quadro desenhado e salva como PNG.

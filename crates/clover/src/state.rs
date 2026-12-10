@@ -77,6 +77,10 @@ pub struct Clover {
     /// Ativar janela (ver `handlers/xdg_activation.rs`) e os códigos já usados.
     pub xdg_activation_state: smithay::wayland::xdg_activation::XdgActivationState,
     pub used_activation_tokens: std::collections::HashSet<String>,
+    /// Escala fracionária para os apps (ver `handlers/fractional_scale.rs`). Só
+    /// guardado: o protocolo existe enquanto o estado existir.
+    #[allow(dead_code)]
+    pub fractional_scale_state: smithay::wayland::fractional_scale::FractionalScaleManagerState,
     pub seat: Seat<Clover>,
 
     pub config: Config,
@@ -236,6 +240,8 @@ impl Clover {
         }
         let idle_inhibit_state = smithay::wayland::idle_inhibit::IdleInhibitManagerState::new::<Self>(&dh);
         let xdg_activation_state = smithay::wayland::xdg_activation::XdgActivationState::new::<Self>(&dh);
+        let fractional_scale_state =
+            smithay::wayland::fractional_scale::FractionalScaleManagerState::new::<Self>(&dh);
         // ext-idle-notify (versão 2: também o aviso que ignora quem pede a tela acesa).
         dh.create_global::<Self, smithay::reexports::wayland_protocols::ext::idle_notify::v1::server::ext_idle_notifier_v1::ExtIdleNotifierV1, _>(2, ());
         let mut seat_state = SeatState::new();
@@ -294,6 +300,7 @@ impl Clover {
             primary_selection_state,
             xdg_activation_state,
             used_activation_tokens: Default::default(),
+            fractional_scale_state,
             seat,
             config,
             mode,

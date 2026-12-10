@@ -31,6 +31,7 @@ mod clipboard;
 mod dnd;
 pub mod file_chooser;
 pub mod file_list;
+mod fractional;
 mod gpu;
 mod hscroll;
 pub mod input;

@@ -62,6 +62,10 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   **todos** os tipos de dados que tenham `Dispatch2`: um `impl Dispatch<X, ()>` à mão
   conflita. Use um tipo de dados próprio com `Dispatch2` (ver `fractional.rs`).
 
+- Escala fracionária: duas peças que se encostam em pontos (borda e app) só se
+  encostam em pixels se cada **lado** for arredondado (`decorations::physical_rect`);
+  arredondar a posição e o tamanho separados deixa frestas de 1 px em 125%.
+
 ## Tiling
 - O xdg-shell não deixa mandar *configure* antes do primeiro commit do app: o tamanho
   do arranjo fica no estado pendente e vai junto com o configure inicial
