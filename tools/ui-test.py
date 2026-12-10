@@ -37,7 +37,10 @@ Linhas do cenário:
                                   combo Mod4+y = um atalho do clover, como apertar as teclas;
                                   scroll 15 = um clique da rodinha para baixo; key-down
                                   Super_L = tecla presa; release-keys = soltar todas, como
-                                  quando a janela do --winit perde o foco)
+                                  quando a janela do --winit perde o foco; press NOME =
+                                  apertar e soltar pelo caminho de uma tecla de verdade
+                                  (atalhos, tela bloqueada), ex.: press XF86AudioMute;
+                                  hold NOME / unhold NOME = segurar e soltar)
 """
 import os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path

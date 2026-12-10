@@ -174,6 +174,14 @@ pub struct Clover {
     pub vt_request: Option<i32>,
     /// Captura de tela pedida (modo de depuração): salva no próximo quadro.
     pub screenshot_request: Option<std::path::PathBuf>,
+    /// O laço de eventos, para ligar timers (repetição de teclas, aviso na tela...).
+    pub loop_handle: smithay::reexports::calloop::LoopHandle<'static, CalloopData>,
+    /// O aviso na tela das teclas de volume e brilho (ver `osd.rs`).
+    pub osd: Option<crate::osd::Osd>,
+    /// O relógio que apaga o aviso está ligado.
+    pub osd_timer_running: bool,
+    /// Uma tecla de volume ou brilho segurada (ver `hardware_keys.rs`).
+    pub key_repeat: Option<crate::hardware_keys::KeyRepeat>,
 }
 
 /// Dados de cada cliente Wayland.
@@ -188,7 +196,11 @@ impl ClientData for ClientState {
 }
 
 impl Clover {
-    pub fn new(event_loop: &mut EventLoop<CalloopData>, display: Display<Self>, config: Config) -> Self {
+    pub fn new(
+        event_loop: &mut EventLoop<'static, CalloopData>,
+        display: Display<Self>,
+        config: Config,
+    ) -> Self {
         let start_time = Instant::now();
         let dh = display.handle();
 
@@ -305,6 +317,10 @@ impl Clover {
             snap_preview: None,
             snap_preview_buffers: Default::default(),
             screenshot_request: None,
+            loop_handle: event_loop.handle(),
+            osd: None,
+            osd_timer_running: false,
+            key_repeat: None,
         }
     }
 

@@ -59,6 +59,7 @@ impl Clover {
         }
         self.close_popups();
         self.switcher = None;
+        self.stop_key_repeat();
         let focused_before = self.focused_window();
         // Nenhum app com o teclado enquanto bloqueado.
         self.focus_window(None);

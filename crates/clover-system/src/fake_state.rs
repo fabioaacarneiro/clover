@@ -1,5 +1,5 @@
 //! O estado inventado do modo de teste (`CLOVER_SYSTEM_BACKEND=fake`): a rede
-//! conectada, o Wi-Fi, o modo avião e o Bluetooth. Fica na memória do processo, para
+//! conectada, o Wi-Fi, o modo avião, o Bluetooth, o volume e o brilho. Fica na memória do processo, para
 //! que uma ação (conectar, desligar o Wi-Fi...) apareça na próxima leitura, como no
 //! sistema de verdade. Nada do sistema é lido nem mudado.
 
@@ -11,6 +11,11 @@ pub struct FakeState {
     pub wifi_on: bool,
     pub airplane: bool,
     pub bluetooth_on: bool,
+    /// Volume (0.0 a 1.0) e mudo.
+    pub volume: f32,
+    pub muted: bool,
+    /// Brilho em porcentagem (`None` = sem luz de fundo).
+    pub brightness: Option<u8>,
 }
 
 fn state() -> &'static Mutex<FakeState> {
@@ -21,6 +26,9 @@ fn state() -> &'static Mutex<FakeState> {
             wifi_on: true,
             airplane: false,
             bluetooth_on: true,
+            volume: 0.5,
+            muted: false,
+            brightness: Some(50),
         })
     })
 }

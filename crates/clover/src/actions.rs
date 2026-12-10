@@ -91,6 +91,10 @@ impl Clover {
                 None => tracing::warn!("workspace '{name}': only numbers 1-10 are supported"),
             },
             Action::Mode(mode) => self.key_mode = mode,
+            Action::Volume(arg) => self.volume_key(arg),
+            Action::MicMute => self.mic_mute_key(),
+            Action::Media(arg) => self.media_key(arg),
+            Action::Brightness(arg) => self.brightness_key(arg),
             other => tracing::info!("action not implemented yet: {other:?}"),
         }
         self.dirty = true;

@@ -11,5 +11,6 @@ return {
   -- general = { mode = "tiling" },                -- "float" (Windows 10) or "tiling" (i3)
   -- theme = { colors = { accent = "#0078D7" } },
   -- wallpaper = { path = "~/Pictures/wall.jpg", fit = "fill" },
+  -- power = { plugged_in = { screen_off = 15, sleep = 0 } }, -- minutes, 0 = never
   -- keys = { tiling = { ["Mod+Return"] = "exec alacritty" } },
 }

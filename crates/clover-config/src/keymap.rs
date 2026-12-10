@@ -177,6 +177,18 @@ const DEFAULT_GLOBAL_KEYS: &[(&str, &str)] = &[
     ("Mod+Shift+t", "layout_mode toggle"),
     ("Mod+Shift+c", "reload"),
     ("Mod+Shift+e", "exit"),
+    // Teclas de som, mídia e brilho (sem modificador; valem também com a tela bloqueada).
+    ("XF86AudioRaiseVolume", "volume up"),
+    ("XF86AudioLowerVolume", "volume down"),
+    ("XF86AudioMute", "volume mute"),
+    ("XF86AudioMicMute", "mic mute"),
+    ("XF86AudioPlay", "media play_pause"),
+    ("XF86AudioPause", "media pause"),
+    ("XF86AudioNext", "media next"),
+    ("XF86AudioPrev", "media prev"),
+    ("XF86AudioStop", "media stop"),
+    ("XF86MonBrightnessUp", "brightness up"),
+    ("XF86MonBrightnessDown", "brightness down"),
 ];
 
 /// Modo float: os atalhos do Windows 10.

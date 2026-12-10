@@ -2,6 +2,26 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.14.2 — 2026-12-10
+Teclas de som, mídia e brilho com o aviso na tela do Windows 10 (subetapa 17.1, plano
+`openspec/changes/daily-use-essentials`).
+- **Teclas do teclado**: `XF86AudioRaiseVolume`/`LowerVolume`/`Mute` (±2%, mudo),
+  `XF86AudioMicMute`, `XF86AudioPlay`/`Pause`/`Next`/`Prev`/`Stop` (pelo `playerctl`) e
+  `XF86MonBrightnessUp`/`Down` (±10%, nunca abaixo de 1%, pelo `brightnessctl`). Vêm
+  ligadas no conjunto `global` dos atalhos (valem nos dois modos) e podem ser trocadas
+  como qualquer atalho (ações novas: `volume up|down|mute`, `mic mute`,
+  `media play_pause|pause|next|prev|stop`, `brightness up|down`).
+- Funcionam também com a **tela bloqueada** e na tela de login.
+- **Segurar** uma tecla de volume ou brilho repete a mudança (no ritmo de
+  `input.keyboard.repeat_delay`/`repeat_rate`).
+- **Aviso na tela (OSD)**: um quadro escuro no canto de cima à esquerda com o número, a
+  barra na cor de destaque e o alto-falante (ou o sol); some 2 s depois da última tecla,
+  sem animação. O painel de volume aberto acompanha as teclas.
+- Configuração nova (ainda sem uso nesta versão; ver as próximas): `power`,
+  `general.primary_selection` e `theme.colors.attention`.
+- `tools/install.sh` instala o `brightnessctl` e o `playerctl`. Comandos de teste
+  `press`, `hold` e `unhold` (teclas pelo caminho de verdade).
+
 ## v0.14.1 — 2026-12-10
 Correções do primeiro teste da área de trabalho e uma revisão de cobertura de tudo.
 - **Cliques que paravam de chegar aos apps** (no `--winit` dentro de outro desktop):

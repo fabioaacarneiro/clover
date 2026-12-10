@@ -15,13 +15,16 @@ pub fn parse_volume(text: &str) -> Option<(f32, bool)> {
 
 pub fn volume() -> Option<(f32, bool)> {
     if fake() {
-        return Some((0.5, false));
+        return Some(crate::fake_state::with(|s| (s.volume, s.muted)));
     }
     parse_volume(&output("wpctl", &["get-volume", SINK]))
 }
 
 /// Volume de 0.0 a 1.0.
 pub fn set_volume(value: f32) -> bool {
+    if fake() {
+        crate::fake_state::with(|s| s.volume = value.clamp(0.0, 1.0));
+    }
     let value = format!("{:.2}", value.clamp(0.0, 1.0));
     run("wpctl", &["set-volume", SINK, &value])
 }
@@ -66,7 +69,24 @@ pub fn set_volume_in_background(value: f32) {
 }
 
 pub fn toggle_mute() -> bool {
+    if fake() {
+        crate::fake_state::with(|s| s.muted = !s.muted);
+    }
     run("wpctl", &["set-mute", SINK, "toggle"])
+}
+
+/// Liga ou desliga o mudo, sem trocar se já está como pedido.
+pub fn set_mute(muted: bool) -> bool {
+    if fake() {
+        crate::fake_state::with(|s| s.muted = muted);
+    }
+    let value = if muted { "1" } else { "0" };
+    run("wpctl", &["set-mute", SINK, value])
+}
+
+/// Liga e desliga o mudo do microfone (a entrada de som padrão).
+pub fn toggle_mic_mute() -> bool {
+    run("wpctl", &["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
 }
 
 #[cfg(test)]

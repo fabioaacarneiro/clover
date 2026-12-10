@@ -1,0 +1,70 @@
+# Teclas de som, mídia e brilho com o aviso na tela (OSD) do Windows 10. Sistema
+# "falso": volume 50%, brilho 50%. O aviso: 64x140 em 24,24 (a barra em x 54..57,
+# y 54..133; a parte cheia cresce de baixo para cima).
+config return { input = { keyboard = { repeat_delay = 200, repeat_rate = 10 } } }
+sleep 0.5
+
+# Volume +2%: o aviso aparece com a barra até 52%.
+press XF86AudioRaiseVolume
+sleep 0.3
+shot volume.png
+expect volume.png 30 30 1F1F1F
+expect volume.png 55 130 0078D7
+expect volume.png 55 70 999999
+expect-file home/system.log wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.52
+
+# Some 2 s depois da última tecla (sem animação): volta o fundo da área de trabalho.
+sleep 2.3
+shot gone.png
+expect gone.png 30 30 0063B1
+
+# Com o painel de volume aberto, o controle acompanha as teclas (52 -> 60%: a parte
+# azul passa de 1110 para 1128).
+move 1107 780
+click
+sleep 0.3
+press XF86AudioRaiseVolume
+press XF86AudioRaiseVolume
+press XF86AudioRaiseVolume
+press XF86AudioRaiseVolume
+sleep 0.3
+shot flyout.png
+expect flyout.png 1120 728 0078D7
+press Escape
+sleep 0.3
+
+# Brilho +10%: o mesmo aviso, com o sol e a barra até 60%.
+press XF86MonBrightnessUp
+sleep 0.3
+shot brightness.png
+expect brightness.png 55 90 0078D7
+expect brightness.png 55 80 999999
+expect-file home/system.log brightnessctl set 60%
+
+# Mudo, microfone e mídia.
+press XF86AudioMute
+press XF86AudioMicMute
+press XF86AudioPlay
+press XF86AudioNext
+sleep 0.5
+expect-file home/system.log wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+expect-file home/system.log wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+expect-file home/system.log playerctl play-pause
+expect-file home/system.log playerctl next
+
+# Com a tela bloqueada, as teclas continuam valendo (descer o volume tira 2%).
+action lock
+sleep 0.3
+press XF86AudioLowerVolume
+sleep 0.4
+expect-file home/system.log wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.58
+shot locked.png
+expect locked.png 55 130 0078D7
+
+# Segurar repete (200 ms e depois 10 por segundo) e soltar para.
+hold XF86AudioLowerVolume
+sleep 1.0
+unhold XF86AudioLowerVolume
+sleep 1.0
+expect-file home/system.log wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.52
+expect-file-not home/system.log wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.30

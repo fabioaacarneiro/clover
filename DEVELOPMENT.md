@@ -74,6 +74,8 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 | `wallpaper.rs` | Papel de parede: o mesmo em todos, um por monitor ou panorâmico. |
 | `system_status.rs` | Lê rede/Bluetooth/volume/bateria em segundo plano para o painel. |
 | `volume_flyout.rs` | O controle de volume que abre acima do painel. |
+| `hardware_keys.rs` | As teclas de som, mídia e brilho do teclado e a repetição ao segurá-las. |
+| `osd.rs` | O aviso na tela (OSD) do volume e do brilho, no canto de cima à esquerda. |
 | `outputs.rs` | Regras dos monitores sem hardware (resolução, posição, mouse dentro das telas). |
 | `cursor.rs` | A seta do mouse na sessão de verdade. |
 | `xwayland.rs` | Apps X11: inicia o `xwayland-satellite` e passa o `DISPLAY` aos apps. |
@@ -302,6 +304,12 @@ return {
 }
 ```
 
+As teclas de som, mídia e brilho (`XF86AudioRaiseVolume`, `XF86MonBrightnessUp`...)
+já vêm ligadas no conjunto `global` dos atalhos e funcionam até com a tela bloqueada.
+O brilho usa o `brightnessctl` (o usuário precisa poder mudar o brilho: grupo `video`
+ou a regra do udev do próprio pacote) e as teclas de mídia, o `playerctl`. Sem eles,
+as teclas não fazem nada (o `tools/install.sh` instala os dois).
+
 O modelo completo, com todas as opções comentadas, está em
 [`crates/clover-config/src/config_reference.lua`](crates/clover-config/src/config_reference.lua).
 
@@ -377,6 +385,9 @@ click                   # aperta e solta (os dois juntos, como o toque do touchp
 scroll 15               # rodinha: um clique para baixo (-15 sobe)
 key-down Super_L        # aperta uma tecla e não solta (uma tecla "presa")
 release-keys            # solta todas (o que a janela do --winit faz ao perder o foco)
+press XF86AudioMute     # aperta e solta pelo caminho de uma tecla de verdade (atalhos, bloqueio)
+hold XF86AudioLowerVolume   # segura (as teclas de volume e brilho repetem) ...
+unhold XF86AudioLowerVolume # ... e solta
 action maximize toggle  # roda uma ação de atalho (mesmo texto do config.lua)
 rewrite-config return { ... }   # troca o config.lua no meio (testa a recarga)
 type ble                # digita no menu Iniciar aberto

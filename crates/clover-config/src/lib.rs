@@ -19,7 +19,9 @@ use serde::Deserialize;
 
 pub use color::Color;
 pub use keymap::{KeySet, Keys, check_binding};
-pub use keys::{Action, Combo, Dir, KeyMode, Layout, ModeArg, Mods, Resize, Split};
+pub use keys::{
+    Action, Combo, Dir, KeyMode, Layout, MediaArg, ModeArg, Mods, Resize, Split, StepArg, VolumeArg,
+};
 
 use keymap::KeysRaw;
 
@@ -74,6 +76,8 @@ pub struct General {
     pub file_manager: String,
     /// Apps X11 pelo `xwayland-satellite` (se estiver instalado).
     pub xwayland: bool,
+    /// Colar com o botão do meio o texto selecionado (a "seleção primária" do Linux).
+    pub primary_selection: bool,
 }
 
 impl Default for General {
@@ -84,6 +88,7 @@ impl Default for General {
             terminal: "auto".into(),
             file_manager: "clover-files".into(),
             xwayland: true,
+            primary_selection: true,
         }
     }
 }
@@ -122,6 +127,8 @@ pub struct Colors {
     pub control_hover: Color,
     pub control_pressed: Color,
     pub control_border: Color,
+    /// Botão do painel de uma janela que pede atenção (o laranja do Windows 10).
+    pub attention: Color,
 }
 
 impl Default for Colors {
@@ -154,6 +161,7 @@ impl Default for Colors {
             control_hover: Color::hex(0x454545),
             control_pressed: Color::hex(0x666666),
             control_border: Color::hex(0x999999),
+            attention: Color::hex(0xCA5010),
         }
     }
 }
@@ -327,6 +335,74 @@ impl Default for OutputConfig {
             scale: 1.0,
             position: None,
             primary: false,
+        }
+    }
+}
+
+/// Tempos de inatividade na tomada, em minutos (0 = "Never"). Os da bateria ficam em
+/// [`OnBattery`]: dois tipos para cada um ter os próprios padrões quando o usuário
+/// escreve só um dos dois números.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct PluggedIn {
+    /// Apagar os monitores depois de tantos minutos parado.
+    pub screen_off: i32,
+    /// Suspender o computador depois de tantos minutos parado.
+    pub sleep: i32,
+}
+
+impl Default for PluggedIn {
+    fn default() -> Self {
+        Self {
+            screen_off: 10,
+            sleep: 30,
+        }
+    }
+}
+
+/// Tempos de inatividade na bateria, em minutos (0 = "Never").
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct OnBattery {
+    pub screen_off: i32,
+    pub sleep: i32,
+}
+
+impl Default for OnBattery {
+    fn default() -> Self {
+        Self {
+            screen_off: 5,
+            sleep: 15,
+        }
+    }
+}
+
+/// Energia: os tempos da tomada e da bateria (System > Power & sleep).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct Power {
+    pub plugged_in: PluggedIn,
+    pub on_battery: OnBattery,
+}
+
+/// Os prazos que valem agora, em minutos (0 = "Never").
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct IdleTimes {
+    pub screen_off: u32,
+    pub sleep: u32,
+}
+
+impl Power {
+    /// Os prazos da tomada ou da bateria; números negativos valem 0 ("Never").
+    pub fn times(&self, on_battery: bool) -> IdleTimes {
+        let (screen_off, sleep) = if on_battery {
+            (self.on_battery.screen_off, self.on_battery.sleep)
+        } else {
+            (self.plugged_in.screen_off, self.plugged_in.sleep)
+        };
+        IdleTimes {
+            screen_off: screen_off.max(0) as u32,
+            sleep: sleep.max(0) as u32,
         }
     }
 }
@@ -624,6 +700,7 @@ pub struct Config {
     pub files: Files,
     pub notifications: Notifications,
     pub desktop: Desktop,
+    pub power: Power,
     /// Comandos rodados ao iniciar a sessão.
     pub autostart: Vec<String>,
     #[serde(skip)]
@@ -978,6 +1055,82 @@ mod tests {
         assert_eq!(c.wallpaper.outputs["eDP-1"].fit, None);
         assert_eq!(c.outputs["eDP-1"].scale, 1.25);
         assert_eq!(c.outputs["eDP-1"].position, Some([0, 0]));
+    }
+
+    #[test]
+    fn power_defaults_and_overrides() {
+        let c = Config::default();
+        assert_eq!(
+            c.power.times(false),
+            IdleTimes {
+                screen_off: 10,
+                sleep: 30
+            }
+        );
+        assert_eq!(
+            c.power.times(true),
+            IdleTimes {
+                screen_off: 5,
+                sleep: 15
+            }
+        );
+        assert!(c.general.primary_selection);
+        assert_eq!(c.theme.colors.attention, Color::hex(0xCA5010));
+
+        // Só um número: o outro continua com o padrão daquela fonte de energia.
+        let c = Config::load_str(
+            "return { power = { on_battery = { screen_off = 3 }, plugged_in = { sleep = -5 } } }",
+            "t",
+        );
+        assert!(c.errors.is_empty(), "{:?}", c.errors);
+        assert_eq!(
+            c.power.times(true),
+            IdleTimes {
+                screen_off: 3,
+                sleep: 15
+            }
+        );
+        // Negativo vale 0 ("Never").
+        assert_eq!(
+            c.power.times(false),
+            IdleTimes {
+                screen_off: 10,
+                sleep: 0
+            }
+        );
+    }
+
+    #[test]
+    fn media_keys_in_both_modes() {
+        // `global` vale nos dois modos (float e tiling).
+        let c = Config::default();
+        let (global, errors) = c.keys.bindings(KeySet::Global, "Mod4");
+        assert!(errors.is_empty(), "{errors:?}");
+        let action_of = |list: &[(Combo, Action)], name: &str| {
+            let combo = Combo::parse(name, "Mod4").unwrap();
+            list.iter().find(|(c, _)| *c == combo).map(|(_, a)| a.clone())
+        };
+        assert_eq!(
+            action_of(&global, "XF86AudioRaiseVolume"),
+            Some(Action::Volume(VolumeArg::Up))
+        );
+        assert_eq!(
+            action_of(&global, "XF86MonBrightnessDown"),
+            Some(Action::Brightness(StepArg::Down))
+        );
+        assert_eq!(global.iter().filter(|(_, a)| a.works_when_locked()).count(), 11);
+
+        // O usuário troca o atalho.
+        let c = Config::load_str(
+            r#"return { keys = { global = { ["XF86AudioRaiseVolume"] = "exec mytool" } } }"#,
+            "t",
+        );
+        assert!(c.errors.is_empty(), "{:?}", c.errors);
+        let (global, _) = c.keys.bindings(KeySet::Global, "Mod4");
+        assert_eq!(
+            action_of(&global, "XF86AudioRaiseVolume"),
+            Some(Action::Exec("mytool".into()))
+        );
     }
 
     #[test]

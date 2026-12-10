@@ -42,6 +42,8 @@ pub enum Indicator {
     Tiling,
     /// Todas as configurações (uma engrenagem).
     Settings,
+    /// Brilho da tela (um sol: o círculo e oito raios), no aviso das teclas de brilho.
+    Brightness,
 }
 
 /// Quantos arcos do Wi-Fi acender (1–4) para um sinal de 0–100.
@@ -272,6 +274,19 @@ pub fn draw_indicator(pm: &mut Pixmap, indicator: Indicator, cx: f32, cy: f32, s
             }
             pb.close();
             stroke(pm, pb, WHITE, w);
+        }
+        Indicator::Brightness => {
+            let mut sun = PathBuilder::new();
+            sun.push_circle(cx, cy, 3.5 * s);
+            stroke(pm, sun, WHITE, w);
+            let mut rays = PathBuilder::new();
+            for i in 0..8 {
+                let angle = i as f32 * std::f32::consts::FRAC_PI_4;
+                let (dx, dy) = (angle.cos(), angle.sin());
+                rays.move_to(cx + 5.5 * s * dx, cy + 5.5 * s * dy);
+                rays.line_to(cx + 7.5 * s * dx, cy + 7.5 * s * dy);
+            }
+            stroke(pm, rays, WHITE, w);
         }
         Indicator::Tiling => {
             let mut pb = PathBuilder::new();

@@ -76,26 +76,26 @@ if [ "$DEPS" = 1 ] && [ -z "$DESTDIR" ]; then
     else
         RUST_APT="cargo rustc" RUST_DNF="cargo rust" RUST_PACMAN="rust"
     fi
-    # Compilar (Rust, Wayland, DRM, entrada), rodar (login, rede, Bluetooth, som, fontes,
-    # apps X11) e compilar o xwayland-satellite.
+    # Compilar (Rust, Wayland, DRM, entrada), rodar (login, rede, Bluetooth, som, brilho e
+    # teclas de mídia, fontes, apps X11) e compilar o xwayland-satellite.
     if command -v apt-get >/dev/null; then
         sudo apt-get update
         sudo apt-get install -y $RUST_APT pkg-config clang libseat-dev libinput-dev libudev-dev \
             libgbm-dev libxkbcommon-dev libegl-dev libgles-dev libdrm-dev libwayland-dev \
             libxcb1-dev libxcb-cursor-dev libpam0g seatd greetd dbus-user-session xdg-utils \
-            xdg-user-dirs network-manager bluez pipewire wireplumber xwayland \
+            xdg-user-dirs network-manager bluez pipewire wireplumber xwayland brightnessctl playerctl \
             fonts-noto-core fonts-noto-color-emoji fontconfig curl xz-utils appstream
     elif command -v dnf >/dev/null; then
         sudo dnf install -y $RUST_DNF pkgconf-pkg-config clang libseat-devel libinput-devel \
             systemd-devel mesa-libgbm-devel libxkbcommon-devel mesa-libEGL-devel libdrm-devel \
             wayland-devel libxcb-devel xcb-util-cursor-devel pam seatd greetd dbus-tools \
-            xdg-utils xdg-user-dirs NetworkManager bluez pipewire wireplumber \
+            xdg-utils xdg-user-dirs NetworkManager bluez pipewire wireplumber brightnessctl playerctl \
             xorg-x11-server-Xwayland google-noto-sans-fonts google-noto-emoji-color-fonts \
             fontconfig curl xz appstream
     elif command -v pacman >/dev/null; then
         sudo pacman -S --needed --noconfirm $RUST_PACMAN pkgconf clang seatd libinput systemd-libs mesa \
             libxkbcommon libdrm wayland libxcb xcb-util-cursor pam greetd dbus xdg-utils \
-            xdg-user-dirs networkmanager bluez pipewire wireplumber xorg-xwayland \
+            xdg-user-dirs networkmanager bluez pipewire wireplumber xorg-xwayland brightnessctl playerctl \
             noto-fonts noto-fonts-emoji fontconfig curl xz ttf-jetbrains-mono-nerd appstream
     else
         echo "Unknown distribution: install the dependencies listed in DEVELOPMENT.md." >&2

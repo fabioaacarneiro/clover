@@ -137,13 +137,17 @@ impl Clover {
     // ---------------------------------------------------------------------
 
     fn on_key<I: InputBackend>(&mut self, event: I::KeyboardKeyEvent) {
+        let time = Event::time_msec(&event);
+        self.handle_key(event.key_code(), event.state(), time);
+    }
+
+    /// Uma tecla apertada ou solta, pelo caminho inteiro (atalhos, tela bloqueada,
+    /// menus, app em foco). Os comandos de teste `press`/`hold` também passam aqui.
+    pub fn handle_key(&mut self, code: smithay::input::keyboard::Keycode, state: KeyState, time: u32) {
         let Some(keyboard) = self.seat.get_keyboard() else {
             return;
         };
         let serial = SERIAL_COUNTER.next_serial();
-        let time = Event::time_msec(&event);
-        let code = event.key_code();
-        let state = event.state();
         // O filtro decide: a tecla vira atalho (Intercept) ou vai para o app (Forward).
         let action = keyboard.input::<Action, _>(self, code, state, serial, time, |clover, mods, handle| {
             clover.filter_key(code.raw(), state, mods, &handle)
@@ -185,6 +189,13 @@ impl Clover {
                     return FilterResult::Forward;
                 }
                 self.logo_tap = false;
+                // Teclas de som, mídia e brilho: valem sempre (também com a tela
+                // bloqueada, na tela de login e com menus abertos), como no Windows 10.
+                if let Some(action) = self.hardware_key_action(mods, syms) {
+                    self.suppressed_keys.insert(code);
+                    self.start_key_repeat(code, &action);
+                    return FilterResult::Intercept(action);
+                }
                 // Tela bloqueada: as teclas são do campo da senha (nada vai para os apps).
                 if self.is_locked() {
                     let character = handle.modified_sym().key_char();
@@ -237,6 +248,10 @@ impl Clover {
                 }
             }
             KeyState::Released => {
+                // Soltou a tecla de volume/brilho segurada: para de repetir.
+                if self.key_repeat.as_ref().is_some_and(|r| r.code == code) {
+                    self.stop_key_repeat();
+                }
                 if self.suppressed_keys.remove(&code) {
                     return FilterResult::Intercept(Action::Nop);
                 }
@@ -286,6 +301,20 @@ impl Clover {
         }
         self.logo_tap = false;
         self.logo_tap_action = None;
+        self.stop_key_repeat();
+    }
+
+    /// A ação de uma tecla de som, mídia ou brilho (as que valem até com a tela
+    /// bloqueada), se a tecla apertada for uma delas.
+    fn hardware_key_action(&self, mods: &ModifiersState, syms: &[Keysym]) -> Option<Action> {
+        let action = self
+            .bindings
+            .find(self.mode, self.key_mode, mods_of(mods), syms)?;
+        if action.works_when_locked() {
+            Some(action)
+        } else {
+            None
+        }
     }
 
     // ---------------------------------------------------------------------

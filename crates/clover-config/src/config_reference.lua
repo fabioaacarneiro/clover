@@ -70,6 +70,9 @@ return {
     file_manager = "clover-files",
     -- Run X11 apps through xwayland-satellite (when it is installed).
     xwayland = true,
+    -- Paste the selected text with the middle mouse button (the Linux "primary
+    -- selection"). Turning it off applies to other apps after restarting clover.
+    primary_selection = true,
   },
 
   theme = {
@@ -112,6 +115,8 @@ return {
       control_hover = "#454545",
       control_pressed = "#666666",
       control_border = "#999999",
+      -- Taskbar button of a window that asks for attention.
+      attention = "#CA5010",
     },
   },
 
@@ -216,6 +221,13 @@ return {
     show_trash = true,
   },
 
+  -- Power & sleep: minutes without using the keyboard or the mouse before the
+  -- screens turn off and before the PC goes to sleep (it locks first). 0 = never.
+  power = {
+    plugged_in = { screen_off = 10, sleep = 30 },
+    on_battery = { screen_off = 5, sleep = 15 },
+  },
+
   notifications = {
     -- Seconds a notification stays on screen (when the app doesn't say).
     timeout = 5,
@@ -267,6 +279,18 @@ return {
       ["Mod+Shift+t"] = "layout_mode toggle",
       ["Mod+Shift+c"] = "reload",
       ["Mod+Shift+e"] = "exit", -- leave the session
+      -- Sound, media and brightness keys (they also work on the lock screen).
+      ["XF86AudioRaiseVolume"] = "volume up",
+      ["XF86AudioLowerVolume"] = "volume down",
+      ["XF86AudioMute"] = "volume mute",
+      ["XF86AudioMicMute"] = "mic mute",
+      ["XF86AudioPlay"] = "media play_pause",
+      ["XF86AudioPause"] = "media pause",
+      ["XF86AudioNext"] = "media next",
+      ["XF86AudioPrev"] = "media prev",
+      ["XF86AudioStop"] = "media stop",
+      ["XF86MonBrightnessUp"] = "brightness up",
+      ["XF86MonBrightnessDown"] = "brightness down",
     },
 
     -- Float mode: Windows 10 shortcuts.

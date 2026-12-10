@@ -4,6 +4,9 @@
 //! - `bluetooth.rs`: Bluetooth (`bluetoothctl`, do BlueZ);
 //! - `audio.rs`: volume (`wpctl`, do PipeWire);
 //! - `battery.rs`: bateria (`/sys/class/power_supply`);
+//! - `brightness.rs`: brilho da tela (`/sys/class/backlight` e `brightnessctl`);
+//! - `media.rs`: tocar, pausar e pular faixas (`playerctl`);
+//! - `power.rs`: suspender (`systemctl suspend`);
 //! - `users.rs`: as contas de pessoas (`/etc/passwd`);
 //! - `pam.rs`: conferir a senha da conta (bloqueio de tela).
 //!
@@ -14,9 +17,12 @@
 pub mod audio;
 pub mod battery;
 pub mod bluetooth;
+pub mod brightness;
 pub mod fake_state;
+pub mod media;
 pub mod network;
 pub mod pam;
+pub mod power;
 pub mod users;
 
 use std::process::Command;
@@ -41,10 +47,28 @@ pub fn run(program: &str, args: &[&str]) -> bool {
         let old = std::fs::read_to_string(&log).unwrap_or_default();
         return std::fs::write(log, old + &line).is_ok();
     }
-    Command::new(program)
-        .args(args)
-        .status()
-        .is_ok_and(|s| s.success())
+    match Command::new(program).args(args).status() {
+        Ok(status) => status.success(),
+        Err(error) => {
+            if error.kind() == std::io::ErrorKind::NotFound {
+                warn_once(program, &format!("{program} is not installed"));
+            }
+            false
+        }
+    }
+}
+
+/// Escreve um aviso no log (a saída de erro) uma vez só por processo para cada
+/// `key`: apertar a tecla do brilho cem vezes sem o `brightnessctl` não enche o log.
+pub fn warn_once(key: &str, message: &str) {
+    use std::collections::HashSet;
+    use std::sync::Mutex;
+    static WARNED: Mutex<Option<HashSet<String>>> = Mutex::new(None);
+    let mut warned = WARNED.lock().unwrap_or_else(|e| e.into_inner());
+    let first_time = warned.get_or_insert_with(HashSet::new).insert(key.to_string());
+    if first_time {
+        eprintln!("clover-system: {message}");
+    }
 }
 
 /// Roda uma ação passando `input` pela entrada padrão (uma senha, que assim não
@@ -84,6 +108,8 @@ pub struct Status {
     pub airplane: bool,
     /// O rádio do Wi-Fi está ligado (o botão rápido "Network" da Central de Ações).
     pub wifi_on: bool,
+    /// Brilho da tela em porcentagem; `None` = sem luz de fundo controlável.
+    pub brightness: Option<u8>,
 }
 
 /// Lê tudo (alguns comandos levam um instante: chamar fora da linha da tela).
@@ -95,5 +121,6 @@ pub fn read_status() -> Status {
         battery: battery::read(std::path::Path::new("/sys/class/power_supply")),
         airplane: network::airplane_mode(),
         wifi_on: network::wifi_enabled(),
+        brightness: brightness::brightness(),
     }
 }

@@ -15,6 +15,7 @@ pub mod image;
 pub mod indicators;
 pub mod lock;
 pub mod menu;
+pub mod osd;
 pub mod panel;
 pub mod settings_icons;
 pub mod start_menu;

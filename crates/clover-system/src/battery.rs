@@ -73,6 +73,10 @@ fn read_number(dir: &Path, name: &str) -> Option<u64> {
 /// A primeira bateria em `root` (normalmente `/sys/class/power_supply`).
 pub fn read(root: &Path) -> Option<Battery> {
     if crate::fake() {
+        // `CLOVER_FAKE_BATTERY=0`: o teste de um computador de mesa, sem bateria.
+        if std::env::var("CLOVER_FAKE_BATTERY").as_deref() == Ok("0") {
+            return None;
+        }
         return Some(Battery {
             percent: 76,
             plugged: false,

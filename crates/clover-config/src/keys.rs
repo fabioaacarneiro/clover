@@ -127,6 +127,31 @@ pub enum Resize {
     Shrink,
 }
 
+/// Volume das teclas de som (`volume up`, `volume down`, `volume mute`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VolumeArg {
+    Up,
+    Down,
+    Mute,
+}
+
+/// Teclas de mídia (`media play_pause`...), mandadas ao player ativo.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MediaArg {
+    PlayPause,
+    Pause,
+    Next,
+    Prev,
+    Stop,
+}
+
+/// Subir ou descer (o brilho: `brightness up`, `brightness down`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StepArg {
+    Up,
+    Down,
+}
+
 /// Modo dos atalhos do i3: o normal ou o de redimensionar (`mode resize`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum KeyMode {
@@ -180,6 +205,14 @@ pub enum Action {
     },
     StartMenu,
     Lock,
+    /// Teclas de som: subir, descer, mudo.
+    Volume(VolumeArg),
+    /// Mudo do microfone.
+    MicMute,
+    /// Teclas de mídia.
+    Media(MediaArg),
+    /// Teclas de brilho.
+    Brightness(StepArg),
     /// Não faz nada (útil para desligar um atalho padrão sem apagar a linha).
     Nop,
 }
@@ -304,8 +337,49 @@ impl Action {
             },
             "start_menu" => none(Action::StartMenu),
             "lock" => none(Action::Lock),
+            "volume" => match words.as_slice() {
+                ["up"] => Ok(Action::Volume(VolumeArg::Up)),
+                ["down"] => Ok(Action::Volume(VolumeArg::Down)),
+                ["mute"] => Ok(Action::Volume(VolumeArg::Mute)),
+                _ => Err(bad()),
+            },
+            "mic" => match words.as_slice() {
+                ["mute"] => Ok(Action::MicMute),
+                _ => Err(bad()),
+            },
+            "media" => match words.as_slice() {
+                ["play_pause"] => Ok(Action::Media(MediaArg::PlayPause)),
+                ["pause"] => Ok(Action::Media(MediaArg::Pause)),
+                ["next"] => Ok(Action::Media(MediaArg::Next)),
+                ["prev"] => Ok(Action::Media(MediaArg::Prev)),
+                ["stop"] => Ok(Action::Media(MediaArg::Stop)),
+                _ => Err(bad()),
+            },
+            "brightness" => match words.as_slice() {
+                ["up"] => Ok(Action::Brightness(StepArg::Up)),
+                ["down"] => Ok(Action::Brightness(StepArg::Down)),
+                _ => Err(bad()),
+            },
             _ => Err(bad()),
         }
+    }
+
+    /// As ações das teclas de som, mídia e brilho: funcionam também com a tela
+    /// bloqueada e na tela de login (como no Windows 10).
+    pub fn works_when_locked(&self) -> bool {
+        matches!(
+            self,
+            Action::Volume(_) | Action::MicMute | Action::Media(_) | Action::Brightness(_)
+        )
+    }
+
+    /// Segurar a tecla repete a ação (subir e descer volume e brilho; o mudo e a
+    /// mídia não: repetir o mudo ligaria e desligaria sem parar).
+    pub fn repeats(&self) -> bool {
+        matches!(
+            self,
+            Action::Volume(VolumeArg::Up | VolumeArg::Down) | Action::Brightness(_)
+        )
     }
 }
 
@@ -340,6 +414,49 @@ mod tests {
     fn combo_display() {
         let c = Combo::parse("shift+ctrl+mod4+a", "Mod4").unwrap();
         assert_eq!(c.to_string(), "Mod4+Ctrl+Shift+a");
+    }
+
+    #[test]
+    fn hardware_key_actions() {
+        assert_eq!(Action::parse("volume up").unwrap(), Action::Volume(VolumeArg::Up));
+        assert_eq!(
+            Action::parse("volume mute").unwrap(),
+            Action::Volume(VolumeArg::Mute)
+        );
+        assert_eq!(Action::parse("mic mute").unwrap(), Action::MicMute);
+        assert_eq!(
+            Action::parse("media play_pause").unwrap(),
+            Action::Media(MediaArg::PlayPause)
+        );
+        assert_eq!(
+            Action::parse("media prev").unwrap(),
+            Action::Media(MediaArg::Prev)
+        );
+        assert_eq!(
+            Action::parse("brightness down").unwrap(),
+            Action::Brightness(StepArg::Down)
+        );
+        assert!(Action::parse("volume").is_err());
+        assert!(Action::parse("volume loud").is_err());
+        assert!(Action::parse("media rewind").is_err());
+        assert!(Action::parse("brightness up 10").is_err());
+        assert!(Action::parse("mic").is_err());
+    }
+
+    #[test]
+    fn locked_and_repeat() {
+        let parse = |s: &str| Action::parse(s).unwrap();
+        assert!(parse("volume mute").works_when_locked());
+        assert!(parse("media next").works_when_locked());
+        assert!(parse("brightness up").works_when_locked());
+        assert!(!parse("lock").works_when_locked());
+        assert!(!parse("exec foot").works_when_locked());
+
+        assert!(parse("volume up").repeats());
+        assert!(parse("brightness down").repeats());
+        assert!(!parse("volume mute").repeats());
+        assert!(!parse("mic mute").repeats());
+        assert!(!parse("media play_pause").repeats());
     }
 
     #[test]

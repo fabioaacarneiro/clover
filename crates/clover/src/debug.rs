@@ -170,6 +170,17 @@ impl Clover {
         });
     }
 
+    /// `press XF86AudioMute`: a tecla pelo mesmo caminho de uma tecla de verdade.
+    fn debug_key_through_filter(&mut self, name: &str, state: KeyState) {
+        let sym = xkb::keysym_from_name(name, xkb::KEYSYM_CASE_INSENSITIVE);
+        let Some((code, _)) = find_key(&self.config.input.keyboard, sym) else {
+            tracing::warn!("debug: key {name} is not in the keyboard layout");
+            return;
+        };
+        let time = self.start_time.elapsed().as_millis() as u32;
+        self.handle_key(code.into(), state, time);
+    }
+
     /// `combo Mod4+y`: procura o atalho como se as teclas tivessem sido apertadas (os
     /// mesmos conjuntos e a mesma ordem das teclas de verdade) e roda a ação.
     fn debug_combo(&mut self, text: &str) {
@@ -247,6 +258,15 @@ impl Clover {
                 Err(_) => tracing::warn!("debug: scroll needs a number"),
             },
             "key-down" => self.debug_key_down(arg),
+            // Teclas pelo caminho de verdade (atalhos, tela bloqueada...): `press`
+            // aperta e solta; `hold` só aperta (a repetição das teclas de volume);
+            // `unhold` solta.
+            "press" => {
+                self.debug_key_through_filter(arg, KeyState::Pressed);
+                self.debug_key_through_filter(arg, KeyState::Released);
+            }
+            "hold" => self.debug_key_through_filter(arg, KeyState::Pressed),
+            "unhold" => self.debug_key_through_filter(arg, KeyState::Released),
             // O mesmo que a janela do `--winit` perder o foco.
             "release-keys" => self.release_all_keys(),
             "hold-mod" => self.debug_modifier_held = true,

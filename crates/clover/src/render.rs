@@ -37,6 +37,9 @@ impl Clover {
         let mut out = Vec::new();
         self.list_cache.next_frame();
         // Bloqueada: só a tela de bloqueio e o papel de parede (nenhuma janela).
+        // O aviso das teclas de volume e brilho fica por cima de tudo (também da
+        // tela de bloqueio: as teclas funcionam nela, como no Windows 10).
+        self.osd_elements(renderer, scale, &mut out);
         if self.is_locked() {
             self.lock_elements(renderer, scale, &mut out);
             self.wallpaper_elements(renderer, scale, &mut out);
