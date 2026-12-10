@@ -182,20 +182,20 @@ sobe (D6), uma entrada no `CHANGELOG.md` e a subetapa marcada no `agents/PLAN.md
 
 ## 6. Ativação de janelas (subetapa 17.4)
 
-- [ ] 6.1 Criar `handlers/xdg_activation.rs`:
+- [x] 6.1 Criar `handlers/xdg_activation.rs`:
   - `XdgActivationState`;
   - função pura `token_valid(age, used, created_by_clover, serial_after_focus)`;
   - remoção no uso e `retain_tokens` dos vencidos (10 s) no tique.
 
   Verificar: testes de `token_valid` (vencido, usado, sem serial, do Clover).
-- [ ] 6.2 Pedido válido → `activate_window`, o caminho do botão do painel (restaura, troca a
+- [x] 6.2 Pedido válido → `activate_window`, o caminho do botão do painel (restaura, troca a
   área de trabalho, levanta, dá o foco), em float e em tiling. Pedido inválido →
   `WindowData.attention`. `focus_changed` limpa a marca. Verificar: cenário 49.
-- [ ] 6.3 O painel pinta o botão com `theme.colors.attention` quando a janela pede atenção.
+- [x] 6.3 O painel pinta o botão com `theme.colors.attention` quando a janela pede atenção.
   `spawn_child` passa `XDG_ACTIVATION_TOKEN` com `create_external_token`. Verificar: teste
   de `spawn_child` lendo a variável num `exec` de depuração (`sh -c 'echo
   $XDG_ACTIVATION_TOKEN > $HOME/token'`) e `expect-file`.
-- [ ] 6.4 Criar o comando de depuração `activate TITULO valid|invalid`, com a docstring e o
+- [x] 6.4 Criar o comando de depuração `activate TITULO valid|invalid`, com a docstring e o
   `DEVELOPMENT.md`, e o cenário `tests/ui/49-activation.scn`:
   - pedido inválido → botão laranja (`expect` de pixel) e o foco não muda;
   - clique no botão → cor normal;
@@ -204,7 +204,7 @@ sobe (D6), uma entrada no `CHANGELOG.md` e a subetapa marcada no `agents/PLAN.md
   - o mesmo em tiling.
 
   Verificar: o cenário passa.
-- [ ] 6.5 Fechar a 17.4: `tools/check.sh` passando, versão 0.14.5, `CHANGELOG.md`,
+- [x] 6.5 Fechar a 17.4: `tools/check.sh` passando, versão 0.14.5, `CHANGELOG.md`,
   `PLAN.md`/`COMPLETED.md` e commit `Ativar janela pelo xdg-activation (v0.14.5)`.
   Verificar: `tools/check.sh` com saída 0 e `git log -1`.
 

@@ -52,6 +52,16 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
   recente), não o atual (o que o app já confirmou).
 - Teste de mouse na janela: popups primeiro (`WindowSurfaceType::POPUP`), depois a moldura.
 
+## Protocolos (Smithay e SCTK)
+- `xdg-activation` no Smithay: um pedido com código que o estado não conhece é
+  ignorado em silêncio (o `request_activation` nem é chamado). Para tratar "código já
+  usado" como "sem permissão", marque o código como usado em vez de removê-lo.
+- `IdleNotifierState` do Smithay pede um laço de eventos cujo dado é o próprio estado do
+  Wayland; o do clover é o `CalloopData`, então o `ext-idle-notify` foi escrito à mão.
+- `clover-ui` usa o `delegate_dispatch2!` do SCTK, que implementa `Dispatch` para
+  **todos** os tipos de dados que tenham `Dispatch2`: um `impl Dispatch<X, ()>` à mão
+  conflita. Use um tipo de dados próprio com `Dispatch2` (ver `fractional.rs`).
+
 ## Tiling
 - O xdg-shell não deixa mandar *configure* antes do primeiro commit do app: o tamanho
   do arranjo fica no estado pendente e vai junto com o configure inicial

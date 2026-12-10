@@ -399,6 +399,7 @@ press XF86AudioMute     # aperta e solta pelo caminho de uma tecla de verdade (a
 hold XF86AudioLowerVolume   # segura (as teclas de volume e brilho repetem) ...
 unhold XF86AudioLowerVolume # ... e solta
 idle-for 300            # finge 300 s sem teclado nem mouse (apagar a tela, suspender)
+activate Notes valid    # pedido de ativação da janela "Notes" (valid = traz; invalid = botão laranja)
 action maximize toggle  # roda uma ação de atalho (mesmo texto do config.lua)
 rewrite-config return { ... }   # troca o config.lua no meio (testa a recarga)
 type ble                # digita no menu Iniciar aberto

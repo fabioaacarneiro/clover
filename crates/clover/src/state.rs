@@ -74,6 +74,9 @@ pub struct Clover {
     /// guardado: o protocolo existe enquanto o estado existir.
     #[allow(dead_code)]
     pub idle_inhibit_state: smithay::wayland::idle_inhibit::IdleInhibitManagerState,
+    /// Ativar janela (ver `handlers/xdg_activation.rs`) e os códigos já usados.
+    pub xdg_activation_state: smithay::wayland::xdg_activation::XdgActivationState,
+    pub used_activation_tokens: std::collections::HashSet<String>,
     pub seat: Seat<Clover>,
 
     pub config: Config,
@@ -232,6 +235,7 @@ impl Clover {
             dh.disable_global::<Self>(primary_selection_state.global());
         }
         let idle_inhibit_state = smithay::wayland::idle_inhibit::IdleInhibitManagerState::new::<Self>(&dh);
+        let xdg_activation_state = smithay::wayland::xdg_activation::XdgActivationState::new::<Self>(&dh);
         // ext-idle-notify (versão 2: também o aviso que ignora quem pede a tela acesa).
         dh.create_global::<Self, smithay::reexports::wayland_protocols::ext::idle_notify::v1::server::ext_idle_notifier_v1::ExtIdleNotifierV1, _>(2, ());
         let mut seat_state = SeatState::new();
@@ -288,6 +292,8 @@ impl Clover {
             viewporter_state,
             idle_inhibit_state,
             primary_selection_state,
+            xdg_activation_state,
+            used_activation_tokens: Default::default(),
             seat,
             config,
             mode,
@@ -503,12 +509,12 @@ impl Clover {
     }
 
     /// Roda um comando pelo `sh` (com `$terminal` e `$file_manager` trocados).
-    pub fn spawn(&self, cmd: &str) {
+    pub fn spawn(&mut self, cmd: &str) {
         self.spawn_child(cmd);
     }
 
     /// Como `spawn`, devolvendo o número do processo (para saber quando ele termina).
-    pub fn spawn_child(&self, cmd: &str) -> Option<u32> {
+    pub fn spawn_child(&mut self, cmd: &str) -> Option<u32> {
         let cmd = cmd
             .replace(
                 "$terminal",
@@ -521,6 +527,9 @@ impl Clover {
         // Para os apps saberem em que desktop estão (portais, temas, menus).
         c.env("XDG_CURRENT_DESKTOP", "clover")
             .env("XDG_SESSION_TYPE", "wayland");
+        // Um código de ativação: o programa pode trazer a própria janela (ou, se for de
+        // instância única, a do processo que já estava aberto) para a frente.
+        c.env("XDG_ACTIVATION_TOKEN", self.new_activation_token());
         // Apps X11: o display do xwayland-satellite (nunca o X do desktop por baixo).
         match &self.x11_display {
             Some(display) => c.env("DISPLAY", display),

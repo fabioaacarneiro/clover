@@ -2,6 +2,19 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.14.5 — 2026-12-10
+Ativar janela pelo `xdg-activation` (subetapa 17.4).
+- Um app pode trazer uma janela para a frente (ex.: o navegador já aberto quando o
+  terminal abre um link). Com permissão, o clover troca para a área de trabalho da
+  janela, restaura se estiver minimizada, põe na frente e dá o foco (float e tiling).
+- **Permissão**: o código vale 10 s e uma vez só, e tem que ter sido criado pelo clover
+  para um programa que ele abriu ou por um app com o foco, junto de um clique ou tecla
+  recente. Assim uma janela em segundo plano não rouba o foco enquanto se digita.
+- **Sem permissão**: nada muda de lugar e o botão da janela no painel fica laranja
+  (`theme.colors.attention`, `#CA5010`), fixo, até a janela ganhar o foco.
+- Todo programa aberto pelo clover recebe um código em `XDG_ACTIVATION_TOKEN`.
+- Comando de teste `activate TITULO valid|invalid`.
+
 ## v0.14.4 — 2026-12-10
 Seleção do botão do meio (subetapa 17.3, parte do protocolo e do terminal).
 - O clover oferece o protocolo **primary selection**: o texto selecionado num app cola

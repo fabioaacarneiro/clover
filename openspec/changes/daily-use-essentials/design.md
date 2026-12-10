@@ -219,8 +219,11 @@ O que o código tem hoje (lido para este plano):
   `token_valid(age, used, created_by_clover, serial_after_focus) -> bool`.
   - `serial_after_focus`: o serial informado é mais novo que o `last_enter` do teclado
     naquele cliente, como no anvil e no niri.
-  - O código é removido no primeiro uso (`remove_token`).
-  - Códigos vencidos saem num `retain_tokens` no tique de 1 s.
+  - O código ganha a marca de "usado" no primeiro uso (um conjunto no estado), em vez
+    de ser removido: o Smithay ignora em silêncio um código que não conhece, e o
+    segundo pedido precisa pintar o botão de laranja.
+  - Códigos com mais de 60 s saem num `retain_tokens` a cada pedido e a cada programa
+    aberto (sem tique); entre 10 s e 60 s o código existe, mas está vencido.
 - **Ativar.** Pedido válido → `activate_window(window)`, o mesmo caminho do clique no botão
   do painel (restaura, troca a área de trabalho, levanta e dá o foco). Pedido inválido →
   `WindowData.attention = true` e um novo desenho.

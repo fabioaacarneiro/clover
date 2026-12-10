@@ -53,6 +53,9 @@ pub struct WinData {
     pub resize: ResizeState,
     /// Barra de título já desenhada (refeita só quando algo muda).
     pub deco: Option<DecoCache>,
+    /// Pediu para vir para a frente sem permissão (`xdg-activation`): o botão do
+    /// painel fica laranja até a janela ganhar o foco.
+    pub attention: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

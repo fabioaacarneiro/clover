@@ -396,9 +396,10 @@ impl Clover {
         );
         for w in &tasks {
             key.push_str(&format!(
-                "|{}{}{}",
+                "|{}{}{}{}",
                 app_id_of(w),
                 focused.as_ref() == Some(w),
+                with_data(w, |d| d.attention),
                 title_of(w)
             ));
         }
@@ -457,6 +458,7 @@ impl Clover {
                         title: &titles[*i],
                         active: focused.as_ref() == Some(&tasks[*i]),
                         hover: is_hover,
+                        attention: with_data(&tasks[*i], |d| d.attention),
                     },
                 };
                 placed.push(Placed { x: *x, w: *w, view });

@@ -41,7 +41,9 @@ Linhas do cenário:
                                   apertar e soltar pelo caminho de uma tecla de verdade
                                   (atalhos, tela bloqueada), ex.: press XF86AudioMute;
                                   hold NOME / unhold NOME = segurar e soltar;
-                                  idle-for 300 = fingir 300 s sem teclado nem mouse)
+                                  idle-for 300 = fingir 300 s sem teclado nem mouse;
+                                  activate TITULO valid|invalid = pedido de ativação
+                                  de janela com ou sem permissão)
 """
 import os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path

@@ -1,0 +1,55 @@
+# Ativar janela (xdg-activation): pedido sem permissão deixa o botão do painel laranja
+# sem mudar o foco; com permissão, a janela vem (de outra área de trabalho, minimizada,
+# também no tiling). E os programas abertos pelo clover recebem um código.
+config return {}
+write home/token.sh test -n "$XDG_ACTIVATION_TOKEN" && echo has-token > "$HOME/token.txt"
+exec sh "$HOME/token.sh"
+exec clover-testclient --title "Alpha" --color 336699 --size 400x300
+sleep 1.0
+exec clover-testclient --title "Beta" --color 993366 --size 300x200
+sleep 1.0
+shot start.png
+expect-file home/token.txt has-token
+
+# Sem permissão: Beta continua na frente e com o foco; o botão do Alpha fica laranja.
+activate Alpha invalid
+sleep 0.3
+shot attention.png
+expect attention.png 52 765 CA5010
+expect attention.png 52 798 CA5010
+expect attention.png 640 400 993366
+expect attention.png 600 280 000000
+
+# Clicar no botão: o Alpha vem com o foco e o botão volta ao normal.
+move 72 780
+click
+sleep 0.4
+shot clicked.png
+expect clicked.png 640 400 336699
+expect clicked.png 52 765 333333
+
+# Com permissão: o Alpha, minimizado na área de trabalho 2, volta com o foco.
+action move container to workspace 2
+action workspace 2
+sleep 0.3
+action minimize
+action workspace 1
+sleep 0.4
+shot away.png
+expect away.png 640 400 993366
+activate Alpha valid
+sleep 0.5
+shot valid.png
+expect valid.png 640 400 336699
+expect valid.png 600 229 000000
+
+# No tiling: a janela de outra área de trabalho vem no lugar dela na árvore.
+action layout_mode tiling
+action workspace 1
+sleep 0.5
+shot tiling-away.png
+expect tiling-away.png 640 400 993366
+activate Alpha valid
+sleep 0.5
+shot tiling-valid.png
+expect tiling-valid.png 640 400 336699

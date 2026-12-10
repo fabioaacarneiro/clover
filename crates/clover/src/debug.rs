@@ -259,6 +259,9 @@ impl Clover {
             },
             "key-down" => self.debug_key_down(arg),
             // `idle-for 600`: finge 600 s sem teclado nem mouse (apagar, suspender).
+            // `activate TITULO valid|invalid`: um pedido de ativação pelo caminho de
+            // verdade, com um código do clover (válido) ou um já usado (sem permissão).
+            "activate" => self.debug_activate(arg),
             "idle-for" => match arg.trim().parse::<u64>() {
                 Ok(seconds) => self.debug_idle_for(seconds),
                 Err(_) => tracing::warn!("debug: idle-for needs a number of seconds"),
@@ -304,5 +307,35 @@ impl Clover {
             _ => tracing::warn!("debug: unknown command '{line}'"),
         }
         self.dirty = true;
+    }
+}
+
+impl Clover {
+    /// `activate TITULO valid|invalid` (ver `handlers/xdg_activation.rs`).
+    fn debug_activate(&mut self, arg: &str) {
+        use smithay::wayland::xdg_activation::{XdgActivationHandler, XdgActivationToken};
+        let Some((title, kind)) = arg.trim().rsplit_once(' ') else {
+            tracing::warn!("debug: activate needs TITLE valid|invalid");
+            return;
+        };
+        let window = self
+            .windows
+            .iter()
+            .find(|w| crate::window_data::title_of(w) == title)
+            .cloned();
+        let Some(surface) = window.and_then(|w| w.toplevel().map(|t| t.wl_surface().clone())) else {
+            tracing::warn!("debug: no window titled '{title}'");
+            return;
+        };
+        let token = self.new_activation_token();
+        if kind == "invalid" {
+            // Já usado uma vez: o segundo pedido não tem permissão.
+            self.used_activation_tokens.insert(token.clone());
+        }
+        let token = XdgActivationToken::from(token);
+        let Some(data) = self.xdg_activation_state.data_for_token(&token).cloned() else {
+            return;
+        };
+        self.request_activation(token, data, surface);
     }
 }

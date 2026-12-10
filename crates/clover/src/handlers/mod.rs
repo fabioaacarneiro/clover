@@ -3,6 +3,7 @@
 mod dmabuf;
 pub mod idle;
 pub mod layer_shell;
+pub mod xdg_activation;
 mod xdg_shell;
 
 use smithay::{
@@ -104,6 +105,8 @@ impl SeatHandler for Clover {
         set_data_device_focus(dh, seat, client.clone());
         // A seleção do botão do meio também acompanha o foco do teclado.
         set_primary_focus(dh, seat, client);
+        // Ganhou o foco: o botão do painel deixa de pedir atenção.
+        self.clear_attention(focused);
         self.dirty = true;
     }
 }

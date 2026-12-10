@@ -130,6 +130,6 @@ Só a parte que não é tela continua (ler pastas, copiar/mover, lixeira, discos
 - [x] 17.1 Teclas de mídia e de brilho (XF86Audio*, XF86MonBrightness*) com o aviso na tela (OSD) do Windows 10
 - [x] 17.2 Inatividade: apagar os monitores e suspender após tempo configurável, `idle-inhibit` e `ext-idle-notify`
 - [ ] 17.3 Seleção do botão do meio (`primary-selection`) no compositor, nos campos do `clover-ui` e no terminal
-- [ ] 17.4 Ativar janela (`xdg-activation`): pedido válido traz a janela, sem permissão deixa o botão do painel laranja
+- [x] 17.4 Ativar janela (`xdg-activation`): pedido válido traz a janela, sem permissão deixa o botão do painel laranja
 - [ ] 17.5 Escala fracionária real (`wp-fractional-scale`) para os apps e o `clover-ui`
 - [ ] 17.6 Configurações: página Power & sleep, brilho na página Display, links da bateria

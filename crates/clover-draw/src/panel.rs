@@ -22,6 +22,8 @@ pub enum ItemView<'a> {
         /// É a janela em foco.
         active: bool,
         hover: bool,
+        /// Pediu atenção (fundo inteiro laranja, `theme.colors.attention`).
+        attention: bool,
     },
     Clock {
         time: &'a str,
@@ -78,12 +80,13 @@ pub fn render_panel(
                 title,
                 active,
                 hover,
+                attention,
             } => draw_task(
                 &mut list,
                 text,
                 area,
                 (*icon, title),
-                (*active, *hover),
+                (*active, *hover, *attention),
                 scale,
                 theme,
             ),
@@ -245,20 +248,25 @@ fn draw_task(
     text: &mut Text,
     area: [i32; 4],
     (icon, title): (Option<&Pixmap>, &str),
-    (active, hover): (bool, bool),
+    (active, hover, attention): (bool, bool, bool),
     scale: f64,
     theme: &Theme,
 ) {
     let [x, y, w, h] = area;
     let c = &theme.colors;
-    if active {
-        list.rect(x, y, w, h, Color::hex(0x333333));
-    } else if hover {
-        list.rect(x, y, w, h, c.panel_hover);
+    if attention {
+        // Pedindo atenção: o botão inteiro laranja, fixo (sem piscar, D7).
+        list.rect(x, y, w, h, c.attention);
+    } else {
+        if active {
+            list.rect(x, y, w, h, Color::hex(0x333333));
+        } else if hover {
+            list.rect(x, y, w, h, c.panel_hover);
+        }
+        let line = (2.0 * scale).round().max(1.0) as i32;
+        let inset = if active { 0 } else { (4.0 * scale) as i32 };
+        list.rect(x + inset, y + h - line, w - 2 * inset, line, c.accent);
     }
-    let line = (2.0 * scale).round().max(1.0) as i32;
-    let inset = if active { 0 } else { (4.0 * scale) as i32 };
-    list.rect(x + inset, y + h - line, w - 2 * inset, line, c.accent);
 
     let size = (TASK_ICON as f64 * scale).round() as i32;
     let (ix, iy) = (x + (w - size) / 2, y + (h - size) / 2);
@@ -345,6 +353,7 @@ mod tests {
                     title: "konsole",
                     active: true,
                     hover: false,
+                    attention: false,
                 },
             },
             Placed {
@@ -355,6 +364,18 @@ mod tests {
                     title: "files",
                     active: false,
                     hover: true,
+                    attention: false,
+                },
+            },
+            Placed {
+                x: 144,
+                w: 48,
+                view: ItemView::Task {
+                    icon: None,
+                    title: "browser",
+                    active: false,
+                    hover: false,
+                    attention: true,
                 },
             },
             Placed {
@@ -375,6 +396,9 @@ mod tests {
         assert_eq!(pixel(&pm, 98, 3), Some(Color::hex(0x2B2B2B)));
         assert_eq!(pixel(&pm, 97, 39), Some(Color::hex(0x2B2B2B)));
         assert_eq!(pixel(&pm, 120, 39), Some(Color::hex(0x0078D7)));
+        // Janela pedindo atenção: o botão inteiro laranja, também embaixo.
+        assert_eq!(pixel(&pm, 146, 3), Some(Color::hex(0xCA5010)));
+        assert_eq!(pixel(&pm, 146, 39), Some(Color::hex(0xCA5010)));
         // Separador da faixa de mostrar a área de trabalho.
         assert_eq!(pixel(&pm, 795, 20), Some(Color::hex(0x5A5A5A)));
     }
