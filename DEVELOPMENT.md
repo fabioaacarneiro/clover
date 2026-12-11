@@ -84,6 +84,10 @@ Um **crate** é como um módulo do Go (`go.mod`): uma biblioteca ou um programa.
 | `lock.rs` | O bloqueio de tela (senha pelo PAM, em segundo plano). |
 | `config_watch.rs` | Relê o `config.lua` sozinho quando o arquivo muda. |
 | `debug.rs` | Comandos de teste (captura de tela, mover o mouse, clicar). |
+| `capture.rs` | Captura de tela (D28): atende os pedidos do `wlr-screencopy` (`grim`, o portal das reuniões) e os prints das teclas, desenhando cada monitor fora da tela. A conta sem Smithay fica em `screencopy_logic.rs`; o protocolo, em `handlers/screencopy.rs`. |
+| `screenshot.rs` | Prints: juntar os monitores numa imagem, salvar em `~/Pictures/Screenshots`, copiar o PNG para a área de transferência. |
+| `frozen.rs` | A tela congelada (normal e escurecida) usada pelo piscar do Win+Print e pelo recorte. |
+| `snip.rs` | O recorte (Win+Shift+S): barra de modos, retângulo/janela/tela inteira, aviso que abre a imagem. |
 
 ### Conceitos do Smithay que aparecem no código
 
@@ -174,6 +178,28 @@ Diferenças da sessão de verdade que os testes sem tela **não** pegam:
   (`session_env.rs`, só na sessão de verdade).
 
 ---
+
+### Captura e compartilhamento de tela
+
+Teclas (todas trocáveis em `keys`): `Print` copia a tela toda, `Mod+Print` salva em
+`~/Pictures/Screenshots` (a tela pisca escura), `Alt+Print` copia a janela em foco e
+`Mod+Shift+s` abre o recorte. Outros programas capturam pelo `wlr-screencopy`:
+
+```sh
+grim /tmp/tela.png                 # a tela toda (precisa do pacote grim)
+grim -g "100,100 400x300" /tmp/a.png
+```
+
+**Reuniões (Meet, Discord, OBS):** o navegador pede pelo portal; o `tools/install.sh`
+instala o `xdg-desktop-portal-wlr` e põe `clover-portals.conf` em
+`/etc/xdg/xdg-desktop-portal/` (ScreenCast e Screenshot pelo wlr, o resto pelo gtk) e a
+configuração do wlr em `/etc/xdg/xdg-desktop-portal-wlr/clover`. Para testar na sessão
+de verdade: abra o Meet no navegador, "Apresentar" → "A tela inteira". Com
+`chooser_type=none` o portal compartilha o primeiro monitor sem perguntar; com dois
+monitores, troque para `chooser_type=simple` e `chooser_cmd=` com um seletor (ex.:
+`slurp -f %o -or`) no arquivo do wlr. Se não aparecer nada:
+`systemctl --user restart xdg-desktop-portal` e olhe o `session.log`.
+Desligar tudo: `general = { screen_capture = false }`; a tela bloqueada nunca é copiada.
 
 ### Modo tiling (i3)
 
@@ -416,8 +442,14 @@ send-text .todo         # digita no app em foco
 expect-file settings.lua "nm-applet"   # um arquivo do teste contém o texto
 key Return              # tecla pelo nome do xkb (no menu Iniciar)
 shot nome.png           # captura a tela
+expect-png home/g.png 5 5 CC0000   # pixel de um PNG da pasta do teste (ex.: um print do grim)
+expect-size home/g.png 402 332     # tamanho de um PNG da pasta do teste
 expect nome.png 836 238 E81123   # pixel (x, y) em pixels físicos tem esta cor
 ```
+
+Captura pelo protocolo num cenário: `exec clover-testclient --screencopy 400,300,50,50 --out cap.txt`
+(ou `full`, mais `,nocursor`, `,wrongsize`, `,damage`); o arquivo recebe
+`ready WxH RRGGBB RRGGBB` (cor do primeiro e do último pixel) ou `failed`.
 
 A área de trabalho com ícones fica desligada nos cenários (`CLOVER_DESKTOP=0`, posto
 pelo `ui-test.py`); o `42-desktop` liga com `env CLOVER_DESKTOP=1`.

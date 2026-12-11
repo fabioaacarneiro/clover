@@ -362,4 +362,11 @@ Lições aprendidas e armadilhas. Ler antes de mexer numa área (regra 13).
 - `rename` entre discos falha com `CrossesDevices` (EXDEV): copiar e apagar
   (`ops::rename_or_copy`).
 - Cenário que só clica não prova um controle de arrastar: usar `down`, `move`, `up`.
-
+- Captura de tela (`wlr-screencopy`): o `wl_shm` tem que anunciar o formato que o
+  `buffer` oferece (`Xbgr8888`); senão o app leva erro de protocolo ao criar o pool.
+- `copy_with_damage`: o primeiro pedido de cada app sai na hora, mesmo com a tela
+  parada; esperar dano faria o compartilhamento começar travado.
+- `ui-test.py`: com a máquina ocupada na partida, o clover pode demorar mais de 2 s para
+  ler um comando; o envio espera até 10 s antes de escrever o próximo.
+- Atalhos novos no conjunto padrão aumentam a lista das Configurações e mudam as
+  coordenadas do `25-shortcuts`: conferir pela captura.

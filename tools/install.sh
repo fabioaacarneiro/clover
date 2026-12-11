@@ -59,6 +59,7 @@ if [ "$UNINSTALL" = 1 ]; then
     for b in "${BINARIES[@]}" clover-session; do $SUDO rm -f "$ROOT/bin/$b"; done
     $SUDO rm -f "$ROOT/share/wayland-sessions/clover.desktop" "$DESTDIR/usr/share/wayland-sessions/clover.desktop"
     $SUDO rm -f "$DESTDIR/etc/pam.d/clover"
+    $SUDO rm -f "$DESTDIR/etc/xdg/xdg-desktop-portal/clover-portals.conf" "$DESTDIR/etc/xdg/xdg-desktop-portal-wlr/clover"
     for f in data/applications/*.desktop; do $SUDO rm -f "$ROOT/share/applications/$(basename "$f")"; done
     $SUDO rm -rf "$ROOT/share/fonts/clover-nerd-font"
     $SUDO rm -rf "$ROOT/share/icons/Win11" "$ROOT/share/icons/Win11-dark"
@@ -77,25 +78,28 @@ if [ "$DEPS" = 1 ] && [ -z "$DESTDIR" ]; then
         RUST_APT="cargo rustc" RUST_DNF="cargo rust" RUST_PACMAN="rust"
     fi
     # Compilar (Rust, Wayland, DRM, entrada), rodar (login, rede, Bluetooth, som, brilho e
-    # teclas de mídia, fontes, apps X11) e compilar o xwayland-satellite.
+    # teclas de mídia, fontes, apps X11, compartilhar a tela) e compilar o xwayland-satellite.
     if command -v apt-get >/dev/null; then
         sudo apt-get update
         sudo apt-get install -y $RUST_APT pkg-config clang libseat-dev libinput-dev libudev-dev \
             libgbm-dev libxkbcommon-dev libegl-dev libgles-dev libdrm-dev libwayland-dev \
             libxcb1-dev libxcb-cursor-dev libpam0g seatd greetd dbus-user-session xdg-utils \
             xdg-user-dirs network-manager bluez pipewire wireplumber xwayland brightnessctl playerctl \
+            xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk \
             fonts-noto-core fonts-noto-color-emoji fontconfig curl xz-utils appstream
     elif command -v dnf >/dev/null; then
         sudo dnf install -y $RUST_DNF pkgconf-pkg-config clang libseat-devel libinput-devel \
             systemd-devel mesa-libgbm-devel libxkbcommon-devel mesa-libEGL-devel libdrm-devel \
             wayland-devel libxcb-devel xcb-util-cursor-devel pam seatd greetd dbus-tools \
             xdg-utils xdg-user-dirs NetworkManager bluez pipewire wireplumber brightnessctl playerctl \
+            xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk \
             xorg-x11-server-Xwayland google-noto-sans-fonts google-noto-emoji-color-fonts \
             fontconfig curl xz appstream
     elif command -v pacman >/dev/null; then
         sudo pacman -S --needed --noconfirm $RUST_PACMAN pkgconf clang seatd libinput systemd-libs mesa \
             libxkbcommon libdrm wayland libxcb xcb-util-cursor pam greetd dbus xdg-utils \
             xdg-user-dirs networkmanager bluez pipewire wireplumber xorg-xwayland brightnessctl playerctl \
+            xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk \
             noto-fonts noto-fonts-emoji fontconfig curl xz ttf-jetbrains-mono-nerd appstream
     else
         echo "Unknown distribution: install the dependencies listed in DEVELOPMENT.md." >&2
@@ -124,6 +128,11 @@ $SUDO install -m644 data/greetd/config.toml "$ROOT/share/clover/greetd-config.to
 # PAM do bloqueio de tela (confere a senha como o login).
 $SUDO install -d "$DESTDIR/etc/pam.d"
 $SUDO install -m644 data/pam.d/clover "$DESTDIR/etc/pam.d/clover"
+# Portais (compartilhar a tela pelo navegador, D28): o xdg-desktop-portal os procura
+# pelo nome do desktop, em /etc/xdg.
+$SUDO install -d "$DESTDIR/etc/xdg/xdg-desktop-portal" "$DESTDIR/etc/xdg/xdg-desktop-portal-wlr"
+$SUDO install -m644 data/xdg-desktop-portal/clover-portals.conf "$DESTDIR/etc/xdg/xdg-desktop-portal/clover-portals.conf"
+$SUDO install -m644 data/xdg-desktop-portal-wlr/clover "$DESTDIR/etc/xdg/xdg-desktop-portal-wlr/clover"
 # A tela de login procura as sessões em /usr/share/wayland-sessions.
 SESSIONS="$DESTDIR/usr/share/wayland-sessions"
 $SUDO install -d "$SESSIONS"

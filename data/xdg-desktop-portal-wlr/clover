@@ -1,0 +1,7 @@
+# Configuração do xdg-desktop-portal-wlr na sessão do Clover (instalada em
+# /etc/xdg/xdg-desktop-portal-wlr/clover pelo tools/install.sh; decisão D28).
+# chooser_type=none: compartilha o monitor sem perguntar (com vários monitores, o
+# primeiro). Para escolher com o mouse, copie para ~/.config/xdg-desktop-portal-wlr/clover
+# e use chooser_type=simple com chooser_cmd=slurp -f %o -or.
+[screencast]
+chooser_type=none

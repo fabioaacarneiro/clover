@@ -2,6 +2,13 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.16.0 — 2026-12-11
+Compartilhar a tela pelo portal; fecha a etapa 18 (captura e compartilhamento de tela).
+- A instalação põe o `xdg-desktop-portal-wlr` e a configuração do portal
+  (`clover-portals.conf`): o navegador (Meet), o Discord e o OBS compartilham a tela.
+- `DEVELOPMENT.md`: como testar o compartilhamento na sessão de verdade, vários
+  monitores (`chooser_type`) e os comandos de captura dos testes.
+
 ## v0.15.4 — 2026-12-11
 Recorte de tela do Windows 10 (subetapa 18.3).
 - `Super+Shift+S` congela a tela escurecida (a própria imagem com as cores pela

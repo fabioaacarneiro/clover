@@ -129,15 +129,15 @@ O último grupo fecha a etapa 18, e aí a MINOR sobe para 0.16.0.
 
 ## 5. Portal, instalação e fechamento (18.4)
 
-- [ ] 5.1 `data/xdg-desktop-portal/clover-portals.conf` e
+- [x] 5.1 `data/xdg-desktop-portal/clover-portals.conf` e
   `data/xdg-desktop-portal-wlr/clover` (D-8). O `tools/install.sh` grava os dois em
   `/etc/xdg/...` (e os tira no `--uninstall`) e instala `xdg-desktop-portal`,
   `xdg-desktop-portal-wlr` e `xdg-desktop-portal-gtk` no apt, dnf e pacman.
   Verificar: `tools/test-install.sh` (instalação num `DESTDIR`) lista os arquivos novos.
-- [ ] 5.2 `DEVELOPMENT.md`: como testar o compartilhamento de tela na sessão de verdade,
+- [x] 5.2 `DEVELOPMENT.md`: como testar o compartilhamento de tela na sessão de verdade,
   o comportamento com vários monitores (`chooser_type`) e os comandos novos do
   `ui-test.py`.
-- [ ] 5.3 Fechar a etapa 18:
+- [x] 5.3 Fechar a etapa 18:
   - `nice -n 19 tools/check.sh` com saída 0;
   - versão 0.16.0;
   - `CHANGELOG.md`;
