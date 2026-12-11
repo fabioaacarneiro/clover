@@ -2,6 +2,11 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.16.1 — 2026-12-11
+Mudança `screen-capture` do OpenSpec arquivada em
+`openspec/changes/archive/2026-12-11-screen-capture`; especificações principais novas
+`screen-capture` e `screenshot-tool`.
+
 ## v0.16.0 — 2026-12-11
 Compartilhar a tela pelo portal; fecha a etapa 18 (captura e compartilhamento de tela).
 - A instalação põe o `xdg-desktop-portal-wlr` e a configuração do portal
