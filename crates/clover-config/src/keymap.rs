@@ -189,6 +189,11 @@ const DEFAULT_GLOBAL_KEYS: &[(&str, &str)] = &[
     ("XF86AudioStop", "media stop"),
     ("XF86MonBrightnessUp", "brightness up"),
     ("XF86MonBrightnessDown", "brightness down"),
+    // Prints de tela, como no Windows 10.
+    ("Print", "screenshot screen"),
+    ("Mod+Print", "screenshot save"),
+    ("Alt+Print", "screenshot window"),
+    ("Mod+Shift+s", "screenshot snip"),
 ];
 
 /// Modo float: os atalhos do Windows 10.

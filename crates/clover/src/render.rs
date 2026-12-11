@@ -35,6 +35,11 @@ impl Clover {
     pub fn build_elements(&mut self, renderer: &mut GlesRenderer, scale: f64) -> Vec<CloverElement> {
         let mut out = Vec::new();
         self.list_cache.next_frame();
+        // Win+PrtSc: a tela escurece um instante (a imagem congelada, por cima de tudo).
+        if let Some(flash) = &self.flash {
+            flash.dark_elements(renderer, scale, &mut out);
+            return out;
+        }
         // Bloqueada: só a tela de bloqueio e o papel de parede (nenhuma janela).
         // O aviso das teclas de volume e brilho fica por cima de tudo (também da
         // tela de bloqueio: as teclas funcionam nela, como no Windows 10).

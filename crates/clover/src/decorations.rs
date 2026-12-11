@@ -294,6 +294,17 @@ impl Clover {
         None
     }
 
+    /// O retângulo da janela com a moldura (barra de título e bordas), na área de
+    /// trabalho. Sem a moldura do clover (tiling), só o conteúdo.
+    pub fn window_frame_rect(&self, w: &Window) -> Option<Rectangle<i32, Logical>> {
+        let loc = self.space.element_location(w)?;
+        let content = Rectangle::new(loc, w.geometry().size);
+        if !self.uses_float_frame(w) {
+            return Some(content);
+        }
+        Some(outer_rect(content, frame_sizes(w, &self.config.theme)))
+    }
+
     /// Elementos da moldura de uma janela (barra de título e bordas).
     pub fn decoration_elements(
         &mut self,

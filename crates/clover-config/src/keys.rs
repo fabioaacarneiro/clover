@@ -152,6 +152,19 @@ pub enum StepArg {
     Down,
 }
 
+/// O que as teclas de print capturam (`screenshot screen`, ...), como no Windows 10.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScreenshotArg {
+    /// Todos os monitores para a área de transferência (PrtSc).
+    Screen,
+    /// Todos os monitores num arquivo em `~/Pictures/Screenshots` (Win+PrtSc).
+    Save,
+    /// A janela ativa para a área de transferência (Alt+PrtSc).
+    Window,
+    /// O recorte de tela (Win+Shift+S).
+    Snip,
+}
+
 /// Modo dos atalhos do i3: o normal ou o de redimensionar (`mode resize`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum KeyMode {
@@ -213,6 +226,8 @@ pub enum Action {
     Media(MediaArg),
     /// Teclas de brilho.
     Brightness(StepArg),
+    /// Teclas de print e recorte de tela.
+    Screenshot(ScreenshotArg),
     /// Não faz nada (útil para desligar um atalho padrão sem apagar a linha).
     Nop,
 }
@@ -360,6 +375,13 @@ impl Action {
                 ["down"] => Ok(Action::Brightness(StepArg::Down)),
                 _ => Err(bad()),
             },
+            "screenshot" => match words.as_slice() {
+                ["screen"] => Ok(Action::Screenshot(ScreenshotArg::Screen)),
+                ["save"] => Ok(Action::Screenshot(ScreenshotArg::Save)),
+                ["window"] => Ok(Action::Screenshot(ScreenshotArg::Window)),
+                ["snip"] => Ok(Action::Screenshot(ScreenshotArg::Snip)),
+                _ => Err(bad()),
+            },
             _ => Err(bad()),
         }
     }
@@ -500,6 +522,11 @@ mod tests {
             Action::parse("switch_window prev").unwrap(),
             Action::SwitchWindow { forward: false }
         );
+        assert_eq!(
+            Action::parse("screenshot snip").unwrap(),
+            Action::Screenshot(ScreenshotArg::Snip)
+        );
+        assert!(Action::parse("screenshot").is_err());
         assert!(Action::parse("exec").is_err());
         assert!(Action::parse("focus sideways").is_err());
         assert!(Action::parse("kill now").is_err());

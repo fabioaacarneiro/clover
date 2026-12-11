@@ -1,8 +1,23 @@
 //! Prints de tela das teclas do Windows 10 (PrtSc, Win+PrtSc, Alt+PrtSc) e do recorte:
-//! juntar os monitores numa imagem, escurecer, escolher o nome do arquivo.
+//! juntar os monitores numa imagem, escurecer, escolher o nome do arquivo, gravar e
+//! pôr na área de transferência.
 //!
-//! As funções daqui são puras (testadas). A captura dos pixels está no `render.rs`
-//! (`capture_output`), e quem chama tudo é o `actions.rs`.
+//! As contas (nome, juntar, escurecer) são funções puras com teste. A captura dos
+//! pixels precisa da placa de vídeo e fica no `capture.rs`; as teclas só pedem
+//! (`Clover::request_screenshot`).
+
+use std::io::Write;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+
+use smithay::reexports::calloop::timer::{TimeoutAction, Timer};
+use smithay::wayland::selection::data_device::set_data_device_selection;
+
+use crate::state::Clover;
+
+/// Quanto tempo a tela fica escurecida depois do Win+PrtSc.
+const FLASH_TIME: Duration = Duration::from_millis(250);
 
 /// Pasta dos prints dentro do HOME, como no Windows 10.
 pub const SCREENSHOTS_DIR: &str = "Pictures/Screenshots";
@@ -78,6 +93,82 @@ pub fn darken(rgba: &[u8]) -> Vec<u8> {
         out.extend_from_slice(&[px[0] / 2, px[1] / 2, px[2] / 2, 255]);
     }
     out
+}
+
+/// Codifica pixels RGBA (opacos) como PNG.
+pub fn encode_png(rgba: Vec<u8>, width: i32, height: i32) -> Result<Vec<u8>, String> {
+    let size = clover_draw::IntSize::from_wh(width as u32, height as u32).ok_or("empty image")?;
+    let pixmap = clover_draw::Pixmap::from_vec(rgba, size).ok_or("bad image size")?;
+    pixmap.encode_png().map_err(|e| e.to_string())
+}
+
+/// A pasta dos prints (`~/Pictures/Screenshots`), criada se precisar.
+fn screenshots_dir() -> Result<PathBuf, String> {
+    let home = std::env::var("HOME").map_err(|_| "HOME is not set")?;
+    let dir = PathBuf::from(home).join(SCREENSHOTS_DIR);
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    Ok(dir)
+}
+
+/// Grava o PNG em `~/Pictures/Screenshots/Screenshot (N).png`. Devolve o caminho.
+pub fn save_png_file(png: &[u8]) -> Result<PathBuf, String> {
+    let dir = screenshots_dir()?;
+    let mut existing = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            existing.push(entry.file_name().to_string_lossy().into_owned());
+        }
+    }
+    let path = dir.join(next_screenshot_name(&existing));
+    std::fs::write(&path, png).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(path)
+}
+
+/// Escreve o PNG para o app que colou. Numa thread: um app lento para ler não trava
+/// o compositor.
+pub fn send_png(fd: std::os::fd::OwnedFd, png: Arc<Vec<u8>>) {
+    std::thread::spawn(move || {
+        let mut file = std::fs::File::from(fd);
+        if let Err(e) = file.write_all(&png) {
+            tracing::debug!("clipboard: write failed: {e}");
+        }
+    });
+}
+
+impl Clover {
+    /// Pede um print (as teclas não têm a placa de vídeo: quem captura é o
+    /// `capture.rs`, no fim do próximo quadro).
+    pub fn request_screenshot(&mut self, kind: clover_config::ScreenshotArg) {
+        self.screenshot_pending = Some(kind);
+        self.dirty = true;
+    }
+
+    /// O clover passa a ser dono da área de transferência, com uma imagem PNG.
+    pub fn copy_png_to_clipboard(&mut self, png: Vec<u8>) {
+        set_data_device_selection(
+            &self.display_handle,
+            &self.seat,
+            vec!["image/png".to_string()],
+            Some(Arc::new(png)),
+        );
+    }
+
+    /// A tela escurece um instante (Win+PrtSc), com a imagem congelada escura.
+    pub fn flash_screen(&mut self, frozen: crate::frozen::FrozenScreen) {
+        self.flash = Some(frozen);
+        self.dirty = true;
+        let inserted = self
+            .loop_handle
+            .insert_source(Timer::from_duration(FLASH_TIME), |_, _, data| {
+                data.state.flash = None;
+                data.state.dirty = true;
+                TimeoutAction::Drop
+            });
+        if let Err(e) = inserted {
+            tracing::warn!("flash timer: {e}");
+            self.flash = None;
+        }
+    }
 }
 
 #[cfg(test)]

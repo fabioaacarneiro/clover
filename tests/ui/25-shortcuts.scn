@@ -1,12 +1,12 @@
 # Atalhos nas Configurações: criar, mudar, conferir que o clover usa, e voltar aos padrões.
-# Janela 980x720 centralizada. As onze teclas de som, mídia e brilho (XF86...) do
-# conjunto global empurram a lista 440 pontos para baixo: rolando 440, o botão
-# "Add shortcut (global)" fica em (563, 439).
+# Janela 980x720 centralizada. As onze teclas de som, mídia e brilho (XF86...) e as
+# quatro de print do conjunto global empurram a lista 600 pontos para baixo (40 por
+# linha): rolando 600, o botão "Add shortcut (global)" fica em (563, 439).
 config return { panel = { enabled = false } }
 exec clover-settings shortcuts
 sleep 2
 move 780 500
-scroll 440
+scroll 600
 sleep 0.3
 
 # Novo atalho global Mod+y que abre uma janela verde (campos em 560 e 750; Save em 925).
@@ -30,13 +30,14 @@ expect added.png 640 400 00AA00
 action kill
 sleep 0.5
 
-# De volta ao alto. A mensagem "Saved" empurrou a página: Mod4+Shift+t
-# (layout_mode toggle) em y 426, Change em x 955. Trocar a combinação por Mod+u: a
+# De volta ao alto. A mensagem "Saved" empurrou a página, e os atalhos de print
+# (Alt+Print, Mod4+Print, Mod4+Shift+s) vêm antes na ordem: Mod4+Shift+t
+# (layout_mode toggle) em y 546, Change em x 955. Trocar a combinação por Mod+u: a
 # antiga vira `false`.
 move 780 500
 scroll -2000
 sleep 0.3
-move 955 426
+move 955 546
 click
 sleep 0.3
 send-key BackSpace

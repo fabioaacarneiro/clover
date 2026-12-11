@@ -185,7 +185,10 @@ def run_scenario(path: Path) -> list[str]:
         time.sleep(0.3)
 
         def send(cmd: str):
-            for _ in range(200):
+            # Espera o clover ler o comando anterior (até 10 s: na partida, com a
+            # máquina ocupada, ele pode demorar; sobrescrever o arquivo antes disso
+            # perderia o comando anterior).
+            for _ in range(1000):
                 if not ctl.exists():
                     break
                 time.sleep(0.01)

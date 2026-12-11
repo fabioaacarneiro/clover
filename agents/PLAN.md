@@ -136,6 +136,6 @@ Só a parte que não é tela continua (ler pastas, copiar/mover, lixeira, discos
 
 ## Etapa 18 — Captura e compartilhamento de tela (plano no OpenSpec: `openspec/changes/screen-capture`)
 - [x] 18.1 Protocolo `wlr-screencopy` (v3, `wl_shm`): `grim`, OBS e o portal capturam a tela; captura desenhada fora da tela
-- [ ] 18.2 Teclas de print do Windows 10 (Print, Super+Print, Alt+Print) e o compositor dono da área de transferência (`image/png`)
+- [x] 18.2 Teclas de print do Windows 10 (Print, Super+Print, Alt+Print) e o compositor dono da área de transferência (`image/png`)
 - [ ] 18.3 Recorte de tela (Super+Shift+S): tela congelada e escurecida, modos retângulo, janela e tela inteira, aviso na Central de Ações
 - [ ] 18.4 Portal (`clover-portals.conf`, `xdg-desktop-portal-wlr`) e instalação; compartilhar a tela no navegador

@@ -1,0 +1,50 @@
+# Teclas de print do Windows 10 (D28): PrtSc copia a tela, Win+PrtSc grava em
+# ~/Pictures/Screenshots (e a tela escurece um instante), Alt+PrtSc copia a janela
+# ativa. O clover é o dono da área de transferência com image/png; o wl-paste confere.
+require wl-paste
+png red.png 64 64 CC0000 CC0000
+config return { panel = { enabled = false }, wallpaper = { path = "$RUNTIME/red.png" } }
+exec clover-testclient --title "Print" --color 336699 --size 400x300
+sleep 1.0
+
+# PrtSc: a tela inteira, sem a seta, na área de transferência.
+press Print
+sleep 1.0
+exec sh -c 'wl-paste --list-types > "$HOME/types.txt"'
+sleep 1.0
+expect-file home/types.txt image/png
+exec sh -c 'wl-paste --type image/png > "$HOME/screen.png"'
+expect-size home/screen.png 1280 800
+expect-png home/screen.png 10 10 CC0000
+expect-png home/screen.png 640 420 336699
+
+# Win+PrtSc duas vezes: dois arquivos; logo depois a tela está escurecida
+# (CC0000 pela metade = 660000).
+combo Mod4+Print
+shot flash.png
+expect flash.png 10 10 660000
+sleep 1.0
+shot normal.png
+expect normal.png 10 10 CC0000
+combo Mod4+Print
+sleep 1.0
+exec sh -c 'ls "$HOME/Pictures/Screenshots" > "$HOME/list.txt"'
+sleep 0.5
+expect-file home/list.txt Screenshot (1).png
+expect-file home/list.txt Screenshot (2).png
+exec sh -c 'cp "$HOME/Pictures/Screenshots/Screenshot (1).png" "$HOME/saved.png"'
+expect-size home/saved.png 1280 800
+
+# Alt+PrtSc: só a janela ativa, com a moldura (400×300 + barra de 30 + bordas de 1 px).
+combo Alt+Print
+sleep 1.0
+exec sh -c 'wl-paste --type image/png > "$HOME/window.png"'
+expect-size home/window.png 402 332
+expect-png home/window.png 200 200 336699
+
+# Copiar um texto depois: a área de transferência passa a ter o texto.
+exec sh -c 'printf hello | wl-copy'
+sleep 1.0
+exec sh -c 'wl-paste --list-types > "$HOME/types2.txt"'
+sleep 1.0
+expect-file-not home/types2.txt image/png

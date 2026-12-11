@@ -44,6 +44,7 @@ mod debug;
 mod decorations;
 mod desktop_icons;
 mod float_ops;
+mod frozen;
 mod grabs;
 mod handlers;
 mod hardware_keys;
@@ -59,8 +60,6 @@ mod panel;
 mod popups;
 mod render;
 mod screencopy_logic;
-// Funções puras dos prints, usadas a partir da subetapa 18.2 (teclas de print).
-#[allow(dead_code)]
 mod screenshot;
 mod session_env;
 mod snap;

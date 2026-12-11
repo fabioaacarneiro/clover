@@ -2,7 +2,8 @@
 //! vídeo (o `GlesRenderer` mora no backend), então os pedidos esperam numa lista e
 //! os três backends chamam `serve` depois de desenhar os monitores.
 //!
-//! Pedidos atendidos aqui: os do protocolo `wlr-screencopy` (`handlers/screencopy.rs`).
+//! Pedidos atendidos aqui: os do protocolo `wlr-screencopy` (`handlers/screencopy.rs`)
+//! e os prints das teclas (`screenshot.rs`).
 
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
@@ -15,9 +16,15 @@ use smithay::{
     utils::{Clock, Monotonic, Physical, Rectangle},
 };
 
+use clover_config::ScreenshotArg;
+
+use crate::frozen::FrozenScreen;
 use crate::handlers::screencopy::{PendingCopy, write_shm};
 use crate::render::{CaptureCanvas, draw_capture, read_capture};
-use crate::screencopy_logic::{CopyCheck, clip_damage, crop_rgba, refuse_reason, should_wait};
+use crate::screencopy_logic::{
+    CopyCheck, clip_damage, crop_rgba, physical_region, refuse_reason, should_wait,
+};
+use crate::screenshot::{OutputImage, compose_outputs, encode_png, save_png_file};
 use crate::state::Clover;
 
 /// As telas de captura guardadas, uma por monitor e por "com/sem seta".
@@ -29,6 +36,9 @@ pub struct CaptureState {
     seen: HashMap<(String, bool), HashSet<ClientId>>,
 }
 
+/// As imagens de todos os monitores e a posição lógica de cada um (na mesma ordem).
+type AllOutputs = (Vec<OutputImage>, Vec<Rectangle<i32, smithay::utils::Logical>>);
+
 /// Um monitor desenhado neste quadro: o dano e, se alguém precisou, os pixels.
 struct Drawn {
     damage: Vec<Rectangle<i32, Physical>>,
@@ -39,6 +49,115 @@ struct Drawn {
 /// Atende o que estiver pedido. Chamado pelos backends depois de cada quadro.
 pub fn serve(state: &mut Clover, renderer: &mut GlesRenderer) {
     serve_screencopy(state, renderer);
+    if let Some(kind) = state.screenshot_pending.take() {
+        serve_screenshot(state, renderer, kind);
+    }
+}
+
+/// As teclas de print: a tela toda ou a janela ativa, para a área de transferência
+/// ou para um arquivo. Sem a seta do mouse.
+fn serve_screenshot(state: &mut Clover, renderer: &mut GlesRenderer, kind: ScreenshotArg) {
+    // A tela bloqueada nunca é capturada.
+    if state.lock.is_some() {
+        return;
+    }
+    let result = match kind {
+        ScreenshotArg::Screen => screen_to_clipboard(state, renderer),
+        ScreenshotArg::Save => screen_to_file(state, renderer),
+        ScreenshotArg::Window => window_to_clipboard(state, renderer),
+        // O recorte chega na subetapa 18.3.
+        ScreenshotArg::Snip => Ok(()),
+    };
+    if let Err(e) = result {
+        tracing::warn!("screenshot failed: {e}");
+    }
+}
+
+/// PrtSc: todos os monitores, numa imagem só, para a área de transferência.
+fn screen_to_clipboard(state: &mut Clover, renderer: &mut GlesRenderer) -> Result<(), String> {
+    let (images, _) = capture_all(state, renderer)?;
+    let (rgba, width, height) = compose_outputs(&images);
+    let png = encode_png(rgba, width, height)?;
+    state.copy_png_to_clipboard(png);
+    Ok(())
+}
+
+/// Win+PrtSc: todos os monitores num arquivo, e a tela escurece um instante.
+fn screen_to_file(state: &mut Clover, renderer: &mut GlesRenderer) -> Result<(), String> {
+    let (images, geometries) = capture_all(state, renderer)?;
+    let (rgba, width, height) = compose_outputs(&images);
+    let path = save_png_file(&encode_png(rgba, width, height)?)?;
+    tracing::info!("screenshot saved to {}", path.display());
+    state.flash_screen(FrozenScreen::new(images, geometries));
+    Ok(())
+}
+
+/// Alt+PrtSc: a janela ativa (com a moldura), recortada da imagem do monitor dela.
+fn window_to_clipboard(state: &mut Clover, renderer: &mut GlesRenderer) -> Result<(), String> {
+    let window = state.focused_window().ok_or("no active window")?;
+    let area = state
+        .window_frame_rect(&window)
+        .ok_or("window is not on screen")?;
+    let output = state
+        .space
+        .outputs_for_element(&window)
+        .into_iter()
+        .next()
+        .ok_or("window is not on an output")?;
+    let geometry = state
+        .space
+        .output_geometry(&output)
+        .ok_or("output without geometry")?;
+    let size = output.current_mode().ok_or("output without mode")?.size;
+    let scale = output.current_scale().fractional_scale();
+    let region = physical_region(
+        area.loc.x - geometry.loc.x,
+        area.loc.y - geometry.loc.y,
+        area.size.w,
+        area.size.h,
+        (size.w, size.h),
+        scale,
+    )
+    .ok_or("window is outside the output")?;
+    let rgba = capture_one(state, renderer, &output)?;
+    let piece = crop_rgba(&rgba, size.w, region);
+    let png = encode_png(piece, region.size.w, region.size.h)?;
+    state.copy_png_to_clipboard(png);
+    Ok(())
+}
+
+/// Os pixels de um monitor, sem a seta.
+fn capture_one(state: &mut Clover, renderer: &mut GlesRenderer, output: &Output) -> Result<Vec<u8>, String> {
+    draw_output(state, renderer, output, false)?;
+    read_pixels(state, renderer, &(output.name(), false)).ok_or_else(|| "read failed".to_string())
+}
+
+/// Todos os monitores, com a posição lógica de cada um.
+fn capture_all(state: &mut Clover, renderer: &mut GlesRenderer) -> Result<AllOutputs, String> {
+    let outputs: Vec<Output> = state.space.outputs().cloned().collect();
+    let mut images = Vec::new();
+    let mut geometries = Vec::new();
+    for output in outputs {
+        let geometry = state
+            .space
+            .output_geometry(&output)
+            .ok_or("output without geometry")?;
+        let size = output.current_mode().ok_or("output without mode")?.size;
+        let rgba = capture_one(state, renderer, &output)?;
+        images.push(OutputImage {
+            x: geometry.loc.x,
+            y: geometry.loc.y,
+            scale: output.current_scale().fractional_scale(),
+            width: size.w,
+            height: size.h,
+            rgba,
+        });
+        geometries.push(geometry);
+    }
+    if images.is_empty() {
+        return Err("no outputs".into());
+    }
+    Ok((images, geometries))
 }
 
 /// Os pedidos do `wlr-screencopy`: copia, recusa ou deixa esperando (`copy_with_damage`

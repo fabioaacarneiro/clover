@@ -95,6 +95,7 @@ impl Clover {
             Action::MicMute => self.mic_mute_key(),
             Action::Media(arg) => self.media_key(arg),
             Action::Brightness(arg) => self.brightness_key(arg),
+            Action::Screenshot(kind) => self.request_screenshot(kind),
             other => tracing::info!("action not implemented yet: {other:?}"),
         }
         self.dirty = true;

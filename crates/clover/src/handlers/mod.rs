@@ -113,8 +113,26 @@ impl SeatHandler for Clover {
     }
 }
 
+/// A área de transferência. Quase sempre o dono é um app (o Smithay faz tudo); quando
+/// o clover copia um print, ele mesmo é o dono, com os bytes do PNG.
 impl SelectionHandler for Clover {
-    type SelectionUserData = ();
+    type SelectionUserData = Option<std::sync::Arc<Vec<u8>>>;
+
+    fn send_selection(
+        &mut self,
+        _ty: smithay::wayland::selection::SelectionTarget,
+        mime_type: String,
+        fd: std::os::fd::OwnedFd,
+        _seat: Seat<Self>,
+        user_data: &Self::SelectionUserData,
+    ) {
+        if mime_type != "image/png" {
+            return;
+        }
+        if let Some(png) = user_data {
+            crate::screenshot::send_png(fd, png.clone());
+        }
+    }
 }
 
 impl DataDeviceHandler for Clover {

@@ -294,6 +294,12 @@ return {
       ["XF86AudioStop"] = "media stop",
       ["XF86MonBrightnessUp"] = "brightness up",
       ["XF86MonBrightnessDown"] = "brightness down",
+      -- Screenshots, as in Windows 10: the whole screen to the clipboard, saved to
+      -- ~/Pictures/Screenshots, the active window to the clipboard, and the snip.
+      ["Print"] = "screenshot screen",
+      ["Mod+Print"] = "screenshot save",
+      ["Alt+Print"] = "screenshot window",
+      ["Mod+Shift+s"] = "screenshot snip",
     },
 
     -- Float mode: Windows 10 shortcuts.

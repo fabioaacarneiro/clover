@@ -74,19 +74,20 @@ O último grupo fecha a etapa 18, e aí a MINOR sobe para 0.16.0.
 
 ## 3. Teclas de print e área de transferência (18.2)
 
-- [ ] 3.1 Ações `screenshot screen|save|window|snip` no enum `Action` e no parser, com os
+- [x] 3.1 Ações `screenshot screen|save|window|snip` no enum `Action` e no parser, com os
   atalhos padrão (`Print`, `Super+Print`, `Alt+Print`, `Super+Shift+S`) no `keymap.rs`
   e no `config_reference.lua`, e os testes de leitura.
-- [ ] 3.2 Compositor dono da área de transferência:
+- [x] 3.2 Compositor dono da área de transferência:
   - `SelectionUserData = Option<Arc<Vec<u8>>>`;
   - `set_data_device_selection` com `image/png`;
   - `send_selection` escreve numa thread.
-- [ ] 3.3 As ações `screen`, `window` e `save` no `actions.rs`, pelo `capture_output` e
+- [x] 3.3 As ações `screen`, `window` e `save` no `actions.rs`, pelo `capture_output` e
   pelo `compose_outputs`:
   - `save` grava em `~/Pictures/Screenshots/Screenshot (N).png` e escurece a tela por um
     quadro (sem animação);
-  - `window` usa só os elementos da janela ativa com a moldura.
-- [ ] 3.4 Cenário `tests/ui/54-print-keys.scn` com `require wl-paste`:
+  - `window` recorta a janela ativa com a moldura da captura do monitor (ver design,
+    D-5).
+- [x] 3.4 Cenário `tests/ui/54-print-keys.scn` com `require wl-paste`:
   - `press Print`, e `wl-paste --list-types` mostra `image/png`;
   - o PNG colado tem o tamanho da tela;
   - `Super+Print` duas vezes cria `Screenshot (1).png` e `Screenshot (2).png`;

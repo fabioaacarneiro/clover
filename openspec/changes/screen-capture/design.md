@@ -111,7 +111,9 @@ bloqueada) são decididos numa função pura `refuse_reason(...) -> Option<&str>
 - `screen` e `save` juntam os monitores numa imagem só (`compose_outputs`, pura), nas
   posições do arranjo e na escala de cada um. Com escalas diferentes, cada monitor fica no
   seu tamanho físico, e a imagem usa a posição lógica vezes a maior escala.
-- `window` desenha só os elementos da janela ativa (com a moldura) fora da tela.
+- `window` recorta a janela ativa (com a moldura) da captura do monitor dela. A
+  janela ativa normalmente está na frente, e é mais simples que desenhar a janela
+  sozinha. Algo por cima dela, como um menu aberto, sai junto.
 - O recorte (`snip.rs`) é um estado com o modo, o ponto do arraste e o retângulo, e só as
   contas (normalizar o arraste, escolher a janela sob o ponto, retângulo final em pixels)
   ficam em funções puras testadas. Ao abrir, ele captura cada monitor uma vez e guarda duas

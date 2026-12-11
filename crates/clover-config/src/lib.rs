@@ -20,7 +20,8 @@ use serde::Deserialize;
 pub use color::Color;
 pub use keymap::{KeySet, Keys, check_binding};
 pub use keys::{
-    Action, Combo, Dir, KeyMode, Layout, MediaArg, ModeArg, Mods, Resize, Split, StepArg, VolumeArg,
+    Action, Combo, Dir, KeyMode, Layout, MediaArg, ModeArg, Mods, Resize, ScreenshotArg, Split, StepArg,
+    VolumeArg,
 };
 
 use keymap::KeysRaw;
@@ -1124,6 +1125,14 @@ mod tests {
             Some(Action::Brightness(StepArg::Down))
         );
         assert_eq!(global.iter().filter(|(_, a)| a.works_when_locked()).count(), 11);
+        assert_eq!(
+            action_of(&global, "Mod+Shift+s"),
+            Some(Action::Screenshot(ScreenshotArg::Snip))
+        );
+        assert_eq!(
+            action_of(&global, "Print"),
+            Some(Action::Screenshot(ScreenshotArg::Screen))
+        );
 
         // O usuário troca o atalho.
         let c = Config::load_str(

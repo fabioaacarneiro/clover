@@ -205,6 +205,10 @@ pub struct Clover {
     pub screencopy_pending: Vec<crate::handlers::screencopy::PendingCopy>,
     /// As telas fora da tela usadas nas capturas (ver `capture.rs`).
     pub capture: crate::capture::CaptureState,
+    /// Print pedido por uma tecla, esperando o fim do quadro (ver `capture.rs`).
+    pub screenshot_pending: Option<clover_config::ScreenshotArg>,
+    /// A tela escurecida por um instante depois do Win+PrtSc.
+    pub flash: Option<crate::frozen::FrozenScreen>,
 }
 
 /// Dados de cada cliente Wayland.
@@ -374,6 +378,8 @@ impl Clover {
             idle_notifications: Vec::new(),
             screencopy_pending: Vec::new(),
             capture: Default::default(),
+            screenshot_pending: None,
+            flash: None,
         }
     }
 

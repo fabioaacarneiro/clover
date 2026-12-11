@@ -2,6 +2,20 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.15.3 — 2026-12-11
+Teclas de print do Windows 10 e o compositor dono da área de transferência (subetapa
+18.2).
+- `Print` copia todos os monitores (sem a seta) para a área de transferência;
+  `Super+Print` grava em `~/Pictures/Screenshots/Screenshot (N).png` e escurece a tela
+  por um instante (a própria imagem escurecida, sem transparência); `Alt+Print` copia
+  a janela ativa com a moldura. Ações novas `screenshot screen|save|window|snip`, com
+  os atalhos no `config.lua` (o recorte chega na 18.3).
+- O clover passa a ser dono da área de transferência quando copia uma imagem
+  (`image/png`); os apps colam normalmente, e copiar outra coisa troca o conteúdo.
+- `ui-test.py`: o envio de comandos espera até 10 s o clover ler o anterior (antes, com
+  a máquina ocupada na partida, um comando podia se perder).
+- Testes: cenário novo `54-print-keys`; `25-shortcuts` com as linhas novas da lista.
+
 ## v0.15.2 — 2026-12-11
 Captura de tela pelo protocolo `wlr-screencopy` (subetapa 18.1, decisão D28).
 - O `grim`, o OBS e o `xdg-desktop-portal-wlr` capturam a tela: o monitor inteiro ou um
