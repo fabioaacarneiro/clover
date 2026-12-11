@@ -211,6 +211,12 @@ impl Clover {
                     self.suppressed_keys.insert(code);
                     return FilterResult::Intercept(Action::Nop);
                 }
+                // Recorte de tela aberto: as teclas são dele (Esc cancela).
+                if self.snip.is_some() {
+                    self.snip_key(syms.contains(&Keysym::Escape));
+                    self.suppressed_keys.insert(code);
+                    return FilterResult::Intercept(Action::Nop);
+                }
                 // Tela de login: nenhum atalho (as teclas vão para a tela de login).
                 if self.greeter {
                     return FilterResult::Forward;
@@ -373,6 +379,11 @@ impl Clover {
         // ela só andaria quando outra coisa pedisse desenho, aos saltos. A seta vai no
         // plano de cursor da placa, então o quadro sai barato.
         self.dirty = true;
+        // Recorte de tela aberto: o mouse é dele (os apps não veem nada).
+        if self.snip.is_some() {
+            self.snip_motion(pos);
+            return;
+        }
         let Some(pointer) = self.seat.get_pointer() else {
             return;
         };
@@ -466,6 +477,11 @@ impl Clover {
         if self.idle.screen_off && state == ButtonState::Pressed {
             self.set_screen_off(false);
             self.swallowed_button = Some(button);
+            return;
+        }
+        // Recorte de tela aberto: os cliques são dele.
+        if self.snip.is_some() {
+            self.snip_button(button, state);
             return;
         }
 

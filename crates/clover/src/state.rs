@@ -209,6 +209,8 @@ pub struct Clover {
     pub screenshot_pending: Option<clover_config::ScreenshotArg>,
     /// A tela escurecida por um instante depois do Win+PrtSc.
     pub flash: Option<crate::frozen::FrozenScreen>,
+    /// O recorte de tela aberto (Win+Shift+S, ver `snip.rs`).
+    pub snip: Option<crate::snip::Snip>,
 }
 
 /// Dados de cada cliente Wayland.
@@ -380,6 +382,7 @@ impl Clover {
             capture: Default::default(),
             screenshot_pending: None,
             flash: None,
+            snip: None,
         }
     }
 

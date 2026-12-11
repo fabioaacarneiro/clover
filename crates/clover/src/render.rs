@@ -49,6 +49,11 @@ impl Clover {
             self.wallpaper_elements(renderer, scale, &mut out);
             return out;
         }
+        // Recorte de tela aberto: só ele (a tela congelada cobre tudo).
+        if self.snip.is_some() {
+            self.snip_elements(renderer, scale, &mut out);
+            return out;
+        }
         // Na frente: o menu Iniciar, depois o painel, depois as janelas.
         self.switcher_elements(renderer, scale, &mut out);
         self.tray_menu_elements(renderer, scale, &mut out);

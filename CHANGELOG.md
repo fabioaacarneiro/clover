@@ -2,6 +2,17 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.15.4 — 2026-12-11
+Recorte de tela do Windows 10 (subetapa 18.3).
+- `Super+Shift+S` congela a tela escurecida (a própria imagem com as cores pela
+  metade, sem transparência) com uma barra no alto: Rectangular, Window e Fullscreen
+  snip e fechar. A seta vira uma cruz; a área escolhida aparece nas cores normais.
+- Soltar o botão (ou clicar na janela/no monitor) copia o recorte para a área de
+  transferência; Esc ou o botão de fechar cancelam.
+- Aviso "Snip copied to clipboard" na Central de Ações, com a miniatura; o clique grava
+  em `~/Pictures/Screenshots` e abre a imagem. Funciona sem o servidor de notificações.
+- Testes: cenário novo `55-snip`.
+
 ## v0.15.3 — 2026-12-11
 Teclas de print do Windows 10 e o compositor dono da área de transferência (subetapa
 18.2).

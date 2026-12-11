@@ -51,7 +51,7 @@ pub struct OutputImage {
 /// Junta os monitores numa imagem só, nas posições do arranjo. A posição de cada um
 /// é a lógica vezes a maior escala (assim um monitor de escala maior não cobre o
 /// vizinho). Devolve (RGBA, largura, altura); o que nenhum monitor cobre fica preto.
-pub fn compose_outputs(images: &[OutputImage]) -> (Vec<u8>, i32, i32) {
+pub fn compose_outputs(images: &[&OutputImage]) -> (Vec<u8>, i32, i32) {
     let mut max_scale: f64 = 1.0;
     let (mut min_x, mut min_y) = (i32::MAX, i32::MAX);
     for img in images {
@@ -124,6 +124,12 @@ pub fn save_png_file(png: &[u8]) -> Result<PathBuf, String> {
     Ok(path)
 }
 
+/// O texto entre aspas simples para o `sh` (um nome como `Screenshot (1).png` tem
+/// espaço e parênteses). Uma aspa simples dentro vira `'\''`.
+pub fn shell_quote(text: &str) -> String {
+    format!("'{}'", text.replace('\'', "'\\''"))
+}
+
 /// Escreve o PNG para o app que colou. Numa thread: um app lento para ler não trava
 /// o compositor.
 pub fn send_png(fd: std::os::fd::OwnedFd, png: Arc<Vec<u8>>) {
@@ -151,6 +157,28 @@ impl Clover {
             vec!["image/png".to_string()],
             Some(Arc::new(png)),
         );
+    }
+
+    /// O clique no aviso do recorte: grava em `~/Pictures/Screenshots` e abre no
+    /// programa padrão de imagens. `snip` é o arquivo temporário do recorte.
+    pub fn save_and_open_snip(&mut self, snip: &std::path::Path) {
+        let png = match std::fs::read(snip) {
+            Ok(png) => png,
+            Err(e) => return tracing::warn!("snip: {}: {e}", snip.display()),
+        };
+        let _ = std::fs::remove_file(snip);
+        let path = match save_png_file(&png) {
+            Ok(path) => path,
+            Err(e) => return tracing::warn!("snip: {e}"),
+        };
+        tracing::info!("snip saved to {}", path.display());
+        let path = path.to_string_lossy().into_owned();
+        // Nos testes nada é aberto de verdade: a ação vai para `~/system.log`.
+        if clover_system::fake() {
+            clover_system::run("xdg-open", &[&path]);
+        } else {
+            self.spawn(&format!("xdg-open {}", shell_quote(&path)));
+        }
     }
 
     /// A tela escurece um instante (Win+PrtSc), com a imagem congelada escura.
@@ -210,7 +238,7 @@ mod tests {
 
     #[test]
     fn monitores_lado_a_lado() {
-        let (rgba, w, h) = compose_outputs(&[solid(0, 0, 1.0, 4, 2, 10), solid(4, 0, 1.0, 4, 2, 20)]);
+        let (rgba, w, h) = compose_outputs(&[&solid(0, 0, 1.0, 4, 2, 10), &solid(4, 0, 1.0, 4, 2, 20)]);
         assert_eq!((w, h), (8, 2));
         assert_eq!(red_at(&rgba, w, 0, 0), 10);
         assert_eq!(red_at(&rgba, w, 7, 1), 20);
@@ -220,12 +248,21 @@ mod tests {
     fn monitores_com_escalas_diferentes() {
         // O da esquerda tem escala 2: 4 pixels = 2 lógicos. O da direita começa em x=2
         // (lógico) e escala 1; na imagem, 2 × 2 = 4.
-        let (rgba, w, h) = compose_outputs(&[solid(0, 0, 2.0, 4, 4, 10), solid(2, 0, 1.0, 2, 2, 20)]);
+        let (rgba, w, h) = compose_outputs(&[&solid(0, 0, 2.0, 4, 4, 10), &solid(2, 0, 1.0, 2, 2, 20)]);
         assert_eq!((w, h), (6, 4));
         assert_eq!(red_at(&rgba, w, 3, 3), 10);
         assert_eq!(red_at(&rgba, w, 4, 0), 20);
         // Embaixo do menor ninguém cobre: preto.
         assert_eq!(red_at(&rgba, w, 5, 3), 0);
+    }
+
+    #[test]
+    fn aspas_para_o_sh() {
+        assert_eq!(
+            shell_quote("/home/a/Screenshot (1).png"),
+            "'/home/a/Screenshot (1).png'"
+        );
+        assert_eq!(shell_quote("it's"), "'it'\\''s'");
     }
 
     #[test]

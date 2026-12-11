@@ -58,6 +58,39 @@ pub fn arrow(scale: f64) -> (Pixmap, (i32, i32)) {
     (pm, hotspot)
 }
 
+/// Tamanho da cruz do recorte de tela (pontos lógicos; ímpar, para ter um meio).
+const CROSS: f32 = 21.0;
+
+/// A cruz do recorte de tela (Win+Shift+S): duas linhas brancas de 1 ponto com
+/// contorno preto. Devolve a imagem e o ponto quente (o meio), em pixels.
+pub fn crosshair(scale: f64) -> (Pixmap, (i32, i32)) {
+    let s = scale as f32;
+    let side = ((CROSS + 2.0 * PAD) * s).ceil() as u32;
+    let mut pm = Pixmap::new(side, side).expect("cruz com tamanho válido");
+    let middle = (PAD + CROSS / 2.0) * s;
+    let (start, end) = (PAD * s, (PAD + CROSS) * s);
+    let mut pb = PathBuilder::new();
+    pb.move_to(start, middle);
+    pb.line_to(end, middle);
+    pb.move_to(middle, start);
+    pb.line_to(middle, end);
+    let Some(path) = pb.finish() else {
+        return (pm, (0, 0));
+    };
+    let mut paint = Paint::default();
+    // Primeiro o contorno preto (3 pontos), depois a linha branca (1 ponto) por cima.
+    for (color, width) in [(0x000000, 3.0 * s), (0xFFFFFF, s.max(1.0))] {
+        paint.set_color(sk(Color::hex(color)));
+        let stroke = Stroke {
+            width,
+            ..Stroke::default()
+        };
+        pm.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
+    }
+    let hotspot = middle.floor() as i32;
+    (pm, (hotspot, hotspot))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -73,5 +106,15 @@ mod tests {
         assert_eq!(pixel(&pm, 12, 3).unwrap().a, 0);
         let (pm2, hot2) = arrow(2.0);
         assert_eq!((pm2.width(), hot2), (28, (2, 2)));
+    }
+
+    #[test]
+    fn crosshair_shape() {
+        let (pm, hot) = crosshair(1.0);
+        assert_eq!((pm.width(), pm.height()), (23, 23));
+        assert_eq!(hot, (11, 11));
+        // O meio é branco; um canto, transparente.
+        assert_eq!(pixel(&pm, 11, 11).map(|c| (c.r, c.a)), Some((255, 255)));
+        assert_eq!(pixel(&pm, 2, 2).unwrap().a, 0);
     }
 }

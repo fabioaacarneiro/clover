@@ -65,8 +65,7 @@ fn serve_screenshot(state: &mut Clover, renderer: &mut GlesRenderer, kind: Scree
         ScreenshotArg::Screen => screen_to_clipboard(state, renderer),
         ScreenshotArg::Save => screen_to_file(state, renderer),
         ScreenshotArg::Window => window_to_clipboard(state, renderer),
-        // O recorte chega na subetapa 18.3.
-        ScreenshotArg::Snip => Ok(()),
+        ScreenshotArg::Snip => open_snip(state, renderer),
     };
     if let Err(e) = result {
         tracing::warn!("screenshot failed: {e}");
@@ -76,7 +75,8 @@ fn serve_screenshot(state: &mut Clover, renderer: &mut GlesRenderer, kind: Scree
 /// PrtSc: todos os monitores, numa imagem só, para a área de transferência.
 fn screen_to_clipboard(state: &mut Clover, renderer: &mut GlesRenderer) -> Result<(), String> {
     let (images, _) = capture_all(state, renderer)?;
-    let (rgba, width, height) = compose_outputs(&images);
+    let all: Vec<&OutputImage> = images.iter().collect();
+    let (rgba, width, height) = compose_outputs(&all);
     let png = encode_png(rgba, width, height)?;
     state.copy_png_to_clipboard(png);
     Ok(())
@@ -85,10 +85,21 @@ fn screen_to_clipboard(state: &mut Clover, renderer: &mut GlesRenderer) -> Resul
 /// Win+PrtSc: todos os monitores num arquivo, e a tela escurece um instante.
 fn screen_to_file(state: &mut Clover, renderer: &mut GlesRenderer) -> Result<(), String> {
     let (images, geometries) = capture_all(state, renderer)?;
-    let (rgba, width, height) = compose_outputs(&images);
+    let all: Vec<&OutputImage> = images.iter().collect();
+    let (rgba, width, height) = compose_outputs(&all);
     let path = save_png_file(&encode_png(rgba, width, height)?)?;
     tracing::info!("screenshot saved to {}", path.display());
     state.flash_screen(FrozenScreen::new(images, geometries));
+    Ok(())
+}
+
+/// Win+Shift+S: congela a tela e abre o recorte (`snip.rs`).
+fn open_snip(state: &mut Clover, renderer: &mut GlesRenderer) -> Result<(), String> {
+    if state.snip.is_some() {
+        return Ok(());
+    }
+    let (images, geometries) = capture_all(state, renderer)?;
+    state.open_snip(FrozenScreen::new(images, geometries));
     Ok(())
 }
 

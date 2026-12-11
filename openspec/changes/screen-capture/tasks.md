@@ -98,26 +98,27 @@ O último grupo fecha a etapa 18, e aí a MINOR sobe para 0.16.0.
 
 ## 4. Recorte de tela (18.3)
 
-- [ ] 4.1 `crates/clover/src/snip.rs` com o estado e as contas puras e os testes:
+- [x] 4.1 `crates/clover/src/snip.rs` com o estado e as contas puras e os testes:
   - modos;
   - arraste normalizado em qualquer direção;
   - clique sem arraste não recorta;
   - janela sob o ponto;
   - monitor sob o ponto;
   - retângulo final em pixels físicos.
-- [ ] 4.2 Abrir o recorte:
+- [x] 4.2 Abrir o recorte:
   - capturar cada monitor, gerar as texturas normal e escurecida;
   - desenhar a imagem escurecida, a área escolhida com as cores normais (ou a janela sob
-    o mouse), a borda da seleção e o cursor em cruz;
+    o mouse) e o cursor em cruz. Sem borda na seleção: as cores normais contra o resto
+    escurecido já mostram a área, como no Windows 10;
   - a barra plana no alto do monitor principal com os ícones de traço de Rectangular,
     Window e Fullscreen snip e o botão de fechar (`clover-draw`, D8).
-- [ ] 4.3 Entrada: no `filter_key` e nos cliques, o recorte aberto recebe tudo logo depois
+- [x] 4.3 Entrada: no `filter_key` e nos cliques, o recorte aberto recebe tudo logo depois
   da tela bloqueada. Esc e o botão de fechar cancelam, e soltar o botão ou clicar termina.
   Terminar copia o recorte para a área de transferência (3.2).
-- [ ] 4.4 `NotificationsState::add_local` e o aviso "Snip copied to clipboard" com a
+- [x] 4.4 `add_local_notification` (ids numa faixa própria, ver D-7) e o aviso "Snip copied to clipboard" com a
   miniatura. O clique salva com o `next_screenshot_name` e roda `xdg-open` (no fake do
   `clover-system`, a ação vai para o log).
-- [ ] 4.5 Cenário `tests/ui/55-snip.scn`:
+- [x] 4.5 Cenário `tests/ui/55-snip.scn`:
   - `combo Mod4+Shift+s` e uma captura da tela escurecida com a barra (pixels);
   - arrastar um retângulo, com `wl-paste` no tamanho certo e a cor da área;
   - Esc não muda a área de transferência;

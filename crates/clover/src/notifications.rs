@@ -35,6 +35,9 @@ const MAX_TOASTS: usize = 3;
 const GAP: i32 = 12;
 /// De quanto em quanto tempo conferir os avisos vencidos.
 const TICK: Duration = Duration::from_millis(250);
+/// Primeiro número das notificações do próprio clover (as dos apps vêm do servidor,
+/// a partir de 1): assim os números nunca se encontram.
+const LOCAL_FIRST_ID: u32 = 0x8000_0000;
 
 /// Uma notificação guardada, com a hora em que chegou ("14:05").
 pub struct Stored {
@@ -66,6 +69,10 @@ pub struct NotificationsState {
     ticking: bool,
     /// Para ligar o relógio quando chega um aviso.
     handle: Option<LoopHandle<'static, CalloopData>>,
+    /// O número da próxima notificação do próprio clover (0 = ainda nenhuma).
+    next_local: u32,
+    /// As notificações do clover e o recorte que o clique nelas abre.
+    local_snips: std::collections::HashMap<u32, std::path::PathBuf>,
 }
 
 /// Liga o servidor (junto com a bandeja: sessão de verdade ou `CLOVER_TRAY=1`).
@@ -203,6 +210,9 @@ impl Clover {
     /// Tira a notificação da lista e da tela.
     pub fn remove_notification(&mut self, id: u32) {
         let state = &mut self.notifications;
+        if let Some(snip) = state.local_snips.remove(&id) {
+            let _ = std::fs::remove_file(snip);
+        }
         state.stored.retain(|s| s.notification.id != id);
         state.toasts.retain(|t| t.id != id);
         if state.hover.is_some_and(|(hovered, _)| hovered == id) {
@@ -211,8 +221,36 @@ impl Clover {
         self.dirty = true;
     }
 
+    /// Uma notificação do próprio clover (não passa pelo D-Bus; aparece mesmo sem o
+    /// servidor ligado). O clique nela grava e abre o recorte `snip` (ver `snip.rs`).
+    pub fn add_local_notification(&mut self, summary: &str, body: &str, snip: std::path::PathBuf) {
+        let state = &mut self.notifications;
+        state.next_local = state.next_local.max(LOCAL_FIRST_ID) + 1;
+        let id = state.next_local;
+        state.local_snips.insert(id, snip.clone());
+        if state.handle.is_none() {
+            state.handle = Some(self.loop_handle.clone());
+        }
+        let notification = Notification {
+            id,
+            app_name: "Screen snip".into(),
+            icon: snip.to_string_lossy().into_owned(),
+            summary: summary.into(),
+            body: body.into(),
+            actions: vec![("default".into(), String::new())],
+            urgency: Urgency::Normal,
+            expire_timeout: -1,
+        };
+        self.notification_arrived(notification);
+        self.dirty = true;
+    }
+
     /// Avisa o app que a notificação saiu (sinal `NotificationClosed`).
     pub fn notification_closed(&self, id: u32, reason: CloseReason) {
+        // As do próprio clover não têm app para avisar.
+        if id >= LOCAL_FIRST_ID {
+            return;
+        }
         if let Some(server) = &self.notifications.server {
             server.closed(id, reason);
         }
@@ -221,7 +259,9 @@ impl Clover {
     /// O usuário escolheu a ação `key` (o corpo do aviso é `default`): o app é avisado
     /// e a notificação sai.
     pub fn invoke_notification(&mut self, id: u32, key: &str) {
-        if let Some(server) = &self.notifications.server {
+        if let Some(snip) = self.notifications.local_snips.remove(&id) {
+            self.save_and_open_snip(&snip);
+        } else if let Some(server) = &self.notifications.server {
             server.invoked(id, key);
         }
         self.remove_notification(id);

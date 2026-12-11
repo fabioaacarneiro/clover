@@ -28,8 +28,6 @@ pub struct FrozenOutput {
     pub geometry: Rectangle<i32, Logical>,
     /// A imagem em pixels físicos.
     pub image: OutputImage,
-    // A imagem normal é usada no recorte de tela (subetapa 18.3).
-    #[allow(dead_code)]
     normal: MemoryRenderBuffer,
     dark: MemoryRenderBuffer,
 }
@@ -66,7 +64,6 @@ impl FrozenScreen {
     }
 
     /// Um pedaço (lógico, na área de trabalho) nas cores normais, por cima do escuro.
-    #[allow(dead_code)] // usado no recorte de tela (subetapa 18.3)
     pub fn normal_elements(
         &self,
         renderer: &mut GlesRenderer,

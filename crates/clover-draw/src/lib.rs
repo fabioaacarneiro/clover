@@ -18,6 +18,7 @@ pub mod menu;
 pub mod osd;
 pub mod panel;
 pub mod settings_icons;
+pub mod snip;
 pub mod start_menu;
 pub mod switcher;
 pub mod text;

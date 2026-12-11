@@ -2,7 +2,7 @@
 //! baixo). O app pode pedir a seta dele (uma superfície, ex.: o "I" de texto) ou
 //! escondê-la; senão, a seta do clover.
 
-use clover_draw::cursor::arrow;
+use clover_draw::cursor::{arrow, crosshair};
 use smithay::{
     backend::{
         allocator::Fourcc,
@@ -26,6 +26,8 @@ use crate::state::Clover;
 /// A seta do clover já desenhada numa escala.
 pub struct ArrowCache {
     scale: f64,
+    /// É a cruz do recorte de tela (não a seta).
+    cross: bool,
     buffer: MemoryRenderBuffer,
     size_px: (i32, i32),
     hotspot_px: (i32, i32),
@@ -35,6 +37,13 @@ impl Clover {
     /// Elementos da seta, na posição do mouse.
     pub fn cursor_elements(&mut self, renderer: &mut GlesRenderer, scale: f64) -> Vec<CloverElement> {
         let pointer = self.pointer_location;
+        // Recorte de tela aberto: a cruz, qualquer que seja a seta pedida pelo app.
+        if self.snip.is_some() {
+            return self
+                .arrow_element(renderer, pointer, scale, true)
+                .into_iter()
+                .collect();
+        }
         match self.cursor_status.clone() {
             CursorImageStatus::Hidden => Vec::new(),
             CursorImageStatus::Surface(surface) => {
@@ -57,7 +66,10 @@ impl Clover {
                 elements.into_iter().map(CloverElement::from).collect()
             }
             // Setas com nome (texto, redimensionar...) ainda usam a seta comum.
-            CursorImageStatus::Named(_) => self.arrow_element(renderer, pointer, scale).into_iter().collect(),
+            CursorImageStatus::Named(_) => self
+                .arrow_element(renderer, pointer, scale, false)
+                .into_iter()
+                .collect(),
         }
     }
 
@@ -66,10 +78,14 @@ impl Clover {
         renderer: &mut GlesRenderer,
         pointer: Point<f64, Logical>,
         scale: f64,
+        cross: bool,
     ) -> Option<CloverElement> {
-        let stale = self.arrow_cache.as_ref().is_none_or(|c| c.scale != scale);
+        let stale = self
+            .arrow_cache
+            .as_ref()
+            .is_none_or(|c| c.scale != scale || c.cross != cross);
         if stale {
-            let (pm, hotspot_px) = arrow(scale);
+            let (pm, hotspot_px) = if cross { crosshair(scale) } else { arrow(scale) };
             let size_px = (pm.width() as i32, pm.height() as i32);
             let buffer = MemoryRenderBuffer::from_slice(
                 pm.data(),
@@ -81,6 +97,7 @@ impl Clover {
             );
             self.arrow_cache = Some(ArrowCache {
                 scale,
+                cross,
                 buffer,
                 size_px,
                 hotspot_px,

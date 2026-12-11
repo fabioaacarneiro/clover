@@ -63,6 +63,7 @@ mod screencopy_logic;
 mod screenshot;
 mod session_env;
 mod snap;
+mod snip;
 mod start_menu;
 mod start_menu_layout;
 mod state;

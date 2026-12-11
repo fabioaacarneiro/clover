@@ -1,0 +1,74 @@
+# Recorte de tela (Win+Shift+S, D28): a tela congela escurecida (a própria imagem com
+# as cores pela metade, sem transparência) com a barra dos modos no alto; arrastar
+# recorta um retângulo; Esc cancela; Window snip pega a janela; o aviso grava e abre.
+# Janela de 400x300 centralizada: moldura de 440,235 até 842,567.
+require wl-paste
+png red.png 64 64 CC0000 CC0000
+config return { panel = { enabled = false }, wallpaper = { path = "$RUNTIME/red.png" } }
+exec clover-testclient --title "Snip" --color 336699 --size 400x300
+sleep 1.0
+
+# Abrir: tudo escurecido (CC0000 → 660000, 336699 → 19334C); a barra (184 de largura,
+# no meio do alto: 548..732) com o modo retângulo escolhido (fundo 454545).
+combo Mod4+Shift+s
+sleep 0.5
+shot open.png
+expect open.png 10 300 660000
+expect open.png 640 420 19334C
+expect open.png 552 40 454545
+expect open.png 600 40 1F1F1F
+
+# Arrastar de 100,100 até 300,250: a área fica nas cores normais enquanto arrasta.
+move 100 100
+down
+move 200 150
+move 300 250
+sleep 0.3
+shot dragging.png
+expect dragging.png 150 150 CC0000
+expect dragging.png 400 400 660000
+up
+sleep 1.0
+shot closed.png
+expect closed.png 10 300 CC0000
+exec sh -c 'wl-paste --type image/png > "$HOME/rect.png"'
+expect-size home/rect.png 200 150
+expect-png home/rect.png 5 5 CC0000
+
+# Esc cancela sem mexer na área de transferência; as teclas não chegam à janela.
+combo Mod4+Shift+s
+sleep 0.5
+press a
+press Escape
+sleep 0.5
+shot cancelled.png
+expect cancelled.png 10 300 CC0000
+exec sh -c 'wl-paste --type image/png > "$HOME/still.png"'
+expect-size home/still.png 200 150
+
+# Window snip (segundo botão da barra, 594..640) e um clique na janela.
+combo Mod4+Shift+s
+sleep 0.5
+move 617 23
+click
+sleep 0.2
+move 640 420
+sleep 0.3
+shot window-mode.png
+expect window-mode.png 640 420 336699
+expect window-mode.png 10 300 660000
+click
+sleep 1.0
+exec sh -c 'wl-paste --type image/png > "$HOME/window.png"'
+expect-size home/window.png 402 332
+
+# O aviso "Snip copied to clipboard" (o mais novo embaixo, à direita): o clique grava
+# em ~/Pictures/Screenshots e abre (no teste, o xdg-open vai para o system.log).
+shot toast.png
+move 1086 770
+click
+sleep 1.0
+expect-file home/system.log xdg-open
+exec sh -c 'ls "$HOME/Pictures/Screenshots" > "$HOME/list.txt"'
+sleep 0.5
+expect-file home/list.txt Screenshot (1).png

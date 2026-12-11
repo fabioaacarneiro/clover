@@ -137,11 +137,15 @@ numa tela 1080p no binário de release, uma vez por tecla, e é mais simples que
 imagem para uma thread e esperar a volta.
 
 ### D-7: Aviso do recorte vindo do compositor
-**Escolha:** `NotificationsState::add_local(summary, body, image_path, on_click)` cria um
-aviso sem passar pelo D-Bus e com o id na mesma sequência dos outros. Ele aparece mesmo
-sem o servidor de notificações ligado. A miniatura é o próprio recorte, gravado em
-`$XDG_RUNTIME_DIR/clover-snip.png`. O clique chama `screenshot::save_and_open`: grava em
-`~/Pictures/Screenshots` e roda `xdg-open` no arquivo.
+**Escolha:** `Clover::add_local_notification(summary, body, snip_path)` cria um aviso
+sem passar pelo D-Bus. Ele aparece mesmo sem o servidor de notificações ligado. O id vem
+de uma faixa separada, a partir de `0x8000_0000` (mudado na implementação: o servidor do
+D-Bus roda em outra thread e conta os ids dele, então dividir a mesma sequência pediria
+uma trava; com faixas separadas os ids nunca se repetem e o clover sabe que o aviso é
+dele sem consultar nada). A miniatura é o próprio recorte, gravado em
+`$XDG_RUNTIME_DIR/clover-snip-<ms>.png` (um por aviso; apagado quando o aviso sai). O
+clique chama `save_and_open_snip`: grava em `~/Pictures/Screenshots` e roda `xdg-open`
+no arquivo.
 **Nome do arquivo:** `next_screenshot_name(nomes_existentes) -> String` (pura), menor N livre.
 
 ### D-8: Portal configurado pela instalação, não pelo compositor
