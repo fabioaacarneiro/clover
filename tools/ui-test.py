@@ -12,6 +12,9 @@ Linhas do cenário:
   sleep SEGUNDOS
   shot NOME.png                   captura (espera ficar pronta)
   expect NOME.png X Y RRGGBB      pixel da captura (em pixels físicos)
+  expect-png ARQUIVO X Y RRGGBB   pixel de um PNG da pasta temporária do teste (ex.: um
+                                  print do grim em home/g.png)
+  expect-size ARQUIVO L A         tamanho de um PNG da pasta temporária do teste
   expect-file-not ARQUIVO TEXTO   o arquivo existe e NÃO contém o texto
   require PROGRAMA                (só no começo) sem o programa no PATH, o cenário é
                                   pulado (ex.: ferramentas do Mesa)
@@ -55,6 +58,16 @@ try:
     from PIL import Image
 except ImportError:
     Image = None
+
+
+def wait_for_file(target: Path) -> Path | None:
+    """Espera até 10 s um arquivo que um programa do cenário ainda está gravando."""
+    for _ in range(500):
+        if target.exists() and target.stat().st_size > 0:
+            time.sleep(0.05)
+            return target
+        time.sleep(0.02)
+    return None
 
 
 def start_private_bus(env: dict) -> int | None:
@@ -227,6 +240,29 @@ def run_scenario(path: Path) -> list[str]:
                     errors.append(f"{path.name}:{n}: {name} não existe")
                 elif text in target.read_text():
                     errors.append(f"{path.name}:{n}: {name} contém {text!r}")
+            elif word == "expect-png":
+                name, x, y, color = rest.split()
+                if Image is None:
+                    continue
+                target = wait_for_file(runtime / name)
+                if target is None:
+                    errors.append(f"{path.name}:{n}: {name} não existe")
+                    continue
+                img = Image.open(target).convert("RGB")
+                got = "%02X%02X%02X" % img.getpixel((int(x), int(y)))
+                if got != color.upper():
+                    errors.append(f"{path.name}:{n}: {name} ({x},{y}) = #{got}, esperado #{color.upper()}")
+            elif word == "expect-size":
+                name, w, h = rest.split()
+                if Image is None:
+                    continue
+                target = wait_for_file(runtime / name)
+                if target is None:
+                    errors.append(f"{path.name}:{n}: {name} não existe")
+                    continue
+                got = Image.open(target).size
+                if got != (int(w), int(h)):
+                    errors.append(f"{path.name}:{n}: {name} tem {got[0]}x{got[1]}, esperado {w}x{h}")
             elif word == "expect":
                 name, x, y, color = rest.split()
                 if Image is None:

@@ -440,7 +440,7 @@ dependencies = [
 
 [[package]]
 name = "clover"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "bitflags 2.13.2",
  "chrono",
@@ -458,7 +458,7 @@ dependencies = [
 
 [[package]]
 name = "clover-appcenter"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "clover-config",
  "clover-draw",
@@ -467,14 +467,14 @@ dependencies = [
 
 [[package]]
 name = "clover-apps"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "tempfile",
 ]
 
 [[package]]
 name = "clover-config"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "mlua",
  "serde",
@@ -483,7 +483,7 @@ dependencies = [
 
 [[package]]
 name = "clover-desktop"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "clover-apps",
  "clover-config",
@@ -495,7 +495,7 @@ dependencies = [
 
 [[package]]
 name = "clover-draw"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "clover-config",
  "cosmic-text",
@@ -507,7 +507,7 @@ dependencies = [
 
 [[package]]
 name = "clover-files"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "chrono",
  "clover-apps",
@@ -520,7 +520,7 @@ dependencies = [
 
 [[package]]
 name = "clover-greeter"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "clover-apps",
  "clover-config",
@@ -531,14 +531,14 @@ dependencies = [
 
 [[package]]
 name = "clover-notify"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "zbus",
 ]
 
 [[package]]
 name = "clover-polkit"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "blocking",
  "clover-ui",
@@ -547,7 +547,7 @@ dependencies = [
 
 [[package]]
 name = "clover-settings"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "clover-config",
  "clover-draw",
@@ -557,7 +557,7 @@ dependencies = [
 
 [[package]]
 name = "clover-system"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "libc",
  "tempfile",
@@ -565,7 +565,7 @@ dependencies = [
 
 [[package]]
 name = "clover-terminal"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "clover-config",
  "clover-draw",
@@ -575,23 +575,24 @@ dependencies = [
 
 [[package]]
 name = "clover-testclient"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "smithay-client-toolkit 0.21.1",
  "wayland-client",
  "wayland-protocols",
+ "wayland-protocols-wlr",
 ]
 
 [[package]]
 name = "clover-tray"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "zbus",
 ]
 
 [[package]]
 name = "clover-ui"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "clover-config",
  "clover-draw",

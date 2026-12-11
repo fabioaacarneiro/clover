@@ -174,6 +174,7 @@ pub fn render(data: &mut CalloopData) {
             Err(e) => tracing::warn!("screenshot failed: {e}"),
         }
     }
+    crate::capture::serve(state, renderer);
     for head in heads.iter() {
         crate::render::send_frames(state, &head.output);
     }

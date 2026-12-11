@@ -11,9 +11,12 @@
 //!
 //! Escala fracionária (ver `scale.rs`): `--report-scale ARQUIVO` escreve a escala
 //! preferida recebida (em 1/120).
+//!
+//! Captura de tela (ver `screencopy.rs`, sem janela): `--screencopy X,Y,L,A --out ARQUIVO`.
 
 mod idle;
 mod scale;
+mod screencopy;
 
 use std::time::Duration;
 
@@ -85,6 +88,11 @@ fn arg(name: &str) -> Option<String> {
 }
 
 fn main() {
+    if let Some(spec) = arg("--screencopy") {
+        let out = arg("--out").unwrap_or_else(|| "screencopy.txt".into());
+        screencopy::run(&spec, out.into());
+        return;
+    }
     let conn = Connection::connect_to_env().expect("sem compositor Wayland");
     let (globals, queue) = registry_queue_init(&conn).expect("registro Wayland");
     let qh = queue.handle();

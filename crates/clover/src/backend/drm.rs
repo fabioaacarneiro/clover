@@ -644,6 +644,7 @@ pub fn render(data: &mut CalloopData) {
         }
         crate::render::send_frames(state, &head.output);
     }
+    crate::capture::serve(state, renderer);
     if all_drawn {
         state.dirty = false;
     }

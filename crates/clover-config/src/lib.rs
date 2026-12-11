@@ -78,6 +78,9 @@ pub struct General {
     pub xwayland: bool,
     /// Colar com o botão do meio o texto selecionado (a "seleção primária" do Linux).
     pub primary_selection: bool,
+    /// Os apps podem capturar a tela (`grim`, OBS, compartilhar a tela no navegador).
+    /// As teclas de print do clover funcionam sempre.
+    pub screen_capture: bool,
 }
 
 impl Default for General {
@@ -89,6 +92,7 @@ impl Default for General {
             file_manager: "clover-files".into(),
             xwayland: true,
             primary_selection: true,
+            screen_capture: true,
         }
     }
 }
@@ -1075,6 +1079,7 @@ mod tests {
             }
         );
         assert!(c.general.primary_selection);
+        assert!(c.general.screen_capture);
         assert_eq!(c.theme.colors.attention, Color::hex(0xCA5010));
 
         // Só um número: o outro continua com o padrão daquela fonte de energia.

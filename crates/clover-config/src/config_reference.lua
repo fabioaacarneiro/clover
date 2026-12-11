@@ -73,6 +73,9 @@ return {
     -- Paste the selected text with the middle mouse button (the Linux "primary
     -- selection"). Turning it off applies to other apps after restarting clover.
     primary_selection = true,
+    -- Let apps capture the screen (grim, OBS, screen sharing in the browser).
+    -- The clover print keys always work.
+    screen_capture = true,
   },
 
   theme = {

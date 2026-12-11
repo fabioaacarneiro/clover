@@ -2,6 +2,19 @@
 
 Formato: uma seção por versão (`0.<etapas concluídas>.<mudança>`, decisão D6), mais nova em cima.
 
+## v0.15.2 — 2026-12-11
+Captura de tela pelo protocolo `wlr-screencopy` (subetapa 18.1, decisão D28).
+- O `grim`, o OBS e o `xdg-desktop-portal-wlr` capturam a tela: o monitor inteiro ou um
+  pedaço, com ou sem a seta, no tamanho em pixels físicos (125% inclusive).
+- `copy_with_damage` (o do compartilhamento de tela) espera a tela mudar e manda as
+  áreas que mudaram; o primeiro pedido de cada app sai na hora, mesmo com a tela parada.
+- Pedidos com buffer errado, de monitor que saiu ou com a tela bloqueada recebem
+  `failed`. Chave nova `general.screen_capture` (padrão `true`) para impedir os apps
+  de capturar.
+- A captura é desenhada numa textura fora da tela, igual nos três backends.
+- Testes: `clover-testclient --screencopy`, comandos `expect-png` e `expect-size` no
+  `ui-test.py`, cenário novo `53-screencopy` e o tamanho em 125% no `51-fractional`.
+
 ## v0.15.1 — 2026-12-10
 Mudança OpenSpec `daily-use-essentials` arquivada em
 `openspec/changes/archive/2026-12-10-daily-use-essentials`. Especificações principais

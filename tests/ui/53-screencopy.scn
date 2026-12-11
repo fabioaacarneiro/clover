@@ -1,0 +1,60 @@
+# Captura de tela pelo wlr-screencopy (D28): o grim tira o print, um pedaço sai no
+# tamanho certo, e os pedidos inválidos recebem "failed" sem derrubar o clover.
+# O clover-testclient --screencopy escreve "ready LxA COR-DO-1º-PIXEL COR-DO-MEIO".
+require grim
+png red.png 64 64 CC0000 CC0000
+config return { panel = { enabled = false }, wallpaper = { path = "$RUNTIME/red.png" } }
+exec clover-testclient --title "Capture" --color 336699 --size 400x300
+sleep 1.0
+
+# O monitor inteiro: o papel de parede e a janela no meio.
+exec grim "$HOME/g.png"
+expect-size home/g.png 1280 800
+expect-png home/g.png 10 10 CC0000
+expect-png home/g.png 640 420 336699
+
+# Um pedaço (coordenadas lógicas do grim).
+exec grim -g "100,100 200x150" "$HOME/part.png"
+expect-size home/part.png 200 150
+expect-png home/part.png 5 5 CC0000
+
+# Pelo cliente de teste: pedaço sem a seta, do papel de parede até a janela.
+exec clover-testclient --screencopy 0,0,200,100,nocursor --out "$HOME/region.txt"
+sleep 1.0
+expect-file home/region.txt ready 200x100 CC0000 CC0000
+exec clover-testclient --screencopy 400,300,200,200 --out "$HOME/window.txt"
+sleep 1.0
+expect-file home/window.txt ready 200x200 CC0000 336699
+
+# Buffer menor que o anunciado: recusado, e o clover continua capturando.
+exec clover-testclient --screencopy full,wrongsize --out "$HOME/wrong.txt"
+sleep 1.0
+expect-file home/wrong.txt failed
+exec clover-testclient --screencopy full --out "$HOME/after.txt"
+sleep 1.0
+expect-file home/after.txt ready 1280x800
+
+# copy_with_damage (o do compartilhamento de tela) com a tela parada: o primeiro
+# pedido de cada app sai na hora, com o dano da tela inteira.
+exec clover-testclient --screencopy full,damage --out "$HOME/damage1.txt"
+sleep 1.0
+expect-file home/damage1.txt ready 1280x800
+exec clover-testclient --screencopy full,damage --out "$HOME/damage2.txt"
+sleep 1.0
+expect-file home/damage2.txt ready 1280x800
+
+# general.screen_capture = false: os apps não capturam mais.
+rewrite-config return { panel = { enabled = false }, wallpaper = { path = "$RUNTIME/red.png" }, general = { screen_capture = false } }
+sleep 1.5
+exec clover-testclient --screencopy full --out "$HOME/off.txt"
+sleep 1.0
+expect-file home/off.txt failed
+
+# Tela bloqueada: nada é copiado.
+rewrite-config return { panel = { enabled = false }, wallpaper = { path = "$RUNTIME/red.png" } }
+sleep 1.5
+action lock
+sleep 0.5
+exec clover-testclient --screencopy full --out "$HOME/locked.txt"
+sleep 1.0
+expect-file home/locked.txt failed

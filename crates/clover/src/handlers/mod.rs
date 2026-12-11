@@ -4,6 +4,7 @@ mod dmabuf;
 pub mod fractional_scale;
 pub mod idle;
 pub mod layer_shell;
+pub mod screencopy;
 pub mod xdg_activation;
 mod xdg_shell;
 

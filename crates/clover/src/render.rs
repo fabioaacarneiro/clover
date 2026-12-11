@@ -244,3 +244,73 @@ pub fn save_png(rgba: Vec<u8>, w: u32, h: u32, path: &std::path::Path) -> Result
     pm.save_png(&partial).map_err(|e| e.to_string())?;
     std::fs::rename(&partial, path).map_err(|e| e.to_string())
 }
+
+/// Uma tela fora da tela para capturas (D28): um monitor desenhado de novo numa
+/// textura, com ou sem a seta do mouse, igual nos três backends. Fica guardada entre
+/// os quadros para o dano dizer o que mudou desde a última captura.
+pub struct CaptureCanvas {
+    texture: smithay::backend::renderer::gles::GlesTexture,
+    tracker: OutputDamageTracker,
+    size: Size<i32, Physical>,
+    drawn: bool,
+}
+
+impl CaptureCanvas {
+    /// Uma tela do tamanho do monitor (em pixels físicos).
+    pub fn new(renderer: &mut GlesRenderer, output: &Output) -> Result<CaptureCanvas, String> {
+        use smithay::backend::{allocator::Fourcc, renderer::Offscreen};
+        let size = output.current_mode().ok_or("output without mode")?.size;
+        let texture = renderer
+            .create_buffer(Fourcc::Abgr8888, (size.w, size.h).into())
+            .map_err(|e| format!("{e:?}"))?;
+        Ok(CaptureCanvas {
+            texture,
+            tracker: OutputDamageTracker::from_output(output),
+            size,
+            drawn: false,
+        })
+    }
+
+    /// A tela ainda serve para o monitor (o tamanho não mudou).
+    pub fn fits(&self, output: &Output) -> bool {
+        output.current_mode().map(|m| m.size) == Some(self.size)
+    }
+
+    pub fn size(&self) -> Size<i32, Physical> {
+        self.size
+    }
+}
+
+/// Desenha o monitor na tela de captura. Devolve o dano desde a última vez (a tela
+/// inteira na primeira). Tela apagada por inatividade: um quadro preto.
+pub fn draw_capture(
+    state: &mut Clover,
+    renderer: &mut GlesRenderer,
+    output: &Output,
+    canvas: &mut CaptureCanvas,
+    with_cursor: bool,
+) -> Result<Vec<Rectangle<i32, Physical>>, String> {
+    use smithay::backend::renderer::Bind;
+    let (clear, elements) = if state.idle.screen_off {
+        ([0.0, 0.0, 0.0, 1.0], Vec::new())
+    } else {
+        let clear = state.config.theme.colors.desktop.to_f32();
+        (clear, state.elements_for_output(renderer, output, with_cursor))
+    };
+    let age = if canvas.drawn { 1 } else { 0 };
+    let mut fb = renderer.bind(&mut canvas.texture).map_err(|e| format!("{e:?}"))?;
+    let result = canvas
+        .tracker
+        .render_output(renderer, &mut fb, age, &elements, clear)
+        .map_err(|e| format!("{e:?}"))?;
+    canvas.drawn = true;
+    Ok(result.damage.cloned().unwrap_or_default())
+}
+
+/// Os pixels RGBA da tela de captura (de cima para baixo).
+pub fn read_capture(renderer: &mut GlesRenderer, canvas: &mut CaptureCanvas) -> Result<Vec<u8>, String> {
+    use smithay::backend::renderer::Bind;
+    let size = canvas.size;
+    let fb = renderer.bind(&mut canvas.texture).map_err(|e| format!("{e:?}"))?;
+    read_frame(renderer, &fb, size, false)
+}

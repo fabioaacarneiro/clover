@@ -133,3 +133,9 @@ Só a parte que não é tela continua (ler pastas, copiar/mover, lixeira, discos
 - [x] 17.4 Ativar janela (`xdg-activation`): pedido válido traz a janela, sem permissão deixa o botão do painel laranja
 - [x] 17.5 Escala fracionária real (`wp-fractional-scale`) para os apps e o `clover-ui`
 - [x] 17.6 Configurações: página Power & sleep, brilho na página Display, links da bateria
+
+## Etapa 18 — Captura e compartilhamento de tela (plano no OpenSpec: `openspec/changes/screen-capture`)
+- [x] 18.1 Protocolo `wlr-screencopy` (v3, `wl_shm`): `grim`, OBS e o portal capturam a tela; captura desenhada fora da tela
+- [ ] 18.2 Teclas de print do Windows 10 (Print, Super+Print, Alt+Print) e o compositor dono da área de transferência (`image/png`)
+- [ ] 18.3 Recorte de tela (Super+Shift+S): tela congelada e escurecida, modos retângulo, janela e tela inteira, aviso na Central de Ações
+- [ ] 18.4 Portal (`clover-portals.conf`, `xdg-desktop-portal-wlr`) e instalação; compartilhar a tela no navegador

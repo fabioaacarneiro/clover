@@ -133,5 +133,6 @@ pub fn render(data: &mut CalloopData) {
     {
         tracing::warn!("submit failed: {e:?}");
     }
+    crate::capture::serve(state, backend.renderer());
     crate::render::send_frames(state, output);
 }

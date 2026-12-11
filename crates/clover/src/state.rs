@@ -201,6 +201,10 @@ pub struct Clover {
     pub idle_inhibitors: Vec<WlSurface>,
     /// Os avisos de inatividade pedidos pelos apps (ext-idle-notify).
     pub idle_notifications: Vec<crate::handlers::idle::IdleNotification>,
+    /// Pedidos de captura do `wlr-screencopy` esperando o próximo quadro.
+    pub screencopy_pending: Vec<crate::handlers::screencopy::PendingCopy>,
+    /// As telas fora da tela usadas nas capturas (ver `capture.rs`).
+    pub capture: crate::capture::CaptureState,
 }
 
 /// Dados de cada cliente Wayland.
@@ -227,7 +231,12 @@ impl Clover {
         let xdg_shell_state = XdgShellState::new::<Self>(&dh);
         let xdg_decoration_state = XdgDecorationState::new::<Self>(&dh);
         let layer_shell_state = WlrLayerShellState::new::<Self>(&dh);
-        let shm_state = ShmState::new::<Self>(&dh, vec![]);
+        // Além dos dois formatos obrigatórios, o `Xbgr8888`: é o formato das capturas
+        // de tela (os bytes na ordem que a placa devolve, R, G, B; ver `capture.rs`).
+        let shm_state = ShmState::new::<Self>(
+            &dh,
+            vec![smithay::reexports::wayland_server::protocol::wl_shm::Format::Xbgr8888],
+        );
         let output_manager_state = OutputManagerState::new_with_xdg_output::<Self>(&dh);
         let data_device_state = DataDeviceState::new::<Self>(&dh);
         let viewporter_state = ViewporterState::new::<Self>(&dh);
@@ -244,6 +253,8 @@ impl Clover {
             smithay::wayland::fractional_scale::FractionalScaleManagerState::new::<Self>(&dh);
         // ext-idle-notify (versão 2: também o aviso que ignora quem pede a tela acesa).
         dh.create_global::<Self, smithay::reexports::wayland_protocols::ext::idle_notify::v1::server::ext_idle_notifier_v1::ExtIdleNotifierV1, _>(2, ());
+        // wlr-screencopy: os apps capturam a tela (D28).
+        dh.create_global::<Self, smithay::reexports::wayland_protocols_wlr::screencopy::v1::server::zwlr_screencopy_manager_v1::ZwlrScreencopyManagerV1, _>(crate::handlers::screencopy::VERSION, ());
         let mut seat_state = SeatState::new();
         let mut seat: Seat<Self> = seat_state.new_wl_seat(&dh, "seat0");
 
@@ -361,6 +372,8 @@ impl Clover {
             idle: crate::idle::IdleState::new(),
             idle_inhibitors: Vec::new(),
             idle_notifications: Vec::new(),
+            screencopy_pending: Vec::new(),
+            capture: Default::default(),
         }
     }
 

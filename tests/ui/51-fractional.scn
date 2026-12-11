@@ -7,6 +7,14 @@ config return { panel = { enabled = false } }
 exec clover-testclient --title "Scale" --color 336699 --size 400x300 --report-scale "$HOME/scale.txt"
 sleep 1.0
 expect-file home/scale.txt 150
+# Captura de tela (wlr-screencopy) no tamanho físico do monitor, e um pedaço lógico de
+# 100×100 sai com 125×125 pixels.
+exec clover-testclient --screencopy full --out "$HOME/capture.txt"
+sleep 1.0
+expect-file home/capture.txt ready 1600x1000
+exec clover-testclient --screencopy 0,0,100,100 --out "$HOME/piece.txt"
+sleep 1.0
+expect-file home/piece.txt ready 125x125
 shot testclient.png
 exec clover-settings
 sleep 2.5

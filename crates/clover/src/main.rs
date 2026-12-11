@@ -37,6 +37,7 @@ mod battery_flyout;
 mod bindings;
 mod calendar;
 mod calendar_grid;
+mod capture;
 mod config_watch;
 mod cursor;
 mod debug;
@@ -57,6 +58,10 @@ mod outputs;
 mod panel;
 mod popups;
 mod render;
+mod screencopy_logic;
+// Funções puras dos prints, usadas a partir da subetapa 18.2 (teclas de print).
+#[allow(dead_code)]
+mod screenshot;
 mod session_env;
 mod snap;
 mod start_menu;
